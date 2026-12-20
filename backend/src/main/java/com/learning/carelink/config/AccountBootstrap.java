@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.annotation.Profile;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,20 +20,20 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
+@Profile("local")
 @RequiredArgsConstructor
 public class AccountBootstrap implements ApplicationRunner {
     private final AccountRepository accounts;
     private final DoctorProfileRepository doctors;
     private final AvailabilitySlotRepository slots;
     private final PasswordEncoder passwords;
-    @Value("${CARELINK_MASTER_ADMIN_EMAIL:}") private String ownerAddress;
-    @Value("${CARELINK_DEMO_DOCTORS_ENABLED:false}") private boolean demoDoctors;
+    private final CarelinkProperties properties;
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (!ownerAddress.isBlank()) createOwner();
-        if (demoDoctors) {
+        if (!properties.seed().ownerAddress().isBlank()) createOwner();
+        if (properties.seed().demoDoctors()) {
             demoDoctor("cardiology@demo.carelink.test", "Ananya Rao", "Cardiology", 12, "1500");
             demoDoctor("dermatology@demo.carelink.test", "Vikram Shah", "Dermatology", 8, "1200");
             demoDoctor("general@demo.carelink.test", "Meera Iyer", "General medicine", 10, "800");
@@ -41,7 +41,7 @@ public class AccountBootstrap implements ApplicationRunner {
     }
 
     private void createOwner() {
-        String email = ownerAddress.strip().toLowerCase(Locale.ROOT);
+        String email = properties.seed().ownerAddress().strip().toLowerCase(Locale.ROOT);
         var existing = accounts.findByEmail(email);
         if (existing.isPresent() && existing.get().isMasterAdmin()) return;
         if (existing.isPresent() || accounts.existsByMasterAdminTrue()) {

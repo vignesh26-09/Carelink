@@ -6,7 +6,7 @@ import com.learning.carelink.security.JwtFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.beans.factory.annotation.Value;
+
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -25,7 +25,7 @@ import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 import java.util.List;
-import java.util.Arrays;
+
 
 @Configuration
 @EnableWebSecurity
@@ -36,10 +36,7 @@ public class SecurityConfiguration {
     private final JwtFilter jwtFilter;
     private final GoogleSignInController google;
 
-    @Value("${carelink.cors.allowed-origins}")
-    private String allowedOrigins;
-    @Value("${GOOGLE_CLIENT_ID:}") private String googleClientId;
-    @Value("${GOOGLE_CLIENT_SECRET:}") private String googleClientSecret;
+    private final CarelinkProperties properties;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -52,6 +49,9 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/api/auth/email-code/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/google/exchange", "/api/auth/google/complete-profile").permitAll()
                         .requestMatchers(HttpMethod.GET, "/oauth2/authorization/google", "/login/oauth2/code/google").permitAll()
+                        .requestMatchers("/actuator/prometheus", "/actuator/info").denyAll()
+                        .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/doctors").permitAll() // Added leading slash
                         .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/api/public/impact", "/api/hospitals").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
@@ -77,9 +77,9 @@ public class SecurityConfiguration {
                 // Places your custom extraction filter ahead of standard form processing
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
 
-        if (!googleClientId.isBlank() && !googleClientSecret.isBlank()) {
+        if (!properties.security().google().clientId().isBlank() && !properties.security().google().clientSecret().isBlank()) {
             var registration = CommonOAuth2Provider.GOOGLE.getBuilder("google")
-                    .clientId(googleClientId.strip()).clientSecret(googleClientSecret.strip())
+                    .clientId(properties.security().google().clientId().strip()).clientSecret(properties.security().google().clientSecret().strip())
                     .redirectUri(google.callbackUrl()).issuerUri("https://accounts.google.com")
                     .scope("openid", "email").build();
             var clients = new InMemoryClientRegistrationRepository(registration);
@@ -109,10 +109,7 @@ public class SecurityConfiguration {
 
         // Apply exact allowed whitelist mappings
         configuration
-                .setAllowedOrigins(Arrays.stream(allowedOrigins.split(","))
-                        .map(String::trim)
-                        .filter(origin -> !origin.isEmpty())
-                        .toList());
+                .setAllowedOrigins(properties.security().cors().allowedOrigins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept"));
         configuration.setAllowCredentials(true);

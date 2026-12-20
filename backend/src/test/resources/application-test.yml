@@ -1,0 +1,17 @@
+spring:
+  datasource:
+    url: jdbc:tc:postgresql:16.11:///carelink
+    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+    username: test
+    password: test
+  jpa.hibernate.ddl-auto: create-drop
+  mail.host: localhost
+management.health.mail.enabled: false
+carelink:
+  security:
+    jwt.secret: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+    data-key: abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789
+    cors.allowed-origins: http://localhost:5173
+  mail.sign-in-url: http://localhost:5173/
+  payments.demo-enabled: true
+  notifications.delivery-enabled: false

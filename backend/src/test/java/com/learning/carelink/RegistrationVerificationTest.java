@@ -133,7 +133,7 @@ class RegistrationVerificationTest {
         String email = "registration-limits@example.test";
         register(email, INITIAL_PASSWORD).andExpect(status().isAccepted());
         String code = deliveredCode(email);
-        jdbc.update("update accounts set otp_expires_at = ? where email = ?", Instant.now().minusSeconds(1), email);
+        jdbc.update("update accounts set otp_expires_at = ? where email = ?", Instant.now().minusSeconds(1).atOffset(java.time.ZoneOffset.UTC), email);
         verifyCode(email, code).andExpect(status().isBadRequest());
 
         resend(email).andExpect(status().isAccepted());

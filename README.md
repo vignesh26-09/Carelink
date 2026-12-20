@@ -8,11 +8,11 @@ The project is a functional demonstration using React, Java 21, Spring Boot and 
 
 ## Quick start
 
-Install Java 21 and Node.js 22, then run the following commands from the repository root on Windows. The in-memory development mode uses temporary data.
+Install Java 21 and Node.js 22, then run the following commands from the repository root on Windows. Start Docker Desktop before running the local PostgreSQL development stack.
 
 ```powershell
 npm --prefix frontend ci
-.\deploy\scripts\start-local.ps1 -InMemory
+.\deploy\scripts\start-local.ps1 -Docker
 ```
 
 Open [http://localhost:5173](http://localhost:5173). On macOS or Linux, use `bash deploy/scripts/start-local.sh --in-memory`. See the Docker setup below for persistent PostgreSQL data.
@@ -51,7 +51,7 @@ Hospital-specific application approval and certificate access are enforced by th
 | jsPDF | Generates printable consultation invoices in the browser |
 | Lombok and Jakarta Validation | Routine Java accessor and constructor generation, and request field validation |
 | Maven Wrapper | Repeatable dependency resolution, compilation, tests and executable JAR packaging |
-| JUnit, Mockito, H2 and Playwright | Test application logic, email flows and browser interactions independently of production data |
+| JUnit, Mockito, Testcontainers PostgreSQL and Playwright | Test application logic, email flows and browser interactions independently of production data |
 | Docker and Compose | Package React and Spring Boot in a single application image with a separate PostgreSQL service and persistent volume |
 | GitHub Actions and Render | Repository build workflow and optional hosted demonstration configuration |
 
@@ -327,11 +327,11 @@ docker stop carelink-app carelink-local-db-1
 
 ### Development mode
 
-The development environment runs Vite on port 5173 and Spring Boot on port 1327. For temporary development data, the in-memory option uses H2.
+The development environment runs Vite on port 5173 and Spring Boot on port 1327. Local development and integration tests use PostgreSQL.
 
 ```powershell
 npm --prefix frontend ci
-.\deploy\scripts\start-local.ps1 -InMemory
+.\deploy\scripts\start-local.ps1 -Docker
 ```
 
 For persistent development data, use the PostgreSQL Docker option in the local setup guide.

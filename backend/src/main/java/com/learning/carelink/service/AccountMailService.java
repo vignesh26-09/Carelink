@@ -1,9 +1,9 @@
 package com.learning.carelink.service;
 
-import org.springframework.beans.factory.annotation.Value;
+import com.learning.carelink.config.CarelinkProperties;
 import org.springframework.stereotype.Service;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
+
 import lombok.extern.slf4j.Slf4j;
 import java.time.Instant;
 import java.time.Duration;
@@ -15,20 +15,22 @@ import java.util.Map;
 import java.util.List;
 import java.io.IOException;
 
-@Service @RequiredArgsConstructor @Slf4j
+@Service @Slf4j
 public class AccountMailService {
     private final ObjectMapper json;
     private final GmailRegistrationMailer gmail;
-    @Value("${carelink.mail.enabled:false}") private boolean enabled;
-    @Value("${carelink.mail.from:}") private String from;
-    @Value("${carelink.mail.api-key:}") private String apiKey;
-    @Value("${carelink.mail.sign-in-url:http://127.0.0.1:5173/}")
-    private URI signInUrl;
+    private final CarelinkProperties.Mail settings;
+
+    public AccountMailService(ObjectMapper json, GmailRegistrationMailer gmail, CarelinkProperties properties) {
+        this.json = json;
+        this.gmail = gmail;
+        this.settings = properties.mail();
+    }
     protected HttpClient createClient() {
         return HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
     }
     public boolean isConfigured() {
-        return gmail.isConfigured() || (enabled && !from.isBlank() && !apiKey.isBlank());
+        return gmail.isConfigured() || (settings.enabled() && !settings.from().isBlank() && !settings.apiKey().isBlank());
     }
 
     public boolean isDevelopmentAccount(String email) {
@@ -61,7 +63,7 @@ public class AccountMailService {
         String message = "Your CareLink " + action + " code is " + code
                 + ".\n\nThis code expires in 10 minutes. If you didn't request it, ignore this email.";
         if (linkToken != null) {
-            String link = signInUrl.resolve("#carelink-sign-in=" + linkToken + "&email="
+            String link = settings.signInUrl().resolve("#carelink-sign-in=" + linkToken + "&email="
                     + URLEncoder.encode(email, StandardCharsets.UTF_8)).toASCIIString();
             message = "Sign in to CareLink using this link:\n" + link + "\n\n" + message;
         }
@@ -81,10 +83,10 @@ public class AccountMailService {
         }
         try (HttpClient client = createClient()) {
             HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.resend.com/emails"))
-                .timeout(Duration.ofSeconds(10)).header("Authorization", "Bearer " + apiKey)
+                .timeout(Duration.ofSeconds(10)).header("Authorization", "Bearer " + settings.apiKey())
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of(
-                    "from", from, "to", List.of(email),
+                    "from", settings.from(), "to", List.of(email),
                     "subject", subject, "text", message))))
                 .build();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());

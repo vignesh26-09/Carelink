@@ -2,7 +2,8 @@ package com.learning.carelink.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
-import org.springframework.test.util.ReflectionTestUtils;
+import com.learning.carelink.config.CarelinkProperties;
+import java.net.URI;
 import java.net.http.*;
 import java.io.IOException;
 import org.mockito.ArgumentCaptor;
@@ -10,16 +11,16 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
 class AccountMailServiceTest {
-    AccountMailService configured() {
-        AccountMailService service = spy(new AccountMailService(new ObjectMapper(), mock(GmailRegistrationMailer.class)));
-        ReflectionTestUtils.setField(service, "enabled", true);
-        ReflectionTestUtils.setField(service, "from", "CareLink <sender@example.com>");
-        ReflectionTestUtils.setField(service, "apiKey", "fake-unit-test-key");
-        return service;
+    AccountMailService configured() { return configured("fake-unit-test-key"); }
+
+    AccountMailService configured(String key) {
+        CarelinkProperties properties = mock(CarelinkProperties.class);
+        when(properties.mail()).thenReturn(new CarelinkProperties.Mail(true,
+            "CareLink <sender@example.com>", "smtp", key, URI.create("http://localhost:5173/")));
+        return spy(new AccountMailService(new ObjectMapper(), mock(GmailRegistrationMailer.class), properties));
     }
     @Test void missingConfigurationDoesNotClaimDelivery() {
-        AccountMailService service = configured();
-        ReflectionTestUtils.setField(service, "apiKey", "");
+        AccountMailService service = configured("");
         assertThat(service.notifyAccount("recipient@example.com", "PATIENT", true)).isEqualTo("NOT_CONFIGURED");
         verify(service, never()).createClient();
     }

@@ -3,10 +3,10 @@ package com.learning.carelink.security; // Ensured package matches checklist
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
-import org.springframework.beans.factory.annotation.Value;
+import com.learning.carelink.config.CarelinkProperties;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
-import jakarta.annotation.PostConstruct;
+
 
 import com.learning.carelink.entity.AccountEmailCode.Purpose;
 import javax.crypto.Mac;
@@ -23,20 +23,13 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
-    // Exact field name injected via @Value as required by your checklist
-    @Value("${carelink.jwt.secret}")
-    private String secretKey;
+    private final SecretKey parsedSecretKey;
+    private final long expirationMillis;
 
-    // A private field to safely hold the compiled cryptographic key in memory
-    private SecretKey parsedSecretKey;
-
-    private static final long JWT_EXPIRATION = 1000L * 60 * 60 * 24; // 24 hours
-
-    // Initializes the key safely ONCE at startup using native Java 17 Hex handling
-    @PostConstruct
-    public void init() {
-        byte[] keyBytes = java.util.HexFormat.of().parseHex(secretKey.trim());
-        this.parsedSecretKey = Keys.hmacShaKeyFor(keyBytes);
+    public JwtService(CarelinkProperties properties) {
+        var jwt = properties.security().jwt();
+        this.parsedSecretKey = Keys.hmacShaKeyFor(CarelinkProperties.decodeKey(jwt.secret()));
+        this.expirationMillis = jwt.accessTtl().toMillis();
     }
 
     // Exact method signature requirement 1: accepts UserDetails, returns String
@@ -48,11 +41,11 @@ public class JwtService {
         return Jwts.builder()
                 .claims(extraClaims)
                 .claim("passwordRevision", passwordRevision(userDetails))
-                .subject(userDetails.getUsername()) 
-                .issuedAt(new Date(System.currentTimeMillis())) 
-                .expiration(new Date(System.currentTimeMillis() + JWT_EXPIRATION)) 
+                .subject(userDetails.getUsername())
+                .issuedAt(new Date(System.currentTimeMillis()))
+                .expiration(new Date(System.currentTimeMillis() + expirationMillis))
                 .signWith(parsedSecretKey) // Uses the cached key optimized at startup
-                .compact(); 
+                .compact();
     }
 
     // Exact method signature requirement 3: parses JWT subject and returns email String

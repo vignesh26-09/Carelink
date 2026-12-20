@@ -1,0 +1,98 @@
+spring:
+  application.name: carelink
+  main.banner-mode: off
+  lifecycle.timeout-per-shutdown-phase: 30s
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    hikari:
+      leak-detection-threshold: 0
+      maximum-pool-size: ${DB_POOL_MAX:10}
+      minimum-idle: 2
+      connection-timeout: 10000
+      max-lifetime: 1500000
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+    properties.hibernate:
+      jdbc.time_zone: UTC
+      jdbc.batch_size: 50
+      default_batch_fetch_size: 32
+      order_inserts: true
+  flyway:
+    enabled: false # Phase 3 installs the legacy baseline before enabling migrations.
+    locations: classpath:db/migration
+    validate-on-migrate: true
+    baseline-on-migrate: false
+  jackson:
+    default-property-inclusion: non_null
+    serialization.write-dates-as-timestamps: false
+    time-zone: UTC
+  servlet.multipart:
+    max-file-size: 5MB
+    max-request-size: 6MB
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${GMAIL_USER:${MAIL_USERNAME:}}
+    password: ${GMAIL_APP_PASSWORD:${MAIL_PASSWORD:}}
+    properties.mail.smtp:
+      auth: true
+      starttls.enable: true
+      starttls.required: true
+      ssl.checkserveridentity: true
+      connectiontimeout: 5000
+      timeout: 5000
+      writetimeout: 5000
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+  compression.enabled: true
+  forward-headers-strategy: framework
+  error.include-message: never
+  error.include-stacktrace: never
+  servlet.session.cookie.same-site: lax
+management:
+  endpoints.web.exposure.include: health,info,prometheus
+  endpoint.health.probes.enabled: true
+  endpoint.health.show-details: when-authorized
+logging:
+  structured.format.console: ${LOG_FORMAT:}
+  pattern.level: '%5p [%X{traceId:-}]'
+springdoc.api-docs.enabled: false
+springdoc.swagger-ui.enabled: false
+carelink:
+  security:
+    jwt:
+      secret: ${JWT_SECRET}
+      issuer: carelink
+      audience: carelink-web
+      access-ttl: 15m
+      refresh-ttl: 14d
+    cors.allowed-origins: ${CORS_ALLOWED_ORIGINS}
+    data-key: ${DATA_ENCRYPTION_KEY}
+    mfa.required-roles: DOCTOR,HOSPITAL_ADMIN,PLATFORM_ADMIN
+    rate-limit: { login-per-minute: 5, otp-request-per-hour: 5, otp-verify-per-10-min: 5, reset-per-hour: 3 }
+    google:
+      client-id: ${GOOGLE_CLIENT_ID:}
+      client-secret: ${GOOGLE_CLIENT_SECRET:}
+  otp: { length: 6, ttl: 10m, max-attempts: 5, resend-cooldown: 60s }
+  booking: { max-pending: 3, cancellation-window-hours: 6, confirm-sla-hours: 12, slot-hold-minutes: 5, default-slot-minutes: 30, horizon-days: 60, default-timezone: Asia/Kolkata }
+  mail:
+    enabled: ${MAIL_ENABLED:${CARELINK_MAIL_ENABLED:false}}
+    from: ${MAIL_FROM:}
+    provider: smtp
+    api-key: ${RESEND_API_KEY:}
+    sign-in-url: ${APP_BASE_URL}
+  payments: { provider: simulated, demo-enabled: false, currency: INR }
+  storage: { type: local, path: "${STORAGE_PATH:./data/uploads}", max-size: 5MB, allowed-types: application/pdf,image/jpeg,image/png }
+  notifications: { reminder-hours: "24,1", outbox-poll-seconds: 15, max-attempts: 5, delivery-enabled: true }
+  audit: { retention-days: 2555 }
+  seed:
+    enabled: false
+    owner-address: ""
+    demo-doctors: false
+    doctor-password: ""
+    admin-password: ""
+    reset-passwords: false

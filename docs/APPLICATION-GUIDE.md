@@ -8,12 +8,11 @@ Run commands from the repository root. See the [requirements](REQUIREMENTS.md) f
 
 | Mode | Start command | Open |
 | --- | --- | --- |
-| Temporary H2 database | `.\deploy\scripts\start-local.ps1 -InMemory` | `http://127.0.0.1:5173` |
 | Local frontend and backend with Docker PostgreSQL | `.\deploy\scripts\start-local.ps1 -Docker` | `http://127.0.0.1:5173` |
 | Local frontend and backend with native PostgreSQL | `.\deploy\scripts\start-local.ps1` | `http://127.0.0.1:5173` |
 | Combined Docker app with PostgreSQL already set up | Build the image, then run the Docker launcher below | `http://127.0.0.1:10000` |
 
-For the first three modes, install the frontend dependencies first with `npm --prefix frontend ci`. The local API listens on port `1327`. Add `-ConfigureGmail` to the local launcher to enter missing mail settings privately. H2 data clears when the backend shuts down.
+For the local development modes, install the frontend dependencies first with `npm --prefix frontend ci`. The local API listens on port `1327`. Add `-ConfigureGmail` to the local launcher to enter missing mail settings privately. PostgreSQL data persists across restarts.
 
 ### Combined Docker app
 

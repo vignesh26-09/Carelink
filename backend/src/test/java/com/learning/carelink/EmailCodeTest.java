@@ -105,10 +105,10 @@ class EmailCodeTest {
         }
         reset(email, code, NEW_PASSWORD).andExpect(status().isBadRequest());
         jdbc.update("update account_email_codes set issued_at = ? where account_id = (select id from accounts where email = ?)",
-                Instant.now().minusSeconds(61), email);
+                Instant.now().minusSeconds(61).atOffset(java.time.ZoneOffset.UTC), email);
         String replacement = requestCode(email, Purpose.RESET);
         jdbc.update("update account_email_codes set issued_at = ? where account_id = (select id from accounts where email = ?)",
-                Instant.now().minusSeconds(601), email);
+                Instant.now().minusSeconds(601).atOffset(java.time.ZoneOffset.UTC), email);
         reset(email, replacement, NEW_PASSWORD).andExpect(status().isBadRequest());
 
         submit(CODES + "login/request", Map.of("email", "missing@example.test")).andExpect(status().isAccepted());

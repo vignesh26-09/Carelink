@@ -29,6 +29,7 @@ public class AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final AvailabilitySlotRepository availabilitySlotRepository;
     private final EmailNotifications notifications;
+    private final com.learning.carelink.config.CarelinkProperties properties;
 
     @Transactional
     public  Appointment bookAppointment(String email , BookingRequestDto dto){
@@ -37,8 +38,8 @@ public class AppointmentService {
 
        PatientProfile patient = patientProfileRepository.findByAccountId(account.getId()).orElseThrow(()-> new ResourceNotFoundException("Patient not found"));
        long pendingCount = appointmentRepository.countByPatientIdAndStatus(patient.getId(), AppointmentStatus.PENDING);
-       if(pendingCount >=3){
-        throw new AppointmentLimitExceededException("Maximum of 3 pending appointments allowed.");
+       if(pendingCount >= properties.booking().maxPending()){
+        throw new AppointmentLimitExceededException("Maximum of " + properties.booking().maxPending() + " pending appointments allowed.");
        }
        AvailabilitySlot slot = availabilitySlotRepository.findByIdForUpdate(dto.getSlotId())
        .orElseThrow(()-> new ResourceNotFoundException("Slot not found"));

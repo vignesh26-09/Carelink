@@ -19,7 +19,7 @@ FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=backend-build /app/target/*.jar app.jar
 COPY deploy/scripts/docker-entrypoint.sh ./docker-entrypoint.sh
-ENV SPRING_PROFILES_ACTIVE=prod PORT=10000
+ENV PORT=10000
 USER 10001:10001
 EXPOSE 10000
 ENTRYPOINT ["sh", "/app/docker-entrypoint.sh"]

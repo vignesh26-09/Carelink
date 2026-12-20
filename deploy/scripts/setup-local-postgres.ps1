@@ -52,11 +52,17 @@ finally {
 }
 $jwtSecret = ($jwtBytes | ForEach-Object { $_.ToString("x2") }) -join ""
 
-$env:SPRING_PROFILES_ACTIVE = "dev"
+$env:SPRING_PROFILES_ACTIVE = "local"
 $env:DB_URL = "jdbc:postgresql://localhost:5433/carelink_database"
 $env:DB_USERNAME = "carelink"
 $env:DB_PASSWORD = $carelinkPassword
 $env:JWT_SECRET = $jwtSecret
+$env:DATA_ENCRYPTION_KEY = $(
+    $keyBytes = New-Object byte[] 32
+    $keyGenerator = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $keyGenerator.GetBytes($keyBytes) } finally { $keyGenerator.Dispose() }
+    [Convert]::ToBase64String($keyBytes)
+)
 $env:CARELINK_SEED_ENABLED = "true"
 $env:CARELINK_SEED_DOCTOR_PASSWORD = $seedDoctorPassword
 $env:CARELINK_SEED_ADMIN_PASSWORD = $seedAdminPassword
@@ -69,7 +75,7 @@ if ($existingBackend) {
 }
 
 Start-Process -FilePath "cmd.exe" `
-    -ArgumentList "/c", ".\mvnw.cmd spring-boot:run" `
+    -ArgumentList "/c", ".\mvnw.cmd -Dspring-boot.run.jvmArguments=-Duser.timezone=UTC spring-boot:run" `
     -WorkingDirectory (Join-Path $projectRoot "backend") `
     -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $projectRoot "backend-out.log") `

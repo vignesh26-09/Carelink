@@ -1,0 +1,26 @@
+spring:
+  config.import: optional:file:./.env.local[.properties],optional:file:../.env.local[.properties],optional:file:../.local-carelink.properties
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/carelink_database}
+    username: ${DB_USERNAME:carelink}
+    hikari.leak-detection-threshold: 20000
+  jpa.hibernate.ddl-auto: update
+  mail.properties.mail.smtp:
+    auth: ${MAIL_SMTP_AUTH:true}
+    starttls.enable: ${MAIL_STARTTLS_ENABLED:true}
+    starttls.required: ${MAIL_STARTTLS_ENABLED:true}
+logging.level.org.hibernate.SQL: DEBUG
+springdoc:
+  api-docs.enabled: true
+  swagger-ui.enabled: true
+carelink:
+  security.cors.allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  mail.sign-in-url: ${APP_BASE_URL:${CARELINK_SIGN_IN_URL:http://127.0.0.1:5173/}}
+  payments.demo-enabled: true
+  seed:
+    enabled: ${CARELINK_SEED_ENABLED:false}
+    owner-address: ${CARELINK_MASTER_ADMIN_EMAIL:}
+    demo-doctors: ${CARELINK_DEMO_DOCTORS_ENABLED:false}
+    doctor-password: ${CARELINK_SEED_DOCTOR_PASSWORD:${carelink.demo.doctor-password:}}
+    admin-password: ${CARELINK_SEED_ADMIN_PASSWORD:${carelink.demo.admin-password:}}
+    reset-passwords: ${CARELINK_DEMO_RESET_PASSWORDS:${carelink.demo.reset-passwords:false}}

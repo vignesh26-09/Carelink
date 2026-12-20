@@ -7,7 +7,7 @@ import com.learning.carelink.entity.PendingEmail.Event;
 import com.learning.carelink.repository.PendingEmailRepository;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
+import com.learning.carelink.config.CarelinkProperties;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -18,8 +18,7 @@ public class EmailNotifications {
     private final PendingEmailRepository queue;
     private final AccountMailService mail;
     private final TransactionTemplate transactions;
-    @Value("${carelink.notifications.delivery-enabled:true}")
-    private boolean deliveryEnabled;
+    private final CarelinkProperties properties;
 
     public String enqueue(Account account, Event event) {
         if (AccountMailService.isSampleAddress(account.getEmail())) return "DEVELOPMENT_ACCOUNT";
@@ -32,9 +31,9 @@ public class EmailNotifications {
         enqueue(appointment.getDoctor().getAccount(), event);
     }
 
-    @Scheduled(fixedDelay = 3000)
+    @Scheduled(fixedDelayString = "${carelink.notifications.outbox-poll-seconds}", timeUnit = java.util.concurrent.TimeUnit.SECONDS)
     public void deliverPending() {
-        if (!deliveryEnabled || !mail.isConfigured()) return;
+        if (!properties.notifications().deliveryEnabled() || !mail.isConfigured()) return;
         for (int sent = 0; sent < 10; sent++) {
             if (!Boolean.TRUE.equals(transactions.execute(status -> deliverOne()))) return;
         }

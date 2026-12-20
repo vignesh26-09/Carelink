@@ -10,7 +10,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.beans.factory.annotation.Value;
+import com.learning.carelink.config.CarelinkProperties;
 import org.springframework.security.access.AccessDeniedException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -22,7 +22,7 @@ public class CarePlanService {
     private final CareInvoiceRepository invoices;
     private final ObjectMapper json;
     private final EmailNotifications notifications;
-    @Value("${carelink.payments.demo-enabled:false}") private boolean demoEnabled;
+    private final CarelinkProperties properties;
 
     private Appointment lock(Long id) {
         return appointments.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Appointment not found."));
@@ -71,7 +71,7 @@ public class CarePlanService {
     }
     @Transactional
     public CareInvoice demoPay(String email, Long id) {
-        if (!demoEnabled) throw new AccessDeniedException("Demo payment is disabled.");
+        if (!properties.payments().demoEnabled()) throw new AccessDeniedException("Demo payment is disabled.");
         CareInvoice invoice = patientInvoice(email, lock(id));
         if (invoice.getStatus().equals("DEMO_PAID")) return invoice;
         if (!invoice.getStatus().equals("ACCEPTED")) throw new IllegalArgumentException("Review and accept the invoice first.");

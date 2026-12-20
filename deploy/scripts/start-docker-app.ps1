@@ -36,7 +36,16 @@ if ([string]::IsNullOrWhiteSpace($gmailUser) -or [string]::IsNullOrWhiteSpace($g
 try { $gmailUser = [Net.Mail.MailAddress]::new($gmailUser.Trim()).Address }
 catch { throw 'The Gmail sender setting must be an email address.' }
 
-$settings = Import-Clixml -LiteralPath (Join-Path $projectRoot '.local-docker-secrets.xml')
+$secretFile = Join-Path $projectRoot '.local-docker-secrets.xml'
+$settings = Import-Clixml -LiteralPath $secretFile
+if (!$settings.DataEncryptionKey) {
+    $key = [byte[]]::new(32)
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($key) } finally { $rng.Dispose() }
+    $settings | Add-Member -NotePropertyName DataEncryptionKey -NotePropertyValue (ConvertTo-SecureString ([Convert]::ToBase64String($key)) -AsPlainText -Force)
+    $settings | Export-Clixml -LiteralPath "$secretFile.new"
+    [IO.File]::Replace("$secretFile.new", $secretFile, $null)
+}
 docker image inspect $image --format '{{.Id}}' | Out-Null
 if ($LASTEXITCODE -ne 0) { throw 'The local CareLink image is missing. Build it before launching.' }
 $databaseHealth = docker inspect --format '{{.State.Health.Status}}' carelink-local-db-1
@@ -66,7 +75,7 @@ if ($ConfigureGoogle) {
 }
 
 $previousValues = @{}
-foreach ($variable in 'DB_PASSWORD', 'JWT_SECRET', 'GMAIL_USER', 'GMAIL_APP_PASSWORD', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET') {
+foreach ($variable in 'DB_PASSWORD', 'JWT_SECRET', 'DATA_ENCRYPTION_KEY', 'GMAIL_USER', 'GMAIL_APP_PASSWORD', 'GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET') {
     $previousValues[$variable] = [Environment]::GetEnvironmentVariable($variable, 'Process')
 }
 
@@ -76,6 +85,7 @@ $launchId = [Guid]::NewGuid().ToString('N')
 try {
     $env:DB_PASSWORD = [Net.NetworkCredential]::new('', $settings.DatabasePassword).Password
     $env:JWT_SECRET = [Net.NetworkCredential]::new('', $settings.JwtSecret).Password
+    $env:DATA_ENCRYPTION_KEY = [Net.NetworkCredential]::new('', $settings.DataEncryptionKey).Password
     $env:GMAIL_USER = $gmailUser
     $env:GMAIL_APP_PASSWORD = $gmailPassword -replace '\s', ''
     $env:GOOGLE_CLIENT_ID = if ($googleId) { $googleId.Trim() }
@@ -93,10 +103,10 @@ try {
     }
 
     docker run --detach --name $application --label "local.carelink.launch=$launchId" --network carelink-local_default @publishPorts `
-        --env DB_URL=jdbc:postgresql://db:5432/carelink_database --env DB_USERNAME=carelink --env DB_PASSWORD --env JWT_SECRET `
+        --env SPRING_PROFILES_ACTIVE=local --env DATA_ENCRYPTION_KEY --env DB_URL=jdbc:postgresql://db:5432/carelink_database --env DB_USERNAME=carelink --env DB_PASSWORD --env JWT_SECRET `
         --env GMAIL_USER --env GMAIL_APP_PASSWORD --env CARELINK_MASTER_ADMIN_EMAIL --env CARELINK_DEMO_DOCTORS_ENABLED `
         --env GOOGLE_CLIENT_ID --env GOOGLE_CLIENT_SECRET `
-        --env "CORS_ALLOWED_ORIGINS=$allowedOrigins" --env "CARELINK_SIGN_IN_URL=$signInUrl" $image | Out-Null
+        --env "CORS_ALLOWED_ORIGINS=$allowedOrigins" --env "APP_BASE_URL=$signInUrl" $image | Out-Null
     $started = $LASTEXITCODE -eq 0
     if (!$started) { throw 'Docker could not start the new CareLink container.' }
 

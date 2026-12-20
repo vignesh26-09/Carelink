@@ -1,14 +1,8 @@
 # Running CareLink locally
 
-## Run without PostgreSQL
+## Configuration
 
-From the project directory, run:
-
-```powershell
-.\deploy\scripts\start-local.ps1 -InMemory
-```
-
-This starts CareLink on the usual local ports with an H2 database. The backend listens on loopback, and accounts and other data reset when it stops. Install the frontend dependencies with `npm ci` in the `frontend` directory before the first run. If you want to test registration email delivery, set the Gmail environment variables below in the same PowerShell window before launching.
+Use the local profile with PostgreSQL. Docker Desktop provides PostgreSQL without a native installation. Copy the root .env.example to .env.local and fill private settings for manual launches. Generate two independent 32-byte cryptographic keys. The Windows launchers manage these in their encrypted local credential store. Tests use disposable PostgreSQL containers.
 
 ## Run with Docker PostgreSQL
 
@@ -28,7 +22,7 @@ Check or stop the database with `docker compose -f deploy/compose.postgres.yaml 
 
 From the project directory, run `docker build -f deploy/Dockerfile -t carelink:local .`. The Dockerfile bundles React into the Spring Boot JAR. The resulting image serves `/` and `/api` from port `10000` by default. Run PostgreSQL as a separate service.
 
-Supply `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, and `CORS_ALLOWED_ORIGINS` at container runtime. Provide Gmail settings at runtime when testing email. The Docker build excludes local secret files and does not take credentials as build arguments.
+Supply `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `DATA_ENCRYPTION_KEY`, `APP_BASE_URL`, `SPRING_PROFILES_ACTIVE`, and `CORS_ALLOWED_ORIGINS` at container runtime. Provide Gmail settings at runtime when testing email. The Docker build excludes local secret files and does not take credentials as build arguments.
 
 If local PostgreSQL is running in Docker, run `.\deploy\scripts\start-docker-app.ps1` from the PowerShell window where the Gmail variables are set. It starts or replaces the combined app on port `10000`, keeps the PostgreSQL volume, and passes existing Gmail settings to the app container without printing them.
 
@@ -46,13 +40,17 @@ The older setup-local-postgres.ps1 is only for initial database provisioning; it
 
 The three doctors are cardiologist@carelink.com, dermatologist@carelink.com, and physician@carelink.com. Administrator: admin@carelink.com.
 Generated local passwords are in the ignored .local-carelink.properties file. This file is not a production configuration.
-The temporary carelink.demo.reset-passwords flag should be false after credential verification.
+The temporary carelink.seed.reset-passwords flag should be false after credential verification.
+
+## Local email capture
+
+With Docker Desktop running, start Mailpit using `docker compose -f deploy/compose.postgres.yaml --profile mailpit up -d mailpit`. The compose file also requires its existing database secret environment variable when parsing the configuration. From the local backend process, set MAIL_HOST=localhost, MAIL_PORT=1025, MAIL_USERNAME=carelink@example.test, MAIL_SMTP_AUTH=false and MAIL_STARTTLS_ENABLED=false. Clear the Gmail credential aliases for this test. View captured messages at http://127.0.0.1:8025.
 
 ## Registration email verification
 
 Set `GMAIL_USER` to the full Gmail sender address and set `GMAIL_APP_PASSWORD` privately to its Google App Password. The backend also accepts `MAIL_USERNAME` and `MAIL_PASSWORD` when the corresponding Gmail variables are unset. Restart it from the PowerShell session that has the credentials. CareLink connects to `smtp.gmail.com:587` with authenticated SMTP and required STARTTLS.
 
-If the registration endpoint returns `503` and says registration email is unavailable, stop the backend and run `.\deploy\scripts\start-local.ps1 -Docker -ConfigureGmail`. Omit `-Docker` for native PostgreSQL, or use `-InMemory` for temporary data. The launcher uses existing mail variables and prompts privately for missing values. It passes credentials entered at the prompt to the backend for that launch.
+If the registration endpoint returns `503` and says registration email is unavailable, stop the backend and run `.\deploy\scripts\start-local.ps1 -Docker -ConfigureGmail`. Omit `-Docker` for native PostgreSQL, . The launcher uses existing mail variables and prompts privately for missing values. It passes credentials entered at the prompt to the backend for that launch.
 
 New patients get a six-digit verification code after registering. A code expires after 10 minutes. Each account allows five code requests per hour and five incorrect attempts per code. Registration and verification do not issue a session. After verification, sign in with the password used at registration.
 
@@ -88,7 +86,7 @@ On the local Docker stack, set `CARELINK_DEMO_DOCTORS_ENABLED=true` before launc
 
 ## Verification
 
-Backend: mvn -f backend/pom.xml verify (uses isolated H2; no live patient data).
+Backend: mvn -f backend/pom.xml verify (uses disposable PostgreSQL via Testcontainers; requires Docker).
 frontend build: cd frontend; npm run build.
 Browser flows: cd frontend; npx playwright test.
 

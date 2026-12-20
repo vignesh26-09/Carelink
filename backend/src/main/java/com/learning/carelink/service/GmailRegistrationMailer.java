@@ -4,7 +4,7 @@ import jakarta.mail.MessagingException;
 import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.mail.MailProperties;
 import org.springframework.http.HttpStatus;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -19,11 +19,12 @@ public class GmailRegistrationMailer {
     private final String from;
     private final boolean configured;
 
-    public GmailRegistrationMailer(JavaMailSender sender, @Value("${spring.mail.username}") String username,
-                                   @Value("${spring.mail.password}") String appPassword) {
+    public GmailRegistrationMailer(JavaMailSender sender, MailProperties mail) {
         this.sender = sender;
-        this.from = username;
-        this.configured = !username.isBlank() && !appPassword.isBlank();
+        this.from = mail.getUsername();
+        boolean authenticationRequired = Boolean.parseBoolean(mail.getProperties().getOrDefault("mail.smtp.auth", "true"));
+        this.configured = from != null && !from.isBlank()
+                && (!authenticationRequired || (mail.getPassword() != null && !mail.getPassword().isBlank()));
     }
 
     public void requireConfigured() {

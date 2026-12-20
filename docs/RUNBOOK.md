@@ -5,7 +5,7 @@ Use the repository root for deployment commands.
 | Task | Command or action |
 | --- | --- |
 | Development startup on Windows | `./deploy/scripts/start-local.ps1 -InMemory` for temporary test data |
-| Development startup on Linux/macOS | `bash deploy/scripts/start-local.sh --in-memory` |
+| Development startup on Linux/macOS | `bash deploy/scripts/start-local.sh` |
 | Build combined image | `docker build -f deploy/Dockerfile -t carelink:local .` |
 | Start existing database | `docker start carelink-local-db-1` |
 | Existing Windows Docker app | `./deploy/scripts/start-docker-app.ps1` with private mail configuration |

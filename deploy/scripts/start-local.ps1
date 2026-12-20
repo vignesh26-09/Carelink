@@ -1,6 +1,6 @@
 param([switch]$BackendWorker, [switch]$TcpLoopback, [switch]$InMemory, [switch]$Docker, [switch]$ConfigureGmail)
 
-if ($InMemory -and $Docker) { throw "Choose either -InMemory or -Docker." }
+if ($InMemory) { throw "In-memory mode was retired. Start PostgreSQL with -Docker." }
 $ErrorActionPreference = "Stop"
 $projectRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $backendRoot = Join-Path $projectRoot "backend"
@@ -24,32 +24,26 @@ if ($BackendWorker) {
     # Optional workaround for Windows AF_UNIX failures in Java's selector pipe.
     # An unavailable Unix socket directory makes Java fall back to TCP loopback.
     if ($TcpLoopback) { $env:JAVA_TOOL_OPTIONS = "$env:JAVA_TOOL_OPTIONS -Djdk.net.unixdomain.tmpdir=NUL" }
-    $backendArguments = @()
-    if ($InMemory) {
-        $env:SPRING_PROFILES_ACTIVE = "test"
-        $env:SERVER_ADDRESS = "127.0.0.1"
-        $env:PORT = "1327"
-        $env:CARELINK_JWT_SECRET = New-LocalSecret
-        $backendArguments += "-Dspring-boot.run.useTestClasspath=true"
-    } else {
-        $settings = Import-Clixml -LiteralPath $secretFile
-        $env:DB_PASSWORD = Unprotect-Text $settings.DatabasePassword
-        $env:JWT_SECRET = Unprotect-Text $settings.JwtSecret
-        $env:DB_URL = "jdbc:postgresql://localhost:5433/carelink_database"
-        $env:DB_USERNAME = "carelink"
-        $env:SPRING_PROFILES_ACTIVE = "dev"
-        if ($Docker) {
-            $env:DB_URL = "jdbc:postgresql://127.0.0.1:5433/carelink_database"
-            $env:SERVER_ADDRESS = "127.0.0.1"
-            $env:PORT = "1327"
-            $env:SPRING_JPA_SHOW_SQL = "false"
-            $env:SPRING_DEVTOOLS_LIVERELOAD_ENABLED = "false"
-            if ([TimeZoneInfo]::Local.Id -in @("India Standard Time", "Asia/Calcutta")) {
-                # The JVM can send the legacy Asia/Calcutta identifier, which the container does not have.
-                $backendArguments += "-Dspring-boot.run.jvmArguments=-Duser.timezone=Asia/Kolkata"
-            }
-        }
+    $backendArguments = @("-Dspring-boot.run.jvmArguments=-Duser.timezone=UTC")
+    $settings = Import-Clixml -LiteralPath $secretFile
+    $env:DB_PASSWORD = Unprotect-Text $settings.DatabasePassword
+    $env:JWT_SECRET = Unprotect-Text $settings.JwtSecret
+    if (!$settings.DataEncryptionKey) {
+        $settings | Add-Member -NotePropertyName DataEncryptionKey -NotePropertyValue (ConvertTo-SecureString (New-LocalSecret) -AsPlainText -Force)
+        $settings | Export-Clixml -LiteralPath "$secretFile.new"
+        [IO.File]::Replace("$secretFile.new", $secretFile, $null)
     }
+    $env:DATA_ENCRYPTION_KEY = Unprotect-Text $settings.DataEncryptionKey
+    $env:DB_URL = "jdbc:postgresql://localhost:5433/carelink_database"
+    $env:DB_USERNAME = "carelink"
+    $env:SPRING_PROFILES_ACTIVE = "local"
+    if ($Docker) {
+        $env:DB_URL = "jdbc:postgresql://127.0.0.1:5433/carelink_database"
+        $env:SPRING_JPA_SHOW_SQL = "false"
+        $env:SPRING_DEVTOOLS_LIVERELOAD_ENABLED = "false"
+    }
+    $env:SERVER_ADDRESS = "127.0.0.1"
+    $env:PORT = "1327"
     Set-Location -LiteralPath $backendRoot
     $maven = (Get-Command mvn.cmd -ErrorAction SilentlyContinue).Source
     if (-not $maven) { $maven = Join-Path $backendRoot "mvnw.cmd" }
@@ -87,7 +81,7 @@ if ($Docker) {
     } finally {
         $env:CARELINK_DOCKER_DB_PASSWORD = $previousDockerPassword
     }
-} elseif (-not $InMemory -and -not (Test-Path -LiteralPath $secretFile)) {
+} elseif (-not (Test-Path -LiteralPath $secretFile)) {
     Write-Host "Enter the existing CareLink database user password, not the PostgreSQL admin password."
     Write-Host "It will be saved encrypted for your Windows account. No database passwords will be changed."
     $password = Read-Host "CareLink database password" -AsSecureString
@@ -113,7 +107,6 @@ function Is-Listening([int]$Port) {
 if (-not (Is-Listening 1327)) {
     $workerArguments = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", ('"' + $PSCommandPath + '"'), "-BackendWorker")
     if ($TcpLoopback) { $workerArguments += "-TcpLoopback" }
-    if ($InMemory) { $workerArguments += "-InMemory" }
     if ($Docker) { $workerArguments += "-Docker" }
     $priorGmailUser = $env:GMAIL_USER
     $priorGmailPassword = $env:GMAIL_APP_PASSWORD

@@ -3,8 +3,8 @@
 **/target/
 **/*.log
 **/.local-carelink.properties
-**/.local-secrets.xml
-**/.local-docker-secrets.xml
+**/.local-secrets.xml*
+**/.local-docker-secrets.xml*
 **/test-results/
 **/playwright-report/
 **/references/private/

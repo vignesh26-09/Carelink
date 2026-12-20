@@ -1,0 +1,6 @@
+spring.jpa.hibernate.ddl-auto: validate
+server.servlet.session.cookie.secure: true
+logging.structured.format.console: ecs
+carelink:
+  seed.enabled: false
+  payments.demo-enabled: false

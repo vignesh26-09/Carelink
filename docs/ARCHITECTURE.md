@@ -1,6 +1,6 @@
 # Architecture
 
-CareLink currently runs as a single Spring Boot application that serves its REST API and the bundled React frontend. PostgreSQL stores persistent state. The local development launcher can use H2 and a separate Vite server.
+CareLink currently runs as a single Spring Boot application that serves its REST API and the bundled React frontend. PostgreSQL stores persistent state. The local development launcher uses PostgreSQL and a separate Vite server.
 
 ```mermaid
 flowchart TD

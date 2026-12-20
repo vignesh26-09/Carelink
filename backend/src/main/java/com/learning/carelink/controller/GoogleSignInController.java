@@ -17,7 +17,7 @@ import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Instant;
 import java.util.HexFormat;
-import org.springframework.beans.factory.annotation.Value;
+import com.learning.carelink.config.CarelinkProperties;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -35,9 +35,9 @@ public class GoogleSignInController {
     private final URI frontend;
     private final SecureRandom random = new SecureRandom();
 
-    public GoogleSignInController(GoogleSignInService signIn, @Value("${carelink.mail.sign-in-url}") URI frontend) {
+    public GoogleSignInController(GoogleSignInService signIn, CarelinkProperties properties) {
         this.signIn = signIn;
-        this.frontend = frontend;
+        this.frontend = properties.mail().signInUrl();
     }
 
     public String callbackUrl() {
