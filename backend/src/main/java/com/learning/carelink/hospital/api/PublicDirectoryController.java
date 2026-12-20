@@ -31,7 +31,7 @@ public class PublicDirectoryController {
     }
     @GetMapping("/doctors/{id}")
     @io.swagger.v3.oas.annotations.Operation(summary="Doctor")
-    public PublicDoctorSummary doctor(@PathVariable UUID id) { return directory.doctor(id); }
+    public PublicDoctorSummary doctor(@PathVariable UUID id,@RequestParam(required=false) UUID membershipId) { return directory.doctor(id,membershipId); }
     @GetMapping("/hospitals")
     @io.swagger.v3.oas.annotations.Operation(summary="Hospitals")
     public PageResponse<PublicDirectoryService.HospitalSummary> hospitals(@RequestParam(defaultValue="0") int page,

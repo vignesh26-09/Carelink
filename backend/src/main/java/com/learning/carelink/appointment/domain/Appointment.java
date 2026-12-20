@@ -36,10 +36,16 @@ public class Appointment {
 
     @Column(name="dependent_id")
     private Long dependentId;
+    @Enumerated(EnumType.STRING) @Builder.Default
+    private VisitMode mode=VisitMode.IN_PERSON;
+    public enum VisitMode { IN_PERSON, VIDEO }
 
     @Column(name="cancelled_by")
     private Long cancelledBy;
     private String cancelReason;
+    private java.time.Instant cancelledAt;
+    @Enumerated(EnumType.STRING) private CancellationPolicy cancellationPolicy;
+    public enum CancellationPolicy { PATIENT_FREE, PATIENT_LATE, DOCTOR_CANCELLED, RESCHEDULED }
 
     @Column(name="requested_at", insertable=false, updatable=false)
     private java.time.Instant requestedAt;

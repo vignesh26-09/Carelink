@@ -96,7 +96,8 @@ public class AccountAdministrationService {
             throw new IllegalArgumentException("This membership requires a new review or reinstatement.");
         if (doctor.getHospitalId()!=null && !certificates.existsById(accountId))
             throw new IllegalArgumentException("Review the uploaded certificate before approving.");
-        if (!doctor.isDoctorApproved()) {
+        if (!doctor.isDoctorApproved() || (doctor.getHospitalId()!=null && membershipStatus.equals("PENDING"))) {
+            if(doctor.getHospitalId()!=null) doctors.approvePrimaryMembership(profileId,doctor.getHospitalId(),user.getAccount().getId());
             doctor.approveDoctor();
             DoctorProfile profile = doctors.findById(profileId).orElseThrow();
             profile.setApprovedByAccountId(user.getAccount().getId());

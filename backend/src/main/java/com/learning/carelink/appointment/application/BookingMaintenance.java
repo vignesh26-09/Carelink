@@ -49,6 +49,7 @@ public class BookingMaintenance {
                 }
             }));
         }
+        jdbc.update("DELETE FROM checkout_holds WHERE expires_at<=now()");
         jdbc.update("UPDATE slots SET status='OPEN',held_until=NULL WHERE status='HELD' AND held_until<=now()");
         jdbc.update("DELETE FROM idempotency_requests WHERE expires_at<=now()");
     }

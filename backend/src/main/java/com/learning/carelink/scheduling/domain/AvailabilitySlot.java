@@ -25,6 +25,10 @@ public class AvailabilitySlot {
     @org.hibernate.annotations.Generated(event=org.hibernate.generator.EventType.INSERT)
     @Column(name="public_id", insertable=false, updatable=false)
     private java.util.UUID publicId;
+    @org.hibernate.annotations.Generated(event=org.hibernate.generator.EventType.INSERT)
+    @Column(name="membership_id",insertable=false,updatable=false)
+    private Long membershipId;
+
 
     // Many slots can belong to one doctor
     @JsonIgnore

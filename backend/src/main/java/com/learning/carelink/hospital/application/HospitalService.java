@@ -18,7 +18,7 @@ public class HospitalService {
     private final ApiViewMapper mapper;
 
     public List<HospitalSummary> list(int page,int size) {
-        return hospitals.findAllByOrderByNameAsc(com.learning.carelink.common.api.PageResponse.request(page,size,org.springframework.data.domain.Sort.by("id"))).map(mapper::hospital).getContent();
+        return hospitals.findByStatusOrderByNameAsc("ACTIVE",com.learning.carelink.common.api.PageResponse.request(page,size,org.springframework.data.domain.Sort.by("id"))).map(mapper::hospital).getContent();
     }
     public HospitalSummary add(String name,String place,String focus) {
         return mapper.hospital(hospitals.save(new Hospital(UUID.randomUUID().toString(),name.strip(),place.strip(),focus.strip())));

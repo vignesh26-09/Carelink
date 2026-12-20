@@ -72,6 +72,125 @@ class ApiJourneyTest {
         return result(mvc.perform(post("/api/appointments/book").header("Authorization","Bearer "+token).contentType("application/json")
             .content(json.writeValueAsString(Map.of("slotId",slot,"reasonForVisit","Synthetic test visit")))).andExpect(status().isOk())).get("id").asLong();
     }
+    @Test void doctorMembershipsAreApprovedAndScheduledIndependently() throws Exception {
+        var assigned=accounts.save(Account.builder().email("multi-doctor@journey.test").password(encoder.encode(PASSWORD))
+            .role(Role.DOCTOR).verified(true).hospitalId("harbor").build());
+        var profile=doctors.save(DoctorProfile.builder().account(assigned).fullName("Multi Hospital Doctor")
+            .specialization("General").consultationFee(new BigDecimal("500")).build());
+        String doctorAuth="Bearer "+login(assigned.getEmail());
+        String professional=json.writeValueAsString(Map.of("name","Multi Hospital Doctor","specialty","General","registrationNumber","SYNTHETIC",
+            "qualifications","Synthetic qualification","languages",java.util.List.of("English","Tamil"),"experience",5,"fee",500));
+        mvc.perform(put("/api/v1/doctor/profile").header("Authorization",doctorAuth).contentType("application/json").content(professional))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.languages[1]").value("Tamil"));
+        var certificate=new org.springframework.mock.web.MockMultipartFile("file","synthetic.pdf","application/pdf",
+            "%PDF-1.4 synthetic".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        mvc.perform(multipart(org.springframework.http.HttpMethod.PUT,"/api/profile/doctor/certificate")
+            .file(certificate).header("Authorization",doctorAuth)).andExpect(status().isNoContent());
+        accounts.save(Account.builder().email("harbor-review@journey.test").password(encoder.encode(PASSWORD))
+            .role(Role.CLINIC_ADMIN).verified(true).hospitalId("harbor").build());
+        accounts.save(Account.builder().email("lakeside-review@journey.test").password(encoder.encode(PASSWORD))
+            .role(Role.CLINIC_ADMIN).verified(true).hospitalId("lakeside").build());
+        String harbor="Bearer "+login("harbor-review@journey.test");
+        String lakeside="Bearer "+login("lakeside-review@journey.test");
+        String hospital=jdbc.queryForObject("select public_id::text from hospitals where id='lakeside'",String.class);
+        String payload=json.writeValueAsString(Map.of("hospitalId",hospital,"fee",900,"modes",java.util.List.of("IN_PERSON")));
+        String second=result(mvc.perform(post("/api/v1/doctor/memberships").header("Authorization",doctorAuth)
+            .contentType("application/json").content(payload)).andExpect(status().isCreated())).get("id").asText();
+        mvc.perform(post("/api/v1/admin/doctor-applications/"+second+"/approve").header("Authorization",lakeside))
+            .andExpect(status().isNoContent());
+        String first=jdbc.queryForObject("select public_id::text from doctor_hospital_memberships where doctor_id=? and hospital_id='harbor'",String.class,profile.getId());
+        mvc.perform(post("/api/v1/admin/doctors/"+first+"/suspend").header("Authorization",harbor)
+            .contentType("application/json").content(json.writeValueAsString(Map.of("reason","Synthetic suspension")))).andExpect(status().isNoContent());
+        mvc.perform(get("/api/auth/me").header("Authorization",doctorAuth)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.doctorApproved").value(true));
+        var day=java.time.LocalDate.now(java.time.ZoneId.of("Asia/Kolkata")).plusDays(2);
+        String rule=json.writeValueAsString(Map.of("weekday",day.getDayOfWeek().getValue(),"start","10:00","end","11:00",
+            "slotMinutes",30,"validFrom",day.toString(),"validTo",day.toString()));
+        mvc.perform(post("/api/v1/doctor/memberships/"+second+"/availability-rules").header("Authorization",doctorAuth)
+            .contentType("application/json").content(rule)).andExpect(status().isCreated());
+        generator.generateNow();
+        long slot=jdbc.queryForObject("select id from availability_slots where doctor_id=? order by id limit 1",Long.class,profile.getId());
+        long visit=book(slot,patientToken);
+        assertThat(jdbc.queryForObject("select hospital_id from appointments where id=?",String.class,visit)).isEqualTo("lakeside");
+        assertThat(jdbc.queryForObject("select consultation_fee_snapshot from appointments where id=?",BigDecimal.class,visit))
+            .isEqualByComparingTo("900");
+        String publicDoctor=jdbc.queryForObject("select public_id::text from doctor_profiles where id=?",String.class,profile.getId());
+        mvc.perform(get("/api/v1/doctors/"+publicDoctor).param("membershipId",second)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.membershipId").value(second));
+        mvc.perform(post("/api/v1/admin/doctor-applications/"+second+"/approve").header("Authorization",harbor))
+            .andExpect(status().isNotFound());
+    }
+
+    @Test void platformHospitalAndAdminManagementAreScoped() throws Exception {
+        accounts.save(Account.builder().email("platform@journey.test").password(encoder.encode(PASSWORD))
+            .role(Role.CLINIC_ADMIN).verified(true).masterAdmin(true).build());
+        String owner="Bearer "+login("platform@journey.test");
+        String body=json.writeValueAsString(Map.of("name","Synthetic Hospital","address","Test City","focus","General care","timezone","Asia/Kolkata"));
+        String hospital=result(mvc.perform(post("/api/v1/platform/hospitals").header("Authorization",owner)
+            .contentType("application/json").content(body)).andExpect(status().isCreated())).get("id").asText();
+        mvc.perform(get("/api/v1/platform/hospitals").header("Authorization","Bearer "+patientToken)).andExpect(status().isForbidden());
+        String admin=json.writeValueAsString(Map.of("email","new-hospital-admin@journey.test","password",PASSWORD,"hospitalId",hospital));
+        mvc.perform(post("/api/v1/platform/administrators").header("Authorization",owner).contentType("application/json").content(admin))
+            .andExpect(status().isCreated()).andExpect(jsonPath("$.hospitalId").value(hospital));
+        String reviewer="Bearer "+login("new-hospital-admin@journey.test");
+        mvc.perform(get("/api/v1/admin/hospital").header("Authorization",reviewer)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(hospital));
+        String department=result(mvc.perform(post("/api/v1/admin/departments").header("Authorization",reviewer)
+            .contentType("application/json").content(json.writeValueAsString(Map.of("name","Synthetic department"))))
+            .andExpect(status().isCreated())).get("id").asText();
+        mvc.perform(get("/api/v1/admin/departments").header("Authorization",reviewer))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(delete("/api/v1/admin/departments/"+department).header("Authorization",owner)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/admin/reports").header("Authorization",reviewer).param("from","2026-01-01").param("to","2026-02-01"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/v1/admin/reports/export").header("Authorization",reviewer).param("from","2026-01-01").param("to","2026-02-01"))
+            .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/platform/audit").header("Authorization",reviewer)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/admin/audit").header("Authorization",reviewer)).andExpect(status().isOk());
+        mvc.perform(delete("/api/v1/platform/hospitals/"+hospital).header("Authorization",owner)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/hospitals/"+hospital)).andExpect(status().isNotFound());
+    }
+
+    @Test void checkoutHoldPreventsOtherPatientBooking() throws Exception {
+        long slot=createSlot(14);
+        String id=jdbc.queryForObject("select public_id::text from availability_slots where id=?",String.class,slot);
+        String path="/api/v1/slots/"+id+"/hold";
+        String other=register("hold-other@journey.test");
+        mvc.perform(post(path).header("Authorization","Bearer "+patientToken)).andExpect(status().isCreated())
+            .andExpect(jsonPath("$.slotId").value(id));
+        mvc.perform(post(path).header("Authorization","Bearer "+other)).andExpect(status().isConflict());
+        mvc.perform(post("/api/appointments/book").header("Authorization","Bearer "+other)
+            .contentType("application/json").content(json.writeValueAsString(Map.of("slotId",slot,"reasonForVisit","Synthetic visit"))))
+            .andExpect(status().isConflict());
+        book(slot,patientToken);
+        assertThat(jdbc.queryForObject("select count(*) from checkout_holds where slot_id=?",Long.class,slot)).isZero();
+    }
+
+    @Test void patientRecordsAndRequestsArePrivate() throws Exception {
+        String own="Bearer "+patientToken;
+        String other="Bearer "+register("record-other@journey.test");
+        String payload=json.writeValueAsString(Map.of("date","2020-01-01","category","OTHER","description","Synthetic entry"));
+        String entry=result(mvc.perform(post("/api/v1/patient/medical-history").header("Authorization",own)
+            .contentType("application/json").content(payload)).andExpect(status().isCreated())).get("id").asText();
+        mvc.perform(delete("/api/v1/patient/medical-history/"+entry).header("Authorization",other)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/patient/medical-history").header("Authorization",own)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/v1/patient/medical-records").header("Authorization",own)).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        String request=result(mvc.perform(post("/api/v1/patient/data-export-requests").header("Authorization",own))
+            .andExpect(status().isAccepted())).get("id").asText();
+        mvc.perform(post("/api/v1/patient/data-export-requests").header("Authorization",own))
+            .andExpect(status().isAccepted()).andExpect(jsonPath("$.id").value(request));
+        mvc.perform(get("/api/v1/patient/data-requests").header("Authorization",other)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalElements").value(0));
+        byte[] file="%PDF-1.4 synthetic test".getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        var upload=new org.springframework.mock.web.MockMultipartFile("file","synthetic.pdf","application/pdf",file);
+        String document=result(mvc.perform(multipart("/api/v1/patient/documents").file(upload).param("kind","LAB_REPORT")
+            .header("Authorization",own)).andExpect(status().isCreated())).get("id").asText();
+        mvc.perform(get("/api/v1/patient/documents/"+document).header("Authorization",own)).andExpect(status().isOk())
+            .andExpect(content().bytes(file));
+        mvc.perform(get("/api/v1/patient/documents/"+document).header("Authorization",other)).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/v1/patient/documents/"+document).header("Authorization",own)).andExpect(status().isNoContent());
+    }
+
     @Test void hospitalCanRejectOnlyItsOwnPendingApplication() throws Exception {
         var pending=accounts.save(Account.builder().email("pending-review@journey.test").password(encoder.encode(PASSWORD))
             .role(Role.DOCTOR).verified(true).doctorApproved(false).hospitalId("harbor").build());
@@ -109,7 +228,7 @@ class ApiJourneyTest {
             "slotMinutes",30,"validFrom",day.toString(),"validTo",day.toString()));
         mvc.perform(post("/api/v1/doctor/memberships/"+membership+"/availability-rules")
             .header("Authorization",token).contentType("application/json").content(rule)).andExpect(status().isCreated());
-        generator.generate();
+        generator.generateNow();
         assertThat(jdbc.queryForObject("select count(*) from availability_slots where doctor_id=?",Long.class,profile.getId())).isEqualTo(2);
         long slotId=jdbc.queryForObject("select id from availability_slots where doctor_id=? order by id limit 1",Long.class,profile.getId());
         long visit=book(slotId,patientToken);
@@ -328,6 +447,11 @@ class ApiJourneyTest {
         mvc.perform(post("/api/appointments/"+id+"/accept").header("Authorization","Bearer "+patientToken)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("ACCEPTED"));
         for(int retry=0;retry<2;retry++) mvc.perform(post("/api/appointments/"+id+"/demo-pay").header("Authorization","Bearer "+patientToken))
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DEMO_PAID")).andExpect(jsonPath("$.deliveryStatus").value("DEMO_QUEUED"));
+        String seenPatient=jdbc.queryForObject("select p.public_id::text from patient_profiles p join appointments a on a.patient_id=p.id where a.id=?",String.class,id);
+        mvc.perform(get("/api/v1/doctor/patients/"+seenPatient+"/history").header("Authorization","Bearer "+docToken))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/v1/doctor/patients/"+seenPatient+"/history").header("Authorization","Bearer "+other))
+            .andExpect(status().isForbidden());
         String visitUuid=jdbc.queryForObject("select public_id::text from appointments where id=?",String.class,id);
         mvc.perform(get("/api/v1/appointments/"+visitUuid+"/consultation").header("Authorization","Bearer "+patientToken))
             .andExpect(status().isOk()).andExpect(jsonPath("$.prescription[0].medicine").isNotEmpty());

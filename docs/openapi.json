@@ -50,6 +50,25 @@
         "required" : [ "active" ],
         "type" : "object"
       },
+      "Administrator" : {
+        "properties" : {
+          "active" : {
+            "type" : "boolean"
+          },
+          "email" : {
+            "type" : "string"
+          },
+          "hospitalId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "AdministratorDetails" : {
         "properties" : {
           "contactNumber" : {
@@ -73,24 +92,39 @@
       },
       "Application" : {
         "properties" : {
-          "certificateUploaded" : {
-            "type" : "boolean"
-          },
-          "fullName" : {
+          "departmentId" : {
+            "format" : "uuid",
             "type" : "string"
           },
+          "fee" : {
+            "maximum" : 100000.0,
+            "type" : "number"
+          },
+          "hospitalId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "modes" : {
+            "items" : {
+              "minLength" : 1,
+              "type" : "string"
+            },
+            "maxItems" : 2,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "fee", "hospitalId", "modes" ],
+        "type" : "object"
+      },
+      "Applied" : {
+        "properties" : {
           "id" : {
             "format" : "uuid",
             "type" : "string"
           },
-          "specialty" : {
-            "type" : "string"
-          },
           "status" : {
             "type" : "string"
-          },
-          "verified" : {
-            "type" : "boolean"
           }
         },
         "type" : "object"
@@ -132,6 +166,42 @@
         },
         "type" : "object"
       },
+      "Assignment" : {
+        "properties" : {
+          "hospitalId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "required" : [ "hospitalId" ],
+        "type" : "object"
+      },
+      "AuditEntry" : {
+        "properties" : {
+          "action" : {
+            "type" : "string"
+          },
+          "entityId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "entityType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "occurredAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "role" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "AuthResponseDto" : {
         "properties" : {
           "email" : {
@@ -154,6 +224,10 @@
         "properties" : {
           "dependentId" : {
             "format" : "uuid",
+            "type" : "string"
+          },
+          "mode" : {
+            "enum" : [ "IN_PERSON", "VIDEO" ],
             "type" : "string"
           },
           "reason" : {
@@ -313,6 +387,30 @@
         },
         "type" : "object"
       },
+      "Daily" : {
+        "properties" : {
+          "appointments" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "completed" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "noShows" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "revenue" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Dashboard" : {
         "properties" : {
           "completedVisits" : {
@@ -361,6 +459,26 @@
         },
         "type" : "object"
       },
+      "DataRequest" : {
+        "properties" : {
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "EXPORT", "DELETION" ],
+            "type" : "string"
+          },
+          "requestedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Decision" : {
         "properties" : {
           "reason" : {
@@ -370,6 +488,37 @@
           }
         },
         "required" : [ "reason" ],
+        "type" : "object"
+      },
+      "Department" : {
+        "properties" : {
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DepartmentRequest" : {
+        "properties" : {
+          "description" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ],
         "type" : "object"
       },
       "DepartmentSummary" : {
@@ -550,6 +699,29 @@
         },
         "type" : "object"
       },
+      "Document" : {
+        "properties" : {
+          "checksum" : {
+            "type" : "string"
+          },
+          "contentType" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "kind" : {
+            "enum" : [ "LAB_REPORT", "ATTACHMENT" ],
+            "type" : "string"
+          },
+          "size" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "EmailRequest" : {
         "properties" : {
           "email" : {
@@ -638,6 +810,88 @@
         "required" : [ "proof" ],
         "type" : "object"
       },
+      "History" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "ALLERGY", "CONDITION", "MEDICATION", "OTHER" ],
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "HistoryRequest" : {
+        "properties" : {
+          "category" : {
+            "enum" : [ "ALLERGY", "CONDITION", "MEDICATION", "OTHER" ],
+            "type" : "string"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "description" : {
+            "maxLength" : 3000,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "category", "date", "description" ],
+        "type" : "object"
+      },
+      "Hold" : {
+        "properties" : {
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "slotId" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Hospital" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "focus" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "timezone" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "HospitalAssignment" : {
         "properties" : {
           "hospitalId" : {
@@ -661,6 +915,37 @@
             "$ref" : "#/components/schemas/HospitalSummary"
           }
         },
+        "type" : "object"
+      },
+      "HospitalRequest" : {
+        "properties" : {
+          "address" : {
+            "maxLength" : 255,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "focus" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "name" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "maxLength" : 32,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "timezone" : {
+            "maxLength" : 64,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "focus", "name", "timezone" ],
         "type" : "object"
       },
       "HospitalSummary" : {
@@ -899,8 +1184,7 @@
             "type" : "string"
           },
           "hospitalId" : {
-            "maxLength" : 255,
-            "minLength" : 0,
+            "format" : "uuid",
             "type" : "string"
           },
           "password" : {
@@ -909,7 +1193,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "email", "password" ],
+        "required" : [ "email", "hospitalId", "password" ],
         "type" : "object"
       },
       "NewStaff" : {
@@ -961,6 +1245,33 @@
         "required" : [ "email", "otp" ],
         "type" : "object"
       },
+      "PageResponseAdministrator" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Administrator"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageResponseApplication" : {
         "properties" : {
           "content" : {
@@ -988,11 +1299,146 @@
         },
         "type" : "object"
       },
+      "PageResponseAuditEntry" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/AuditEntry"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseDaily" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Daily"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseDataRequest" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DataRequest"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseDepartment" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Department"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageResponseDependent" : {
         "properties" : {
           "content" : {
             "items" : {
               "$ref" : "#/components/schemas/Dependent"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseDocument" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Document"
             },
             "type" : "array"
           },
@@ -1047,6 +1493,60 @@
           "content" : {
             "items" : {
               "$ref" : "#/components/schemas/ExceptionSummary"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseHistory" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/History"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseHospital" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Hospital"
             },
             "type" : "array"
           },
@@ -1150,11 +1650,65 @@
         },
         "type" : "object"
       },
+      "PageResponsePatient" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Patient"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageResponsePublicDoctorSummary" : {
         "properties" : {
           "content" : {
             "items" : {
               "$ref" : "#/components/schemas/PublicDoctorSummary"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseQueueItem" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/QueueItem"
             },
             "type" : "array"
           },
@@ -1258,11 +1812,65 @@
         },
         "type" : "object"
       },
+      "PageResponseTimelineItem" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/TimelineItem"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageResponseVersionedAppointment" : {
         "properties" : {
           "content" : {
             "items" : {
               "$ref" : "#/components/schemas/VersionedAppointment"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseVisit" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Visit"
             },
             "type" : "array"
           },
@@ -1307,6 +1915,22 @@
         "required" : [ "code", "email", "password" ],
         "type" : "object"
       },
+      "Patient" : {
+        "properties" : {
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "lastVisit" : {
+            "format" : "date-time",
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PatientDetails" : {
         "properties" : {
           "bloodGroup" : {
@@ -1348,6 +1972,24 @@
         },
         "type" : "object"
       },
+      "Policy" : {
+        "properties" : {
+          "currency" : {
+            "type" : "string"
+          },
+          "doctorCancellationFree" : {
+            "type" : "boolean"
+          },
+          "freeCancellationHours" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "lateCancellationFee" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "PrescriptionLine" : {
         "properties" : {
           "dose" : {
@@ -1364,6 +2006,46 @@
             "type" : "string"
           },
           "medicine" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ProfessionalProfile" : {
+        "properties" : {
+          "bio" : {
+            "type" : "string"
+          },
+          "experience" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fee" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "languages" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "photo" : {
+            "type" : "string"
+          },
+          "qualifications" : {
+            "type" : "string"
+          },
+          "registrationNumber" : {
+            "type" : "string"
+          },
+          "specialty" : {
             "type" : "string"
           }
         },
@@ -1500,6 +2182,10 @@
             },
             "type" : "array"
           },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
           "name" : {
             "type" : "string"
           },
@@ -1511,6 +2197,31 @@
             "type" : "string"
           },
           "specialty" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "QueueItem" : {
+        "properties" : {
+          "dependentName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "mode" : {
+            "type" : "string"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
             "type" : "string"
           }
         },
@@ -1724,6 +2435,25 @@
         },
         "type" : "object"
       },
+      "TimelineItem" : {
+        "properties" : {
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "VersionedAppointment" : {
         "properties" : {
           "currency" : {
@@ -1750,6 +2480,9 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "mode" : {
+            "type" : "string"
+          },
           "patientName" : {
             "type" : "string"
           },
@@ -1757,6 +2490,25 @@
             "type" : "string"
           },
           "slotId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "startsAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "Visit" : {
+        "properties" : {
+          "diagnosis" : {
+            "type" : "string"
+          },
+          "id" : {
             "format" : "uuid",
             "type" : "string"
           },
@@ -2890,7 +3642,7 @@
     },
     "/api/hospitals" : {
       "get" : {
-        "operationId" : "list_2",
+        "operationId" : "list_4",
         "parameters" : [ {
           "in" : "query",
           "name" : "page",
@@ -2929,7 +3681,7 @@
         "tags" : [ "hospital-controller" ]
       },
       "post" : {
-        "operationId" : "add",
+        "operationId" : "add_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3293,6 +4045,180 @@
         "tags" : [ "care-workflow-controller" ]
       }
     },
+    "/api/v1/admin/audit" : {
+      "get" : {
+        "operationId" : "audit",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "entityType",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAuditEntry"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Audit",
+        "tags" : [ "reporting-controller" ]
+      }
+    },
+    "/api/v1/admin/departments" : {
+      "get" : {
+        "operationId" : "departments",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseDepartment"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Departments",
+        "tags" : [ "hospital-management-controller" ]
+      },
+      "post" : {
+        "operationId" : "createDepartment",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DepartmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Department"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create department",
+        "tags" : [ "hospital-management-controller" ]
+      }
+    },
+    "/api/v1/admin/departments/{id}" : {
+      "delete" : {
+        "operationId" : "deleteDepartment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete department",
+        "tags" : [ "hospital-management-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateDepartment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DepartmentRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Department"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update department",
+        "tags" : [ "hospital-management-controller" ]
+      }
+    },
     "/api/v1/admin/doctor-applications" : {
       "get" : {
         "operationId" : "applications",
@@ -3464,9 +4390,145 @@
         "tags" : [ "doctor-approval-controller" ]
       }
     },
+    "/api/v1/admin/hospital" : {
+      "get" : {
+        "operationId" : "ownHospital",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Hospital"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Own hospital",
+        "tags" : [ "hospital-management-controller" ]
+      },
+      "put" : {
+        "operationId" : "updateOwnHospital",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HospitalRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Hospital"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update own hospital",
+        "tags" : [ "hospital-management-controller" ]
+      }
+    },
+    "/api/v1/admin/reports" : {
+      "get" : {
+        "operationId" : "reports",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseDaily"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Reports",
+        "tags" : [ "reporting-controller" ]
+      }
+    },
+    "/api/v1/admin/reports/export" : {
+      "get" : {
+        "operationId" : "export_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "from",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "to",
+          "required" : true,
+          "schema" : {
+            "format" : "date",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Export",
+        "tags" : [ "reporting-controller" ]
+      }
+    },
     "/api/v1/admin/staff" : {
       "get" : {
-        "operationId" : "list_1",
+        "operationId" : "list_3",
         "parameters" : [ {
           "in" : "query",
           "name" : "page",
@@ -3502,7 +4564,7 @@
         "tags" : [ "staff-controller" ]
       },
       "post" : {
-        "operationId" : "create_1",
+        "operationId" : "create_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -3531,7 +4593,7 @@
     },
     "/api/v1/admin/staff/{id}" : {
       "patch" : {
-        "operationId" : "active",
+        "operationId" : "active_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -3569,7 +4631,7 @@
     },
     "/api/v1/appointments" : {
       "get" : {
-        "operationId" : "list",
+        "operationId" : "list_2",
         "parameters" : [ {
           "in" : "query",
           "name" : "page",
@@ -3637,6 +4699,25 @@
           }
         },
         "summary" : "Book",
+        "tags" : [ "versioned-appointment-controller" ]
+      }
+    },
+    "/api/v1/appointments/cancellation-policy" : {
+      "get" : {
+        "operationId" : "cancellationPolicy",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Policy"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Cancellation policy",
         "tags" : [ "versioned-appointment-controller" ]
       }
     },
@@ -4356,6 +5437,25 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/doctor/earnings" : {
+      "get" : {
+        "operationId" : "doctor_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Doctor",
+        "tags" : [ "reporting-controller" ]
+      }
+    },
     "/api/v1/doctor/memberships" : {
       "get" : {
         "operationId" : "memberships",
@@ -4392,6 +5492,33 @@
         },
         "summary" : "Memberships",
         "tags" : [ "availability-rule-controller" ]
+      },
+      "post" : {
+        "operationId" : "apply",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Application"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Applied"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Apply",
+        "tags" : [ "doctor-membership-application-controller" ]
       }
     },
     "/api/v1/doctor/memberships/{membership}/availability-exceptions" : {
@@ -4551,7 +5678,7 @@
         "tags" : [ "availability-rule-controller" ]
       },
       "post" : {
-        "operationId" : "create",
+        "operationId" : "create_2",
         "parameters" : [ {
           "in" : "path",
           "name" : "membership",
@@ -4614,6 +5741,174 @@
         },
         "summary" : "Remove",
         "tags" : [ "availability-rule-controller" ]
+      }
+    },
+    "/api/v1/doctor/patients" : {
+      "get" : {
+        "operationId" : "patients",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponsePatient"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Patients",
+        "tags" : [ "doctor-patient-controller" ]
+      }
+    },
+    "/api/v1/doctor/patients/{id}/history" : {
+      "get" : {
+        "operationId" : "history_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseVisit"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "History",
+        "tags" : [ "doctor-patient-controller" ]
+      }
+    },
+    "/api/v1/doctor/profile" : {
+      "get" : {
+        "operationId" : "profile_1",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfessionalProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Profile",
+        "tags" : [ "doctor-professional-controller" ]
+      },
+      "put" : {
+        "operationId" : "update_3",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ProfileRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ProfessionalProfile"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update",
+        "tags" : [ "doctor-professional-controller" ]
+      }
+    },
+    "/api/v1/doctor/today-queue" : {
+      "get" : {
+        "operationId" : "today",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseQueueItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Today",
+        "tags" : [ "doctor-patient-controller" ]
       }
     },
     "/api/v1/doctors" : {
@@ -4723,6 +6018,14 @@
             "format" : "uuid",
             "type" : "string"
           }
+        }, {
+          "in" : "query",
+          "name" : "membershipId",
+          "required" : false,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -4747,6 +6050,14 @@
           "in" : "path",
           "name" : "id",
           "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "membershipId",
+          "required" : false,
           "schema" : {
             "format" : "uuid",
             "type" : "string"
@@ -4788,7 +6099,7 @@
     },
     "/api/v1/hospitals" : {
       "get" : {
-        "operationId" : "hospitals",
+        "operationId" : "hospitals_1",
         "parameters" : [ {
           "in" : "query",
           "name" : "page",
@@ -4826,7 +6137,7 @@
     },
     "/api/v1/hospitals/{id}" : {
       "get" : {
-        "operationId" : "hospital",
+        "operationId" : "hospital_1",
         "parameters" : [ {
           "in" : "path",
           "name" : "id",
@@ -4872,6 +6183,82 @@
         },
         "summary" : "Consent",
         "tags" : [ "patient-family-controller" ]
+      }
+    },
+    "/api/v1/patient/data-export-requests" : {
+      "post" : {
+        "operationId" : "export",
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DataRequest"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "summary" : "Export",
+        "tags" : [ "patient-records-controller" ]
+      }
+    },
+    "/api/v1/patient/data-requests" : {
+      "get" : {
+        "operationId" : "requests",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseDataRequest"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Requests",
+        "tags" : [ "patient-records-controller" ]
+      }
+    },
+    "/api/v1/patient/deletion-requests" : {
+      "post" : {
+        "operationId" : "deletion",
+        "responses" : {
+          "202" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DataRequest"
+                }
+              }
+            },
+            "description" : "Accepted"
+          }
+        },
+        "summary" : "Deletion",
+        "tags" : [ "patient-records-controller" ]
       }
     },
     "/api/v1/patient/dependents" : {
@@ -4994,6 +6381,134 @@
         },
         "summary" : "Update dependent",
         "tags" : [ "patient-family-controller" ]
+      }
+    },
+    "/api/v1/patient/documents" : {
+      "get" : {
+        "operationId" : "list_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseDocument"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List",
+        "tags" : [ "patient-document-controller" ]
+      },
+      "post" : {
+        "operationId" : "upload",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "kind",
+          "required" : true,
+          "schema" : {
+            "enum" : [ "LAB_REPORT", "ATTACHMENT" ],
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "properties" : {
+                  "file" : {
+                    "format" : "binary",
+                    "type" : "string"
+                  }
+                },
+                "required" : [ "file" ],
+                "type" : "object"
+              }
+            }
+          }
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Document"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Upload",
+        "tags" : [ "patient-document-controller" ]
+      }
+    },
+    "/api/v1/patient/documents/{id}" : {
+      "delete" : {
+        "operationId" : "delete_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete",
+        "tags" : [ "patient-document-controller" ]
+      },
+      "get" : {
+        "operationId" : "download",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "format" : "byte",
+                  "type" : "string"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Download",
+        "tags" : [ "patient-document-controller" ]
       }
     },
     "/api/v1/patient/emergency-contacts" : {
@@ -5156,6 +6671,166 @@
         "tags" : [ "versioned-appointment-controller" ]
       }
     },
+    "/api/v1/patient/medical-history" : {
+      "get" : {
+        "operationId" : "history",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseHistory"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "History",
+        "tags" : [ "patient-records-controller" ]
+      },
+      "post" : {
+        "operationId" : "add",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HistoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/History"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Add",
+        "tags" : [ "patient-records-controller" ]
+      }
+    },
+    "/api/v1/patient/medical-history/{id}" : {
+      "delete" : {
+        "operationId" : "delete",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Delete",
+        "tags" : [ "patient-records-controller" ]
+      },
+      "put" : {
+        "operationId" : "update_2",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HistoryRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/History"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update",
+        "tags" : [ "patient-records-controller" ]
+      }
+    },
+    "/api/v1/patient/medical-records" : {
+      "get" : {
+        "operationId" : "timeline",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseTimelineItem"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Timeline",
+        "tags" : [ "patient-records-controller" ]
+      }
+    },
     "/api/v1/patient/profile" : {
       "get" : {
         "operationId" : "profile",
@@ -5175,7 +6850,7 @@
         "tags" : [ "patient-family-controller" ]
       },
       "put" : {
-        "operationId" : "update",
+        "operationId" : "update_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -5202,6 +6877,425 @@
         "tags" : [ "patient-family-controller" ]
       }
     },
+    "/api/v1/platform/administrators" : {
+      "get" : {
+        "operationId" : "list",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAdministrator"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "List",
+        "tags" : [ "platform-administrator-controller" ]
+      },
+      "post" : {
+        "operationId" : "create_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NewAdministrator"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Administrator"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create",
+        "tags" : [ "platform-administrator-controller" ]
+      }
+    },
+    "/api/v1/platform/administrators/{id}" : {
+      "delete" : {
+        "operationId" : "deactivate_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Deactivate",
+        "tags" : [ "platform-administrator-controller" ]
+      }
+    },
+    "/api/v1/platform/administrators/{id}/hospital" : {
+      "patch" : {
+        "operationId" : "assign",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Assignment"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Administrator"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Assign",
+        "tags" : [ "platform-administrator-controller" ]
+      }
+    },
+    "/api/v1/platform/administrators/{id}/status" : {
+      "patch" : {
+        "operationId" : "active_1",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Active"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Administrator"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Active",
+        "tags" : [ "platform-administrator-controller" ]
+      }
+    },
+    "/api/v1/platform/audit" : {
+      "get" : {
+        "operationId" : "platformAudit",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "action",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "entityType",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseAuditEntry"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Platform audit",
+        "tags" : [ "reporting-controller" ]
+      }
+    },
+    "/api/v1/platform/hospitals" : {
+      "get" : {
+        "operationId" : "hospitals",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseHospital"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Hospitals",
+        "tags" : [ "hospital-management-controller" ]
+      },
+      "post" : {
+        "operationId" : "create",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HospitalRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Hospital"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Create",
+        "tags" : [ "hospital-management-controller" ]
+      }
+    },
+    "/api/v1/platform/hospitals/{id}" : {
+      "delete" : {
+        "operationId" : "deactivate",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Deactivate",
+        "tags" : [ "hospital-management-controller" ]
+      },
+      "get" : {
+        "operationId" : "hospital",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Hospital"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Hospital",
+        "tags" : [ "hospital-management-controller" ]
+      },
+      "put" : {
+        "operationId" : "update",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/HospitalRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Hospital"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Update",
+        "tags" : [ "hospital-management-controller" ]
+      }
+    },
+    "/api/v1/platform/hospitals/{id}/status" : {
+      "patch" : {
+        "operationId" : "active",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Active"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Hospital"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Active",
+        "tags" : [ "hospital-management-controller" ]
+      }
+    },
+    "/api/v1/platform/metrics" : {
+      "get" : {
+        "operationId" : "platform",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Dashboard"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Platform",
+        "tags" : [ "reporting-controller" ]
+      }
+    },
     "/api/v1/public/impact" : {
       "get" : {
         "operationId" : "impact",
@@ -5223,6 +7317,53 @@
         },
         "summary" : "Impact",
         "tags" : [ "public-directory-controller" ]
+      }
+    },
+    "/api/v1/slots/{id}/hold" : {
+      "delete" : {
+        "operationId" : "release",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Release",
+        "tags" : [ "checkout-hold-controller" ]
+      },
+      "post" : {
+        "operationId" : "hold",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "201" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Hold"
+                }
+              }
+            },
+            "description" : "Created"
+          }
+        },
+        "summary" : "Hold",
+        "tags" : [ "checkout-hold-controller" ]
       }
     },
     "/api/v1/staff/walk-in" : {

@@ -48,6 +48,7 @@ public class AvailabilityRuleController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('DOCTOR','PENDING_DOCTOR')")
     @io.swagger.v3.oas.annotations.Operation(summary="Memberships")
     public PageResponse<Membership> memberships(@AuthenticationPrincipal AccountUserDetails user,
             @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {

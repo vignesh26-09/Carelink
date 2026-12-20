@@ -2,6 +2,8 @@
 
 ## Phase 4 - Domain modules and API foundation
 
+- Follow-up: platform and department administration, independent doctor memberships, holds, medical records, document access and privacy request tickets.
+
 - Moved Java code to feature packages and introduced DTO contracts.
 - Added UUID directory, appointment, family and availability endpoints, scoped clinical queries and transactional idempotency.
 - Added database-backed booking and scheduling maintenance, normalized clinical and billing writes, scoped doctor decisions, front-desk staff, walk-in bookings and check-in.

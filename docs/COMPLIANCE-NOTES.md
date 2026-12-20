@@ -9,7 +9,7 @@ CareLink is currently a demonstration, with simulated billing and medicine deliv
 | Access control | Appointment ownership, hospital-specific doctor approval, scoped administrative reads and public DTO minimization exist. A complete authorization matrix and remaining tenant-scoped workflows are pending. |
 | Data security | BCrypt, protected OTP digests and private certificate endpoints exist. Column encryption, token rotation and enforceable MFA remain pending. |
 | Audit and retention | Approval records and notification history exist. A dedicated clinical access audit log and retention lifecycle remain pending. |
-| Individual rights | Editable profiles exist. Verified data export, deletion and dependent-consent workflows remain pending. |
+| Individual rights | Editable profiles exist. Data export and deletion request tickets are persisted; verified fulfilment, deletion policy and dependent-consent workflows remain pending. |
 | Operational governance | Backup verification, incident handling, provider contracts, risk review and appropriate deployment configuration require implementation and independent review. |
 
 Use synthetic data during development and test runs. Any use with real healthcare records requires review by the responsible organization and qualified privacy, legal, security and clinical stakeholders.

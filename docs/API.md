@@ -18,7 +18,7 @@ The initial versioned routes use UUID identifiers, explicit response records and
 | GET /api/v1/public/impact | Public | Aggregate impact |
 | GET /api/v1/appointments | Patient, doctor, scoped admin or staff | Paginated appointments |
 | GET /api/v1/appointments/{id} | Owner or scoped administrator or staff | Appointment metadata within actor scope |
-| POST /api/v1/appointments | Patient | JSON slotId (UUID), reason and optional owned dependentId (UUID) |
+| POST /api/v1/appointments | Patient | JSON slotId (UUID), reason, optional mode and owned dependentId (UUID) |
 | POST /api/v1/appointments/{id}/cancel | Patient or attending doctor | Cancel eligible appointment with optional reason |
 | POST /api/v1/appointments/{id}/reschedule | Patient | Atomically switch eligible visit to another slot |
 | POST /api/v1/appointments/{id}/confirm | Attending doctor | Confirm appointment |
@@ -50,9 +50,39 @@ The initial versioned routes use UUID identifiers, explicit response records and
 | POST /api/v1/admin/doctor-applications/{id}/reject | Assigned hospital admin | Reject with a reason |
 | POST /api/v1/admin/doctors/{id}/suspend | Assigned hospital admin | Suspend membership with reason |
 | POST /api/v1/admin/doctors/{id}/reinstate | Assigned hospital admin | Reinstate suspended membership |
+| POST, DELETE /api/v1/slots/{id}/hold | Patient | Hold or release an appointment slot |
+| GET /api/v1/appointments/cancellation-policy | Patient or doctor | Current cancellation window and charge policy |
+| GET, POST /api/v1/platform/hospitals | Platform owner | List or create hospitals |
+| GET, PUT, DELETE /api/v1/platform/hospitals/{id} | Platform owner | Read, edit or deactivate hospital |
+| PATCH /api/v1/platform/hospitals/{id}/status | Platform owner | Set hospital status |
+| GET, POST /api/v1/platform/administrators | Platform owner | List or create assigned administrators |
+| PATCH /api/v1/platform/administrators/{id}/hospital | Platform owner | Assign hospital |
+| PATCH /api/v1/platform/administrators/{id}/status | Platform owner | Activate or deactivate administrator |
+| GET, PUT /api/v1/admin/hospital | Hospital admin | Read or edit own hospital profile |
+| GET, POST /api/v1/admin/departments | Hospital admin | List or create departments |
+| PUT, DELETE /api/v1/admin/departments/{id} | Hospital admin | Update or remove own department |
+| GET /api/v1/admin/reports | Hospital admin | Daily hospital metrics by date range |
+| GET /api/v1/admin/reports/export | Hospital admin | Aggregate CSV report |
+| GET /api/v1/admin/audit | Hospital admin | Search own hospital audit records |
+| GET /api/v1/platform/audit | Platform owner | Search platform audit records |
+| GET /api/v1/platform/metrics | Platform owner | Aggregate platform metrics |
+| GET, PUT /api/v1/doctor/profile | Doctor including verified pending | Own professional details |
+| POST /api/v1/doctor/memberships | Verified doctor | Apply to another hospital |
+| GET /api/v1/doctor/earnings | Doctor | Own earnings summary |
+| GET /api/v1/doctor/patients | Doctor | Patients seen by that doctor |
+| GET /api/v1/doctor/patients/{id}/history | Doctor | Own consultations with patient |
+| GET /api/v1/doctor/today-queue | Doctor | Today's appointment queue |
+| GET /api/v1/patient/medical-records | Patient | Personal medical timeline |
+| GET, POST /api/v1/patient/medical-history | Patient | List/add self-reported history |
+| PUT, DELETE /api/v1/patient/medical-history/{id} | Patient | Update/delete own history entry |
+| GET, POST /api/v1/patient/documents | Patient | List or upload own documents |
+| GET, DELETE /api/v1/patient/documents/{id} | Patient | Authorized download or delete |
+| POST /api/v1/patient/data-export-requests | Patient | Record export request |
+| POST /api/v1/patient/deletion-requests | Patient | Record deletion request |
+| GET /api/v1/patient/data-requests | Patient | View request statuses |
 | /api/v1/auth/... | As below | Versioned aliases for the existing account and email authentication routes |
 
-The recurring scheduling job runs with a distributed database lock, creates upcoming slots within the booking horizon, and releases expired requests. Booking, walk-in booking, cancellation, rescheduling and simulated payment accept an optional Idempotency-Key header. A matching repeat returns the original mutation response for 24 hours; reusing a key for a different request returns 409. Error responses use ProblemDetail with a stable code, traceId, and compatibility error field. Versioned page reads and dashboards emit ETags and honor If-None-Match. The public doctor response contains UUID, name, specialty, hospital, languages, fee, currency, experience, photo and a next-available date; exact times require patient authentication.
+The recurring scheduling job runs with a distributed database lock, creates upcoming slots within the booking horizon, and releases expired requests. Booking, walk-in booking, cancellation, rescheduling and simulated payment accept an optional Idempotency-Key header. A matching repeat returns the original mutation response for 24 hours; reusing a key for a different request returns 409. Error responses use ProblemDetail with a stable code, traceId, and compatibility error field. Versioned page reads and dashboards emit ETags and honor If-None-Match. The public doctor response contains UUID, name, specialty, hospital, languages, fee, currency, experience, photo and a next-available date; exact times require patient authentication. Select a membershipId UUID for a hospital-specific doctor detail or slot list. Checkout holds are honored by both API versions.
 
 ## Accounts and email
 

@@ -60,6 +60,9 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/profile/administrator").hasAnyRole("CLINIC_ADMIN", "HOSPITAL_ADMIN")
                         .requestMatchers("/api/profile/**").hasAnyRole("PATIENT", "DOCTOR", "PENDING_DOCTOR")
                         .requestMatchers("/api/admin/doctor-applications/**").hasAnyRole("CLINIC_ADMIN", "HOSPITAL_ADMIN")
+                        .requestMatchers("/api/v1/doctor/profile").hasAnyRole("DOCTOR","PENDING_DOCTOR")
+                        .requestMatchers(HttpMethod.POST,"/api/v1/doctor/memberships").hasAnyRole("DOCTOR","PENDING_DOCTOR")
+                        .requestMatchers(HttpMethod.GET,"/api/v1/doctor/memberships").hasAnyRole("DOCTOR","PENDING_DOCTOR")
                         .requestMatchers("/api/**").hasAnyRole("PATIENT", "DOCTOR", "CLINIC_ADMIN", "HOSPITAL_ADMIN", "STAFF")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors

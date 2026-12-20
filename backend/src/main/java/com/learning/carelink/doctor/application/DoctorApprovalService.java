@@ -22,7 +22,6 @@ import org.springframework.transaction.annotation.Transactional;
 public class DoctorApprovalService {
     private final JdbcTemplate jdbc;
     private final AccountAccessService accounts;
-    private final AccountAdministrationService administrators;
     private final CertificateService certificates;
     private final EmailNotifications notifications;
     private final jakarta.persistence.EntityManager entities;
@@ -30,6 +29,32 @@ public class DoctorApprovalService {
     public record Application(UUID id,String fullName,String specialty,String status,boolean verified,boolean certificateUploaded) {}
     public record ApplicationState(String status,String reason) {}
     private record Review(long doctorId,long accountId,String status) {}
+
+    @Transactional
+    public UUID apply(long accountId,UUID hospitalId,UUID departmentId,java.math.BigDecimal fee,java.util.List<String> modes) {
+        Account doctor=accounts.findByIdForUpdate(accountId).orElseThrow();
+        if(doctor.getRole()!=com.learning.carelink.account.domain.Role.DOCTOR||!doctor.isVerified()||!doctor.isActive())
+            throw new IllegalArgumentException("Verify your doctor account first.");
+        if(modes.isEmpty()||modes.stream().anyMatch(mode->!java.util.Set.of("IN_PERSON","VIDEO").contains(mode)))
+            throw new IllegalArgumentException("Choose valid consultation modes.");
+        String hospital=jdbc.query("SELECT id FROM hospitals WHERE public_id=? AND status='ACTIVE'",
+            (rs,i)->rs.getString(1),hospitalId).stream().findFirst()
+            .orElseThrow(()->new ResourceNotFoundException("Hospital not found."));
+        Long department=departmentId==null?null:jdbc.query("SELECT id FROM departments WHERE public_id=? AND hospital_id=?",
+            (rs,i)->rs.getLong(1),departmentId,hospital).stream().findFirst()
+            .orElseThrow(()->new ResourceNotFoundException("Department not found."));
+        long profile=jdbc.query("SELECT id FROM doctor_profiles WHERE account_id=?",(rs,i)->rs.getLong(1),accountId)
+            .stream().findFirst().orElseThrow(()->new ResourceNotFoundException("Doctor profile not found."));
+        var members=jdbc.query("""
+            INSERT INTO doctor_hospital_memberships(doctor_id,hospital_id,department_id,status,fee,modes)
+            VALUES(?,?,?,'PENDING',?,string_to_array(?,',')) ON CONFLICT(doctor_id,hospital_id) DO NOTHING RETURNING public_id
+            """,(rs,i)->rs.getObject(1,UUID.class),profile,hospital,department,fee,String.join(",",new java.util.LinkedHashSet<>(modes)));
+        if(members.isEmpty()) throw new IllegalArgumentException("A membership already exists for this hospital.");
+        accounts.findByRoleAndActiveTrue(com.learning.carelink.account.domain.Role.CLINIC_ADMIN).stream()
+            .filter(a->a.isVerified()&&!a.isMasterAdmin()&&hospital.equals(a.getHospitalId()))
+            .forEach(a->notifications.enqueue(a,Event.DOCTOR_APPLIED));
+        return members.getFirst();
+    }
 
     public PageResponse<Application> applications(Account reviewer,int page,int size) {
         String hospital=assignedHospital(reviewer);
@@ -46,6 +71,7 @@ public class DoctorApprovalService {
     }
 
     public ApplicationState state(Account doctor) {
+        if(doctor.isDoctorApproved()) return new ApplicationState("APPROVED",null);
         return jdbc.query("""
             SELECT m.status,m.rejection_reason FROM doctor_hospital_memberships m
             JOIN doctor_profiles d ON d.id=m.doctor_id JOIN accounts a ON a.id=d.account_id
@@ -59,7 +85,12 @@ public class DoctorApprovalService {
         Review review=lockReview(reviewer.getAccount(),id);
         if (!"PENDING".equals(review.status())) throw new IllegalArgumentException("Only pending applications can be approved.");
         if (!certificates.existsById(review.accountId())) throw new IllegalArgumentException("Review the uploaded certificate before approving.");
-        administrators.approveDoctor(reviewer,review.doctorId());
+        Account doctor=accounts.findByIdForUpdate(review.accountId()).orElseThrow();
+        if(!doctor.isVerified()||!doctor.isActive()) throw new IllegalArgumentException("Doctor must be active and email verified.");
+        jdbc.update("UPDATE doctor_hospital_memberships SET status='APPROVED',approved_by=?,approved_at=now(),rejection_reason=NULL WHERE public_id=?",
+            reviewer.getAccount().getId(),id);
+        refreshGate(doctor,review.doctorId());
+        notifications.enqueue(doctor,Event.DOCTOR_APPROVED);
     }
 
     @Transactional
@@ -67,10 +98,9 @@ public class DoctorApprovalService {
         Review review=lockReview(reviewer,id);
         if (!"PENDING".equals(review.status())) throw new IllegalArgumentException("Only pending applications can be rejected.");
         Account doctor=accounts.findByIdForUpdate(review.accountId()).orElseThrow();
-        doctor.suspendDoctor();
-        entities.flush();
         jdbc.update("UPDATE doctor_hospital_memberships SET status='REJECTED',rejection_reason=? WHERE public_id=?",
                 reason.strip(),id);
+        refreshGate(doctor,review.doctorId());
         notifications.enqueue(doctor,Event.DOCTOR_REJECTED);
     }
 
@@ -79,9 +109,8 @@ public class DoctorApprovalService {
         Review review=lockReview(reviewer,id);
         if (!"APPROVED".equals(review.status())) throw new IllegalArgumentException("Only approved memberships can be suspended.");
         Account doctor=accounts.findByIdForUpdate(review.accountId()).orElseThrow();
-        doctor.suspendDoctor();
-        entities.flush();
         jdbc.update("UPDATE doctor_hospital_memberships SET status='SUSPENDED',rejection_reason=? WHERE public_id=?",reason.strip(),id);
+        refreshGate(doctor,review.doctorId());
         notifications.enqueue(doctor,Event.DOCTOR_SUSPENDED);
     }
 
@@ -90,14 +119,25 @@ public class DoctorApprovalService {
         Review review=lockReview(reviewer,id);
         if (!"SUSPENDED".equals(review.status())) throw new IllegalArgumentException("Only suspended memberships can be reinstated.");
         Account doctor=accounts.findByIdForUpdate(review.accountId()).orElseThrow();
-        doctor.approveDoctor();
-        entities.flush();
         jdbc.update("UPDATE doctor_hospital_memberships SET status='APPROVED',rejection_reason=NULL WHERE public_id=?",id);
+        refreshGate(doctor,review.doctorId());
         notifications.enqueue(doctor,Event.DOCTOR_APPROVED);
     }
 
     public org.springframework.http.ResponseEntity<byte[]> certificate(AccountUserDetails reviewer,UUID id) {
-        return administrators.applicationCertificate(reviewer,review(reviewer.getAccount(),id).doctorId());
+        Review review=review(reviewer.getAccount(),id);
+        if(!review.status().equals("PENDING")) throw new ResourceNotFoundException("Doctor application not found.");
+        Account doctor=accounts.findById(review.accountId()).orElseThrow();
+        if(!doctor.isVerified()||!doctor.isActive()) throw new ResourceNotFoundException("Doctor application not found.");
+        return com.learning.carelink.account.application.ProfileManagementService.download(certificates,review.accountId());
+    }
+
+    private void refreshGate(Account doctor,long profileId) {
+        boolean approved=Boolean.TRUE.equals(jdbc.queryForObject(
+            "SELECT EXISTS(SELECT 1 FROM doctor_hospital_memberships WHERE doctor_id=? AND status='APPROVED')",Boolean.class,profileId));
+        if(approved) doctor.approveDoctor();
+        else doctor.suspendDoctor();
+        entities.flush();
     }
 
     private Review lockReview(Account reviewer,UUID id) {

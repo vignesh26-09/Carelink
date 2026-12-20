@@ -13,6 +13,8 @@ PostgreSQL 16 or newer is the only database engine. Flyway owns DDL; Hibernate v
 | V7 | Transactional idempotency responses |
 | V8 | Request expiry timestamps and distributed scheduler locks |
 | V9 | Hospital-bound staff accounts |
+| V10 | Checkout holds, patient history, uploaded document content and privacy requests |
+| V11 | Independent hospital memberships, scoped legacy slots and cancellation policy classification |
 
 ## Relationships
 

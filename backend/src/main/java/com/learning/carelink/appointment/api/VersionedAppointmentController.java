@@ -20,16 +20,23 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class VersionedAppointmentController {
     private final VersionedAppointmentService appointments;
+    public record Policy(int freeCancellationHours,String lateCancellationFee,String currency,boolean doctorCancellationFree) {}
+
+    @GetMapping("/appointments/cancellation-policy") @PreAuthorize("hasAnyRole('PATIENT','DOCTOR')")
+    @io.swagger.v3.oas.annotations.Operation(summary="Cancellation policy")
+    public Policy cancellationPolicy() {
+        return new Policy(appointments.cancellationWindowHours(),"0.00","INR",true);
+    }
     public record Cancellation(@Size(max=255) String reason) {}
     public record Reschedule(@NotNull UUID slotId,@Size(max=255) String reason) {}
-    public record Booking(@NotNull UUID slotId,UUID dependentId,@NotBlank @Size(max=255) String reason) {}
+    public record Booking(@NotNull UUID slotId,UUID dependentId,com.learning.carelink.appointment.domain.Appointment.VisitMode mode,@NotBlank @Size(max=255) String reason) {}
 
     @GetMapping("/doctors/{id}/slots")
     @PreAuthorize("hasRole('PATIENT')")
     @io.swagger.v3.oas.annotations.Operation(summary="Slots")
-    public PageResponse<VersionedAppointmentService.Slot> slots(@PathVariable UUID id,@RequestParam(defaultValue="0") int page,
+    public PageResponse<VersionedAppointmentService.Slot> slots(@PathVariable UUID id,@RequestParam(required=false) UUID membershipId,@RequestParam(defaultValue="0") int page,
             @RequestParam(defaultValue="20") int size) {
-        return appointments.openSlots(id,page,size);
+        return appointments.openSlots(id,membershipId,page,size);
     }
     @GetMapping("/appointments")
     @PreAuthorize("hasAnyRole('PATIENT','DOCTOR','CLINIC_ADMIN','HOSPITAL_ADMIN','STAFF')")
@@ -50,7 +57,7 @@ public class VersionedAppointmentController {
     @io.swagger.v3.oas.annotations.Operation(summary="Book")
     public VersionedAppointmentService.Mutation book(@AuthenticationPrincipal AccountUserDetails user,
             @Valid @RequestBody Booking request,@RequestHeader(value="Idempotency-Key",required=false) String key) {
-        return appointments.book(user.getAccount(),request.slotId(),request.dependentId(),request.reason(),key);
+        return appointments.book(user.getAccount(),request.slotId(),request.dependentId(),request.reason(),request.mode()==null?com.learning.carelink.appointment.domain.Appointment.VisitMode.IN_PERSON:request.mode(),key);
     }
     @PostMapping("/appointments/{id}/cancel")
     @PreAuthorize("hasAnyRole('PATIENT','DOCTOR')")

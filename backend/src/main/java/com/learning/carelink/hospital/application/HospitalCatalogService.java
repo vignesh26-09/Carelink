@@ -11,5 +11,5 @@ import org.springframework.stereotype.Service;
 public class HospitalCatalogService {
     private final HospitalRepository repository;
 
-    public boolean existsById(String id) { return repository.existsById(id); }
+    public boolean existsById(String id) { return repository.existsByIdAndStatus(id,"ACTIVE"); }
 }

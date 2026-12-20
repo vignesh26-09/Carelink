@@ -25,13 +25,15 @@ public class PublicDirectoryService {
 
     private static final String DOCTOR_FROM = """
         FROM doctor_profiles d JOIN accounts a ON a.id=d.account_id
-        LEFT JOIN hospitals h ON h.id=a.hospital_id
+        LEFT JOIN doctor_hospital_memberships m ON m.doctor_id=d.id AND m.status='APPROVED'
+        LEFT JOIN hospitals h ON h.id=coalesce(m.hospital_id,a.hospital_id)
         LEFT JOIN LATERAL (SELECT min(s.start_time)::date next_date FROM availability_slots s
-            WHERE s.doctor_id=d.id AND NOT s.booked AND NOT s.withdrawn AND s.start_time>now() AT TIME ZONE 'UTC') availability ON true
+            WHERE s.doctor_id=d.id AND s.membership_id IS NOT DISTINCT FROM m.id AND NOT s.booked AND NOT s.withdrawn AND NOT EXISTS (SELECT 1 FROM checkout_holds ch WHERE ch.slot_id=s.id AND ch.expires_at>now()) AND s.start_time>now() AT TIME ZONE 'UTC') availability ON true
         WHERE a.role='DOCTOR' AND a.active AND a.is_verified AND a.doctor_approved
+          AND (h.id IS NULL OR h.status='ACTIVE') AND (m.id IS NOT NULL OR a.hospital_id IS NULL)
         """;
     private static final String DOCTOR_FIELDS = """
-        SELECT d.public_id,d.full_name,d.specialization,h.name hospital,d.languages,d.consultation_fee,
+        SELECT d.public_id,m.public_id membership_id,d.full_name,d.specialization,h.name hospital,d.languages,coalesce(m.fee,d.consultation_fee) consultation_fee,
             d.years_of_experience,d.photo,availability.next_date
         """;
 
@@ -52,16 +54,16 @@ public class PublicDirectoryService {
             AND (:specialty IS NULL OR lower(d.specialization)=lower(:specialty))
             AND (:hospital IS NULL OR h.id=:hospital OR h.public_id::text=:hospital)
             AND (:language IS NULL OR :language=ANY(d.languages))
-            AND (:minFee IS NULL OR d.consultation_fee>=:minFee)
-            AND (:maxFee IS NULL OR d.consultation_fee<=:maxFee)
-            AND (:mode IS NULL OR :mode='IN_PERSON')
+            AND (:minFee IS NULL OR coalesce(m.fee,d.consultation_fee)>=:minFee)
+            AND (:maxFee IS NULL OR coalesce(m.fee,d.consultation_fee)<=:maxFee)
+            AND (:mode IS NULL OR :mode=ANY(coalesce(m.modes,ARRAY['IN_PERSON'])))
             AND (:date IS NULL OR availability.next_date<=:date)
             """;
         String order = switch (sort) {
-            case "name" -> "d.full_name ASC NULLS LAST,d.id";
-            case "fee" -> "d.consultation_fee ASC,d.id";
-            case "experience" -> "d.years_of_experience DESC NULLS LAST,d.id";
-            case "availability" -> "availability.next_date ASC NULLS LAST,d.id";
+            case "name" -> "d.full_name ASC NULLS LAST,d.id,m.id";
+            case "fee" -> "coalesce(m.fee,d.consultation_fee) ASC,d.id,m.id";
+            case "experience" -> "d.years_of_experience DESC NULLS LAST,d.id,m.id";
+            case "availability" -> "availability.next_date ASC NULLS LAST,d.id,m.id";
             default -> throw new IllegalArgumentException("Choose a supported sort.");
         };
         long total = jdbc.queryForObject("SELECT count(*) "+DOCTOR_FROM+filters,params,Long.class);
@@ -70,15 +72,15 @@ public class PublicDirectoryService {
         return new PageResponse<>(content,page,size,total,(int)Math.ceil((double)total/size));
     }
 
-    public PublicDoctorSummary doctor(UUID id) {
-        return jdbc.query(DOCTOR_FIELDS+DOCTOR_FROM+" AND d.public_id=:id",new MapSqlParameterSource("id",id),
+    public PublicDoctorSummary doctor(UUID id,UUID membershipId) {
+        return jdbc.query(DOCTOR_FIELDS+DOCTOR_FROM+" AND d.public_id=:id AND (:membershipId::uuid IS NULL OR m.public_id=:membershipId) ORDER BY m.id NULLS LAST LIMIT 1",new MapSqlParameterSource("id",id).addValue("membershipId",membershipId),
                 (rs,i)->doctor(rs)).stream().findFirst().orElseThrow(()->new ResourceNotFoundException("Doctor not found."));
     }
 
     private static PublicDoctorSummary doctor(ResultSet rs) throws SQLException {
         var languages = rs.getArray("languages");
         List<String> spoken = languages == null ? List.of() : Arrays.asList((String[])languages.getArray());
-        return new PublicDoctorSummary(rs.getObject("public_id",UUID.class),rs.getString("full_name"),
+        return new PublicDoctorSummary(rs.getObject("public_id",UUID.class),rs.getObject("membership_id",UUID.class),rs.getString("full_name"),
                 rs.getString("specialization"),rs.getString("hospital"),spoken,
                 rs.getBigDecimal("consultation_fee").toPlainString(),"INR",rs.getObject("years_of_experience",Integer.class),
                 rs.getString("photo"),rs.getObject("next_date",LocalDate.class));

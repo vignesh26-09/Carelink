@@ -19,6 +19,7 @@ public class PendingEmail {
         APPOINTMENT_BOOKED("Appointment booked", "An appointment was booked."),
         APPOINTMENT_CONFIRMED("Appointment confirmed", "An appointment was confirmed."),
         APPOINTMENT_CANCELLED("Appointment cancelled", "An appointment was cancelled."),
+        DOCTOR_CANCELLED_REBOOK("Appointment cancelled by doctor", "Your doctor cancelled the appointment. Please open CareLink to choose a new available time."),
         APPOINTMENT_RESCHEDULED("Appointment rescheduled", "An appointment was rescheduled."),
         APPOINTMENT_EXPIRED("Appointment expired", "An appointment request expired before confirmation."),
         APPOINTMENT_NO_SHOW("Appointment missed", "An appointment was marked as missed."),

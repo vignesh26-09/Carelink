@@ -13,6 +13,7 @@ public interface DoctorProfileRepository extends JpaRepository<DoctorProfile, Lo
         select d from DoctorProfile d join d.account a
         where a.active = true and a.verified = true and a.doctorApproved = true
           and a.role = com.learning.carelink.account.domain.Role.DOCTOR
+          and (a.hospitalId is null or exists (select h.id from com.learning.carelink.hospital.domain.Hospital h where h.id=a.hospitalId and h.status='ACTIVE' and exists (select m.id from MembershipAccess m where m.doctorId=d.id and m.hospitalId=h.id and m.status='APPROVED')))
         """)
     org.springframework.data.domain.Page<DoctorProfile> findDirectory(org.springframework.data.domain.Pageable pageable);
     org.springframework.data.domain.Page<DoctorProfile> findByAccountHospitalId(String hospitalId, org.springframework.data.domain.Pageable pageable);
@@ -34,8 +35,14 @@ public interface DoctorProfileRepository extends JpaRepository<DoctorProfile, Lo
     @Query(value="SELECT count(*) "+PENDING_SCOPE+" AND a.is_verified AND a.hospital_id IS NOT DISTINCT FROM :hospitalId",nativeQuery=true)
     long countByAccountDoctorApprovedFalseAndAccountActiveTrueAndAccountVerifiedTrueAndAccountHospitalId(@Param("hospitalId") String hospitalId);
 
+    @org.springframework.data.jpa.repository.Modifying
+    @Query(value="UPDATE doctor_hospital_memberships SET status='APPROVED',approved_by=:reviewer,approved_at=now(),rejection_reason=NULL WHERE doctor_id=:profileId AND hospital_id=:hospitalId AND status='PENDING'",nativeQuery=true)
+    int approvePrimaryMembership(@Param("profileId") Long profileId,@Param("hospitalId") String hospitalId,@Param("reviewer") Long reviewer);
+
     @Query(value="SELECT public_id FROM doctor_hospital_memberships WHERE doctor_id=:profileId AND hospital_id=:hospitalId",nativeQuery=true)
     Optional<java.util.UUID> membershipId(@Param("profileId") Long profileId,@Param("hospitalId") String hospitalId);
+    @Query(value="SELECT EXISTS(SELECT 1 FROM doctor_hospital_memberships m JOIN hospitals h ON h.id=m.hospital_id WHERE m.doctor_id=:profileId AND m.hospital_id=:hospitalId AND m.status='APPROVED' AND h.status='ACTIVE')",nativeQuery=true)
+    boolean canPracticeAt(@Param("profileId") Long profileId,@Param("hospitalId") String hospitalId);
     @Query(value="SELECT status FROM doctor_hospital_memberships WHERE doctor_id=:profileId AND hospital_id=:hospitalId",nativeQuery=true)
     Optional<String> membershipStatus(@Param("profileId") Long profileId,@Param("hospitalId") String hospitalId);
 

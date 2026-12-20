@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 public class AccountAccessService {
     private final AccountRepository repository;
 
+    public Optional<Account> findById(Long id) { return repository.findById(id); }
     public Optional<Account> findByEmail(String email) { return repository.findByEmail(email); }
     public Optional<Account> findByEmailForUpdate(String email) { return repository.findByEmailForUpdate(email); }
     public Optional<Account> findByIdForUpdate(Long id) { return repository.findByIdForUpdate(id); }

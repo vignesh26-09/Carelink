@@ -30,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class VersionedAppointmentService {
     private final AppointmentRepository appointments;
+    private final com.learning.carelink.common.config.CarelinkProperties properties;
     private final SlotAccessService slots;
     private final DoctorProfileService doctors;
     private final AppointmentService booking;
@@ -41,13 +42,17 @@ public class VersionedAppointmentService {
     private final com.learning.carelink.consultation.application.ClinicalRecordService records;
     private final com.learning.carelink.billing.application.InvoiceLedger ledger;
 
+    public int cancellationWindowHours() { return properties.booking().cancellationWindowHours(); }
+
     public record Slot(UUID id,Instant startsAt,Instant endsAt) {}
     public record Mutation(UUID id,String status) {}
 
     @Transactional(readOnly=true)
-    public PageResponse<Slot> openSlots(UUID doctorId,int page,int size) {
+    public PageResponse<Slot> openSlots(UUID doctorId,UUID membershipId,int page,int size) {
         var doctor=doctors.findByPublicId(doctorId).orElseThrow(()->new ResourceNotFoundException("Doctor not found."));
-        var result=slots.findOpen(doctor.getId(),LocalDateTime.now(),PageResponse.request(page,size,Sort.by("startTime","id")));
+        var request=PageResponse.request(page,size,Sort.by("startTime","id"));
+        var result=membershipId==null?slots.findOpen(doctor.getId(),LocalDateTime.now(),request)
+            :slots.findOpenForMembership(doctor.getId(),membershipId,LocalDateTime.now(),request);
         return PageResponse.from(result.map(s->new Slot(s.getPublicId(),utc(s.getStartTime()),utc(s.getEndTime()))));
     }
 
@@ -69,10 +74,10 @@ public class VersionedAppointmentService {
     }
 
     @Transactional
-    public Mutation book(Account actor,UUID slotId,UUID dependentId,String reason,String key) {
-        return idempotency.execute(actor.getId(),"BOOK",key,slotId+"|"+dependentId+"|"+reason,Mutation.class,()->{
+    public Mutation book(Account actor,UUID slotId,UUID dependentId,String reason,Appointment.VisitMode mode,String key) {
+        return idempotency.execute(actor.getId(),"BOOK",key,slotId+"|"+dependentId+"|"+mode+"|"+reason,Mutation.class,()->{
             var slot=slots.findByPublicId(slotId).orElseThrow(()->new ResourceNotFoundException("Slot not found."));
-            var result=booking.bookAppointment(actor.getEmail(),new BookingRequestDto(slot.getId(),reason),family.ownedDependentId(actor.getId(),dependentId));
+            var result=booking.bookAppointment(actor.getEmail(),new BookingRequestDto(slot.getId(),reason),family.ownedDependentId(actor.getId(),dependentId),mode);
             return new Mutation(result.getPublicId(),"REQUESTED");
         });
     }
@@ -177,7 +182,7 @@ public class VersionedAppointmentService {
         var dependent=family.dependentByInternalId(appointment.getDependentId());
         return new VersionedAppointment(appointment.getPublicId(),status,appointment.getPatient().getFullName(),
             dependent==null?null:dependent.id(),dependent==null?null:dependent.fullName(),appointment.getDoctor().getFullName(),slot.getPublicId(),utc(slot.getStartTime()),utc(slot.getEndTime()),
-            clinical?appointment.getReasonForVisit():null,fee==null?null:fee.toPlainString(),"INR");
+            clinical?appointment.getReasonForVisit():null,fee==null?null:fee.toPlainString(),"INR",appointment.getMode().name());
     }
 
     private static Instant utc(LocalDateTime value) { return value.toInstant(ZoneOffset.UTC); }

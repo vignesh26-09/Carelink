@@ -34,6 +34,7 @@ public class AppointmentService {
     private final AppointmentRepository appointmentRepository;
     private final SlotAccessService availabilitySlotRepository;
     private final EmailNotifications notifications;
+    private final com.learning.carelink.scheduling.application.CheckoutHoldService holds;
     private final com.learning.carelink.common.config.CarelinkProperties properties;
 
     @Transactional
@@ -42,7 +43,12 @@ public class AppointmentService {
     }
 
     @Transactional
-    public Appointment bookAppointment(String email,BookingRequestDto dto,Long dependentId){
+    public Appointment bookAppointment(String email,BookingRequestDto dto,Long dependentId) {
+        return bookAppointment(email,dto,dependentId,Appointment.VisitMode.IN_PERSON);
+    }
+
+    @Transactional
+    public Appointment bookAppointment(String email,BookingRequestDto dto,Long dependentId,Appointment.VisitMode mode){
        Account account =  accountRepository.findByEmailForUpdate(email)
        .orElseThrow(()->new ResourceNotFoundException("Account not found"));
 
@@ -62,16 +68,19 @@ public class AppointmentService {
         if(slot.isBooked() || slot.isWithdrawn()){
             throw new IllegalArgumentException("Slot is already booked");
         }
+        if(!availabilitySlotRepository.supportsMode(slot.getId(),mode.name())) throw new IllegalArgumentException("Appointment mode is unavailable.");
+        holds.consume(account.getId(),slot.getId());
         DoctorProfile doctor = slot.getDoctor();
         if (!doctor.getAccount().canPractice() || !availabilitySlotRepository.hasBookableMembership(slot.getId())) throw new IllegalArgumentException("This doctor is no longer available.");
         Appointment appointment = Appointment.builder()
         .patient(patient)
         .dependentId(dependentId)
+        .mode(mode)
         .doctor(doctor)
         .slot(slot)
         .reasonForVisit(dto.getReasonForVisit())
         .status(AppointmentStatus.PENDING)
-        .consultationFeeSnapshot(doctor.getConsultationFee())
+        .consultationFeeSnapshot(availabilitySlotRepository.feeForSlot(slot.getId()))
         .build();
 
         slot.setBooked(true);
@@ -102,13 +111,18 @@ public class AppointmentService {
         com.learning.carelink.appointment.domain.AppointmentTransitions.transition(appointment, AppointmentStatus.CANCELLED);
         appointment.setCancelledBy(patientEmail.equalsIgnoreCase(email)?appointment.getPatient().getAccount().getId():appointment.getDoctor().getAccount().getId());
         appointment.setCancelReason(reason);
+        appointment.setCancelledAt(java.time.Instant.now());
+        boolean doctorCancelled=doctorEmail.equalsIgnoreCase(email);
+        appointment.setCancellationPolicy(doctorCancelled?Appointment.CancellationPolicy.DOCTOR_CANCELLED:
+            appointment.getSlot().getStartTime().isBefore(java.time.LocalDateTime.now().plusHours(properties.booking().cancellationWindowHours()))
+                ?Appointment.CancellationPolicy.PATIENT_LATE:Appointment.CancellationPolicy.PATIENT_FREE);
 
         AvailabilitySlot slot = availabilitySlotRepository.findByIdForUpdate(appointment.getSlot().getId()).orElseThrow();
         slot.setBooked(false);
         availabilitySlotRepository.save(slot);
 
         appointmentRepository.save(appointment);
-        notifications.appointmentChanged(appointment, Event.APPOINTMENT_CANCELLED);
+        notifications.appointmentChanged(appointment,doctorCancelled?Event.DOCTOR_CANCELLED_REBOOK:Event.APPOINTMENT_CANCELLED);
     }
 
     @Transactional
@@ -121,10 +135,12 @@ public class AppointmentService {
         com.learning.carelink.appointment.domain.AppointmentTransitions.transition(old,AppointmentStatus.RESCHEDULED);
         old.setCancelledBy(patient.getId());
         old.setCancelReason(reason);
+        old.setCancelledAt(java.time.Instant.now());
+        old.setCancellationPolicy(Appointment.CancellationPolicy.RESCHEDULED);
         AvailabilitySlot prior=availabilitySlotRepository.findByIdForUpdate(old.getSlot().getId()).orElseThrow();
         prior.setBooked(false);
         notifications.appointmentChanged(old,Event.APPOINTMENT_RESCHEDULED);
-        return bookAppointment(email,new BookingRequestDto(newSlotId,old.getReasonForVisit()==null?reason:old.getReasonForVisit()),old.getDependentId());
+        return bookAppointment(email,new BookingRequestDto(newSlotId,old.getReasonForVisit()==null?reason:old.getReasonForVisit()),old.getDependentId(),old.getMode());
     }
 
     public List<Appointment> getPatientAppointments(String email,int page,int size) {

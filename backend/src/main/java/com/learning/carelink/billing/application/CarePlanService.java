@@ -30,6 +30,7 @@ public class CarePlanService {
     private final ObjectMapper json;
     private final EmailNotifications notifications;
     private final InvoiceLedger ledger;
+    private final com.learning.carelink.doctor.application.DoctorProfileService doctorProfiles;
     private final com.learning.carelink.consultation.application.ClinicalRecordService records;
     private final CarelinkProperties properties;
 
@@ -40,6 +41,7 @@ public class CarePlanService {
     public CareInvoice complete(String email, Long id, CarePlanDto dto) {
         Appointment a = lock(id);
         if (!a.getDoctor().getAccount().getEmail().equals(email)) throw new AccessDeniedException("Not your appointment.");
+        if(a.getHospitalId()!=null && !doctorProfiles.canPracticeAt(a.getDoctor().getId(),a.getHospitalId())) throw new AccessDeniedException("Doctor membership is not approved at this hospital.");
         if (a.getStatus() != AppointmentStatus.IN_PROGRESS || a.getInvoice() != null)
             throw new IllegalArgumentException("Only an in-progress consultation can be completed once.");
         if (dto.inPersonRequired() && (dto.referralNote() == null || dto.referralNote().isBlank()))

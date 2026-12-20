@@ -12,7 +12,9 @@ import org.springframework.stereotype.Service;
 public class DoctorProfileService {
     private final DoctorProfileRepository repository;
 
+    public void approvePrimaryMembership(Long profileId,String hospitalId,Long reviewer) { repository.approvePrimaryMembership(profileId,hospitalId,reviewer); }
     public Optional<UUID> membershipId(Long profileId,String hospitalId) { return repository.membershipId(profileId,hospitalId); }
+    public boolean canPracticeAt(Long profileId,String hospitalId) { return hospitalId==null||repository.canPracticeAt(profileId,hospitalId); }
     public Optional<String> membershipStatus(Long profileId,String hospitalId) { return repository.membershipStatus(profileId,hospitalId); }
     public Optional<DoctorProfile> findByAccountId(Long id) { return repository.findByAccountId(id); }
     public Optional<DoctorProfile> findByPublicId(UUID id) { return repository.findByPublicId(id); }

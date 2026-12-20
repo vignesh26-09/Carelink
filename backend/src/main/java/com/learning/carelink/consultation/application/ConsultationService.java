@@ -96,6 +96,8 @@ public class ConsultationService {
             throw new org.springframework.security.access.AccessDeniedException("Not your appointment.");
         }
 
+        if(appointment.getHospitalId()!=null && !doctorProfileRepository.canPracticeAt(doctor.getId(),appointment.getHospitalId()))
+            throw new org.springframework.security.access.AccessDeniedException("Doctor membership is not approved at this hospital.");
         return appointment;
     }
 }
