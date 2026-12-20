@@ -2,6 +2,7 @@ package com.learning.carelink.service;
 
 import com.learning.carelink.dto.CarePlanDto;
 import com.learning.carelink.entity.*;
+import com.learning.carelink.entity.PendingEmail.Event;
 import com.learning.carelink.enums.*;
 import com.learning.carelink.repository.*;
 import com.learning.carelink.exception.ResourceNotFoundException;
@@ -20,6 +21,7 @@ public class CarePlanService {
     private final AppointmentRepository appointments;
     private final CareInvoiceRepository invoices;
     private final ObjectMapper json;
+    private final EmailNotifications notifications;
     @Value("${carelink.payments.demo-enabled:false}") private boolean demoEnabled;
 
     private Appointment lock(Long id) {
@@ -50,6 +52,7 @@ public class CarePlanService {
         a.setDiagnosis(dto.diagnosis().strip());
         a.setMedications(dto.medicines().stream().map(CarePlanDto.Medicine::name).collect(java.util.stream.Collectors.joining(", ")));
         a.setStatus(AppointmentStatus.COMPLETED);
+        notifications.appointmentChanged(a, Event.CONSULTATION_COMPLETED);
         return invoice;
     }
     private CareInvoice patientInvoice(String email, Appointment a) {
@@ -62,6 +65,7 @@ public class CarePlanService {
         CareInvoice invoice = patientInvoice(email, lock(id));
         if (invoice.getStatus().equals("ISSUED")) {
             invoice.setAcceptedAt(LocalDateTime.now()); invoice.setStatus("ACCEPTED");
+            notifications.appointmentChanged(invoice.getAppointment(), Event.INVOICE_ACCEPTED);
         }
         return invoice;
     }
@@ -73,6 +77,7 @@ public class CarePlanService {
         if (!invoice.getStatus().equals("ACCEPTED")) throw new IllegalArgumentException("Review and accept the invoice first.");
         invoice.setStatus("DEMO_PAID"); invoice.setPaidAt(LocalDateTime.now());
         invoice.setDeliveryStatus(!invoice.isInPersonRequired() && !invoice.getItemsJson().equals("[]") ? "DEMO_QUEUED" : "NOT_REQUIRED");
+        notifications.appointmentChanged(invoice.getAppointment(), Event.DEMO_PAYMENT);
         return invoice;
     }
 }

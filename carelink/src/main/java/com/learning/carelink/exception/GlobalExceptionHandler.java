@@ -10,6 +10,13 @@ import org.springframework.dao.DataIntegrityViolationException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<?> uploadTooLarge() { return error(413, "The file must be 5 MB or smaller."); }
+    @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
+    public ResponseEntity<?> responseStatus(org.springframework.web.server.ResponseStatusException ex) {
+        return error(ex.getStatusCode().value(), ex.getReason());
+    }
+
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<?> notFound(ResourceNotFoundException ex) { return error(404, ex.getMessage()); }
     @ExceptionHandler(AuthenticationException.class)

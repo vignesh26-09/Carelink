@@ -1,9 +1,8 @@
-# Build the React client and package it into Spring Boot so production uses one
-# HTTPS origin for the site and API (no browser CORS configuration is required).
+# Build React and embed it in the Spring Boot JAR so the UI and API share one origin.
 FROM node:22-alpine AS frontend-build
 WORKDIR /frontend
-COPY Frontend/package*.json ./
-RUN npm ci
+COPY Frontend/package.json Frontend/package-lock.json ./
+RUN npm ci --no-audit --no-fund
 COPY Frontend/ ./
 RUN npm run build
 
@@ -19,7 +18,8 @@ RUN ./mvnw -q -DskipTests package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=backend-build /app/target/*.jar app.jar
+COPY scripts/docker-entrypoint.sh ./docker-entrypoint.sh
+ENV SPRING_PROFILES_ACTIVE=prod PORT=10000
+USER 10001:10001
 EXPOSE 10000
-# Render supplies DATABASE_URL as postgresql://...; the JDBC driver requires
-# jdbc:postgresql://.... PORT is supplied by Render at runtime.
-ENTRYPOINT ["sh", "-c", "if [ -n \"$DATABASE_URL\" ]; then export DB_URL=\"jdbc:${DATABASE_URL}\"; fi; exec java -Dserver.port=${PORT:-10000} -jar /app/app.jar"]
+ENTRYPOINT ["sh", "/app/docker-entrypoint.sh"]

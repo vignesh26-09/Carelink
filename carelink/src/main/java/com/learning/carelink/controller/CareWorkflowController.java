@@ -5,6 +5,8 @@ import com.learning.carelink.entity.*;
 import com.learning.carelink.enums.*;
 import com.learning.carelink.repository.*;
 import com.learning.carelink.service.CarePlanService;
+import com.learning.carelink.service.EmailNotifications;
+import com.learning.carelink.entity.PendingEmail.Event;
 import com.learning.carelink.security.AccountUserDetails;
 import com.learning.carelink.exception.ResourceNotFoundException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,6 +28,7 @@ public class CareWorkflowController {
     private final AppointmentRepository appointments;
     private final AvailabilitySlotRepository slots;
     private final PasswordEncoder passwords;
+    private final EmailNotifications notifications;
     @org.springframework.beans.factory.annotation.Value("${carelink.payments.demo-enabled:false}") private boolean demoEnabled;
 
     @PostMapping("/consultations/{id}/care-plan") @PreAuthorize("hasRole('DOCTOR')")
@@ -47,15 +50,18 @@ public class CareWorkflowController {
         if (slot.isBooked()) throw new IllegalArgumentException("Cancel the appointment before removing its slot.");
         if (!slot.getStartTime().isAfter(java.time.LocalDateTime.now())) throw new IllegalArgumentException("Past slots are retained as history.");
         slot.setWithdrawn(true);
+        notifications.enqueue(user.getAccount(), Event.AVAILABILITY_CHANGED);
     }
     @PostMapping("/doctors") @PreAuthorize("hasRole('CLINIC_ADMIN')") @Transactional
     public DoctorProfile addDoctor(@Valid @RequestBody RegisterDoctorDto dto) {
         String email = dto.getEmail().strip().toLowerCase(Locale.ROOT);
         if (accounts.existsByEmail(email)) throw new IllegalArgumentException("An account with this email already exists.");
-        Account account = accounts.save(Account.builder().email(email).password(passwords.encode(dto.getPassword())).role(Role.DOCTOR).build());
-        return doctors.save(DoctorProfile.builder().account(account).fullName(dto.getFullName().strip())
+        Account account = accounts.save(Account.builder().email(email).password(passwords.encode(dto.getPassword())).role(Role.DOCTOR).verified(true).build());
+        DoctorProfile doctor = doctors.save(DoctorProfile.builder().account(account).fullName(dto.getFullName().strip())
             .specialization(dto.getSpecialization().strip()).consultationFee(dto.getConsultationFee())
             .yearsOfExperience(dto.getYearsOfExperience()).build());
+        notifications.enqueue(account, Event.ACCOUNT_CREATED);
+        return doctor;
     }
     @GetMapping("/dashboard")
     public Map<String,Object> dashboard(@AuthenticationPrincipal AccountUserDetails user) {
@@ -71,6 +77,7 @@ public class CareWorkflowController {
         result.put("completedVisits", completed.size());
         result.put("patientsConsulted", completed.stream().map(a -> a.getPatient().getId()).distinct().count());
         result.put("inQueue", visits.stream().filter(a -> a.getStatus()==AppointmentStatus.PENDING || a.getStatus()==AppointmentStatus.CONFIRMED).count());
+        result.put("pendingAppointments", visits.stream().filter(a -> a.getStatus() == AppointmentStatus.PENDING).count());
         result.put("inProgress", visits.stream().filter(a -> a.getStatus()==AppointmentStatus.IN_PROGRESS).count());
         result.put("patientsReportedRecovered", completed.stream().filter(a -> a.getInvoice()!=null && a.getInvoice().getOutcome().equals("RECOVERED")).map(a -> a.getPatient().getId()).distinct().count());
         result.put("inPersonReferrals", billed.stream().filter(CareInvoice::isInPersonRequired).count());
@@ -84,11 +91,8 @@ public class CareWorkflowController {
 
     @GetMapping("/public/impact")
     public Map<String, Long> publicImpact() {
-        long patientsConsulted = appointments.findAll().stream()
-            .filter(appointment -> appointment.getStatus() == AppointmentStatus.COMPLETED)
-            .map(appointment -> appointment.getPatient().getId())
-            .distinct()
-            .count();
-        return Map.of("patientsConsulted", patientsConsulted);
+        var impact = appointments.countImpactByStatus(AppointmentStatus.COMPLETED);
+        return Map.of("patientsConsulted", impact.getPatientsConsulted(),
+                "completedConsultations", impact.getCompletedConsultations());
     }
 }

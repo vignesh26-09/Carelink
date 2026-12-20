@@ -17,6 +17,8 @@ import com.learning.carelink.entity.AvailabilitySlot;
 import com.learning.carelink.repository.AvailabilitySlotRepository;
 import com.learning.carelink.entity.DoctorProfile;
 import com.learning.carelink.repository.DoctorProfileRepository;
+import com.learning.carelink.service.EmailNotifications;
+import com.learning.carelink.entity.PendingEmail.Event;
 import java.util.List;
 @Service
 @RequiredArgsConstructor
@@ -27,6 +29,7 @@ public class AppointmentServiceImp  implements AppointmentService {
     private final PatientProfileRepository patientProfileRepository;
     private final AppointmentRepository appointmentRepository;
     private final AvailabilitySlotRepository availabilitySlotRepository;
+    private final EmailNotifications notifications;
     @Override
     @Transactional
     public  Appointment bookAppointment(String email , BookingRequestDto dto){
@@ -47,7 +50,7 @@ public class AppointmentServiceImp  implements AppointmentService {
             throw new IllegalArgumentException("Slot is already booked");
         }
         DoctorProfile doctor = slot.getDoctor();
-        if (!doctor.getAccount().isActive()) throw new IllegalArgumentException("This doctor is no longer available.");
+        if (!doctor.getAccount().canPractice()) throw new IllegalArgumentException("This doctor is no longer available.");
         Appointment appointment = Appointment.builder()
         .patient(patient)
         .doctor(doctor)
@@ -59,7 +62,9 @@ public class AppointmentServiceImp  implements AppointmentService {
 
         slot.setBooked(true);
         availabilitySlotRepository.save(slot);
-        return appointmentRepository.save(appointment);
+        Appointment saved = appointmentRepository.save(appointment);
+        notifications.appointmentChanged(saved, Event.APPOINTMENT_BOOKED);
+        return saved;
     }
 
     @Override
@@ -91,6 +96,7 @@ public class AppointmentServiceImp  implements AppointmentService {
         availabilitySlotRepository.save(slot);
 
         appointmentRepository.save(appointment);
+        notifications.appointmentChanged(appointment, Event.APPOINTMENT_CANCELLED);
     }
 
     

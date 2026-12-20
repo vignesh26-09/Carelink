@@ -16,12 +16,15 @@ import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import java.util.Set;
 import org.springframework.stereotype.Service;
+import com.learning.carelink.service.EmailNotifications;
+import com.learning.carelink.entity.PendingEmail.Event;
 @Service
 @RequiredArgsConstructor
 public class ConsultationServiceImp implements ConsultationService{
     private final AppointmentRepository appointmentRepository;
     private final DoctorProfileRepository doctorProfileRepository;
     private final AccountRepository accountRepository;
+    private final EmailNotifications notifications;
     private static final Set<String> PROHIBITED_MEDICAIONS =Set.of(
       "cyanide" ,"arsenic","mercury","ricin"
     );
@@ -35,6 +38,7 @@ public class ConsultationServiceImp implements ConsultationService{
         }
         appointment.setStatus(AppointmentStatus.CONFIRMED);
         appointmentRepository.save(appointment);
+        notifications.appointmentChanged(appointment, Event.APPOINTMENT_CONFIRMED);
     }
     
     @Override
@@ -46,6 +50,7 @@ public class ConsultationServiceImp implements ConsultationService{
         }
         appointment.setStatus(AppointmentStatus.IN_PROGRESS);
         appointmentRepository.save(appointment);
+        notifications.appointmentChanged(appointment, Event.CONSULTATION_STARTED);
     }
 
     @Override
@@ -79,6 +84,7 @@ public class ConsultationServiceImp implements ConsultationService{
      appointment.setMedications(String.join(",", medications));
      appointment.setStatus(AppointmentStatus.COMPLETED);
      appointmentRepository.save(appointment);
+     notifications.appointmentChanged(appointment, Event.CONSULTATION_COMPLETED);
     }
       private Appointment getDoctorAppointment(String doctorEmail, Long appointmentId) {
         Account account = accountRepository.findByEmail(doctorEmail)

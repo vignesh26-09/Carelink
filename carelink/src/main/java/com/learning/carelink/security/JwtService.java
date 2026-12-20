@@ -8,7 +8,13 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
 import jakarta.annotation.PostConstruct;
 
+import com.learning.carelink.entity.AccountEmailCode.Purpose;
+import javax.crypto.Mac;
 import javax.crypto.SecretKey;
+import javax.crypto.spec.SecretKeySpec;
+import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
+import java.util.HexFormat;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
@@ -40,7 +46,8 @@ public class JwtService {
 
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
         return Jwts.builder()
-                .claims(extraClaims) 
+                .claims(extraClaims)
+                .claim("passwordRevision", passwordRevision(userDetails))
                 .subject(userDetails.getUsername()) 
                 .issuedAt(new Date(System.currentTimeMillis())) 
                 .expiration(new Date(System.currentTimeMillis() + JWT_EXPIRATION)) 
@@ -55,8 +62,11 @@ public class JwtService {
 
     // Exact method signature requirement 2: accepts String and UserDetails, returns boolean
     public boolean isTokenValid(String token, UserDetails userDetails) {
-        final String username = extractUsername(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        Claims claims = extractAllClaims(token);
+        Integer revision = claims.get("passwordRevision", Integer.class);
+        return (!(userDetails instanceof AccountUserDetails account) || account.getAccount().isVerified())
+                && userDetails.getUsername().equals(claims.getSubject())
+                && (revision == null ? 0 : revision) == passwordRevision(userDetails);
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
@@ -64,8 +74,19 @@ public class JwtService {
         return claimsResolver.apply(claims);
     }
 
-    private boolean isTokenExpired(String token) {
-        return extractClaim(token, Claims::getExpiration).before(new Date());
+    private int passwordRevision(UserDetails userDetails) {
+        return userDetails instanceof AccountUserDetails account ? account.getAccount().getPasswordRevision() : 0;
+    }
+
+    public String emailCodeDigest(long accountId, Purpose purpose, String code) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(new SecretKeySpec(parsedSecretKey.getEncoded(), "HmacSHA256"));
+            String input = "carelink-email-code:" + accountId + ":" + purpose.name() + ":" + code;
+            return HexFormat.of().formatHex(mac.doFinal(input.getBytes(StandardCharsets.UTF_8)));
+        } catch (GeneralSecurityException ex) {
+            throw new IllegalStateException("Could not protect the email code.", ex);
+        }
     }
 
     private Claims extractAllClaims(String token) {

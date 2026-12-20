@@ -26,8 +26,10 @@ public class JwtFilter extends OncePerRequestFilter {
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         return path.equals("/api/auth/login") || path.equals("/api/auth/register") || path.equals("/api/public/impact")
-                || (request.getMethod().equals("GET") && (path.equals("/api/doctors")
-                || path.startsWith("/api/schedule/slots/")));
+                || path.equals("/api/auth/register-doctor") || path.equals("/api/auth/verify-otp") || path.equals("/api/auth/resend-otp")
+                || path.equals("/api/auth/google/exchange")
+                || (request.getMethod().equals("POST") && path.startsWith("/api/auth/email-code/"))
+                || (request.getMethod().equals("GET") && path.equals("/api/doctors"));
     }
 
     @Override

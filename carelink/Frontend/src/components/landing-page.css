@@ -1,0 +1,359 @@
+.landing-scene {
+  --landing-text: #f5fcf4;
+  --landing-muted: #dcecdf;
+  --landing-accent: #d0ebc9;
+  --landing-surface: linear-gradient(150deg, #284a3ce8, #102c24ed);
+  --landing-edge: #b7dfc83d;
+  --landing-shadow: 0 12px 30px #071c1759;
+  position: relative;
+  isolation: isolate;
+  background: #123329;
+  color: #fffdf2;
+}
+
+.landing-garden {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 54%;
+  pointer-events: none;
+}
+
+.landing-scene::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(105deg, #091f19cf, #0a261fab 57%, #0a261f7d);
+}
+
+.blue-shell .site-header.landing-header {
+  top: 0;
+  width: 100%;
+  margin: 0 auto -72px;
+  padding: 14px clamp(18px, 6vw, 96px);
+  border: 0;
+  background:
+    linear-gradient(112deg, #e6f4ed3b, #cbded21a 54%, #f5fff02b),
+    #102b2494;
+  box-shadow: 0 8px 24px #061b2040, inset 0 1px 0 #f6fff35e;
+  backdrop-filter: blur(22px) saturate(1.2);
+}
+
+.landing-header .brand, .landing-header nav .quiet { color: #f5fcf4; }
+.landing-header .brand-mark { color: #d0ebc9; }
+.landing-header nav .quiet:hover { background: #f5fcf421; }
+.landing-header nav .button.small { background: #e3f2da; color: #123329; }
+.landing-header nav .button.small:hover { background: #f1faec; }
+.landing-header button:focus-visible { outline: 2px solid #e3f2da; outline-offset: 3px; }
+
+.landing-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: max(660px, 100svh);
+  padding: clamp(105px, 12vh, 155px) clamp(22px, 7vw, 112px) clamp(45px, 9vh, 110px);
+  color: #fffdf2;
+}
+
+.landing-hero-layout {
+  width: min(100%, 1140px);
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(235px, .48fr);
+  align-items: end;
+  gap: clamp(16px, 4.5vw, 65px);
+}
+
+.landing-hero-copy {
+  padding-bottom: clamp(14px, 5vh, 60px);
+}
+
+.landing-hero-copy h1 {
+  margin: 0 0 24px;
+  font-size: clamp(43px, 6.7vw, 96px);
+  line-height: .97;
+  text-wrap: balance;
+}
+
+.landing-hero-access {
+  padding: clamp(20px, 3vw, 32px);
+  border: 1px solid #cfead959;
+  border-radius: 20px;
+  background: linear-gradient(155deg, #244838d1, #071f1be8);
+  box-shadow: 0 14px 30px #05171459;
+  backdrop-filter: blur(16px);
+}
+
+.landing-hero-access h2 { margin: 0 0 8px; font-size: clamp(23px, 2.5vw, 32px); }
+.landing-hero-access p { margin: 0 0 20px; color: #e1ecdc; line-height: 1.5; }
+.landing-hero .landing-sign-in {
+  width: 100%;
+  background: #f0f8e6;
+  color: #123329;
+}
+.landing-hero .landing-sign-in:hover { background: #d9edd3; }
+
+.landing-handwriting {
+  display: block;
+  margin-top: .1em;
+  color: #d9edcf;
+  font: 700 clamp(44px, 6.8vw, 96px)/1.04 "Dancing Script", cursive;
+  letter-spacing: 0;
+}
+
+.landing-handwriting span {
+  display: inline-block;
+  animation: landing-ink-in .68s cubic-bezier(.31,.24,.43,1) both;
+}
+
+.landing-handwriting span:nth-child(2) { animation-delay: .54s; }
+.landing-handwriting span:nth-child(3) { animation-delay: 1s; }
+
+@keyframes landing-ink-in {
+  from { clip-path: inset(-.25em 110% -.4em -.2em); }
+  to { clip-path: inset(-.25em -.2em -.4em -.2em); }
+}
+
+.landing-hero .intro { max-width: 27rem; margin: 0 0 20px; color: #e9f1e4; }
+.landing-hero .landing-hero-copy .landing-explore {
+  border-color: #a6c6ab;
+  background: #18382ebf;
+  box-shadow: none;
+}
+.landing-hero .landing-hero-copy .landing-explore:hover { background: #264c3e; }
+.landing-page .landing-explore {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid #07594c;
+  background: #07594c;
+  box-shadow: 0 4px 10px #084e412b;
+  color: #fff;
+  text-decoration: none;
+}
+.landing-page .landing-explore:hover { background: #064438; }
+
+.landing-page .platform-story-wrap {
+  width: 100%;
+  margin: 0;
+  opacity: 1;
+  transform: none;
+  border: 0;
+  background: transparent;
+}
+
+.landing-page .platform-story {
+  max-width: 1176px;
+  padding: clamp(64px, 9vw, 130px) clamp(20px, 5vw, 48px);
+}
+
+.landing-story-content {
+  opacity: .28;
+  transform: translateY(22px) scale(.88);
+  transition: opacity .7s ease, transform .95s cubic-bezier(.16,1,.3,1);
+}
+
+.landing-page .platform-story-wrap.is-visible .landing-story-content,
+.landing-story-content:focus-within {
+  opacity: 1;
+  transform: none;
+}
+
+.landing-story-content h2 {
+  max-width: 720px;
+  margin: 0 0 clamp(26px, 4vw, 48px);
+  font-size: clamp(30px, 4vw, 50px);
+}
+
+.landing-page .story-steps {
+  gap: clamp(22px, 3.6vw, 48px);
+  margin-bottom: clamp(30px, 4vw, 50px);
+}
+
+.landing-page .story-steps article {
+  min-height: 0;
+  padding: clamp(22px, 3vw, 34px);
+  border-color: var(--landing-edge);
+  background: var(--landing-surface);
+  box-shadow: var(--landing-shadow);
+}
+.landing-page .story-steps h3 { margin-top: 0; color: var(--landing-text); }
+.landing-page .story-steps p { color: var(--landing-muted); }
+
+.landing-hospitals {
+  padding-block: clamp(52px, 8vw, 100px) clamp(50px, 7vw, 92px);
+  padding-inline: max(clamp(20px, 5vw, 76px), calc((100% - 1128px) / 2));
+}
+
+#how-carelink-works, #hospital-network { scroll-margin-top: 82px; }
+
+.landing-network-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 28px;
+}
+
+.landing-hospitals h2 { font-size: clamp(30px, 4vw, 50px); }
+.landing-hospitals header p { max-width: 530px; margin: 10px 0 0; color: #e1f1e6; }
+
+.landing-network-count {
+  min-width: 180px;
+  margin: 0;
+  padding: 14px 20px;
+  border: 1px solid var(--landing-edge);
+  border-radius: 16px;
+  background: var(--landing-surface);
+  box-shadow: var(--landing-shadow);
+}
+
+.landing-network-count div { display: flex; flex-direction: column-reverse; gap: 4px; }
+.landing-network-count dt { color: var(--landing-muted); font-size: .875rem; }
+.landing-network-count dd {
+  margin: 0;
+  color: var(--landing-accent);
+  font: 400 clamp(34px, 5vw, 54px)/1 "Black Ops One", system-ui;
+  font-variant-numeric: tabular-nums;
+}
+
+.landing-hospital-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 2.2vw, 28px);
+}
+
+.landing-hospital {
+  --card-accent: #c8e9ed;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--landing-edge);
+  border-radius: 19px;
+  background: var(--landing-surface);
+  box-shadow: var(--landing-shadow);
+}
+
+.landing-hospital[data-hospital="lakeside"] {
+  --card-accent: #d0ebc9;
+}
+
+.landing-hospital[data-hospital="northstar"] {
+  --card-accent: #f2d9c3;
+}
+
+.landing-hospital img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  background: var(--sage);
+}
+
+.landing-hospital-details {
+  flex: 1;
+  padding: 20px;
+}
+.landing-hospital-details h3 { margin: 0 0 7px; color: var(--landing-text); font-size: clamp(20px, 2vw, 25px); }
+.landing-hospital-details p { margin: 4px 0 0; color: var(--landing-muted); }
+.landing-hospital-details p:last-child { margin-top: 13px; color: var(--card-accent); font-weight: 700; }
+
+.landing-care-totals {
+  margin-top: 22px;
+  padding: 14px 18px;
+  border: 1px solid var(--landing-edge);
+  border-radius: 14px;
+  background: var(--landing-surface);
+  color: var(--landing-muted);
+}
+.landing-care-totals dl { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0; }
+.landing-care-totals dl div { display: flex; flex-direction: row-reverse; gap: 8px; }
+.landing-care-totals dd { margin: 0; color: var(--landing-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+.landing-care-totals p { margin: 0; }
+
+.landing-verification {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 20px 32px;
+  width: min(calc(100% - 40px), 1128px);
+  margin-inline: auto;
+  padding: clamp(20px, 3vw, 34px);
+  border: 1px solid var(--landing-edge);
+  border-radius: 20px;
+  background: var(--landing-surface);
+  box-shadow: var(--landing-shadow);
+}
+
+.landing-verification h2 { margin: 0 0 8px; color: var(--landing-text); font-size: clamp(22px, 3vw, 30px); }
+.landing-verification p { margin: 0; color: var(--landing-muted); }
+.landing-verification .landing-verification-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 24px;
+  background: #e3f2da;
+  color: #123329;
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.landing-footer {
+  border-top: 0;
+  padding: clamp(52px, 8vw, 100px) clamp(20px, 6vw, 76px) clamp(30px, 5vw, 58px);
+  color: #d9ede9;
+}
+
+.landing-footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 30px;
+  max-width: 1128px;
+  margin: 0 auto;
+}
+
+.landing-footer-brand {
+  margin: 0 0 14px;
+  color: #fff;
+  font: 400 clamp(26px, 3.5vw, 42px)/1.15 "Black Ops One", system-ui;
+}
+.landing-footer h2 { margin: 0 0 12px; color: #fff; font-size: 25px; }
+.landing-footer section p { margin: 0 0 8px; }
+.landing-footer a, .landing-footer .text-button { color: #dcf8ef; }
+.landing-footer .text-button { padding-inline: 0; text-decoration: underline; }
+.landing-footer a { overflow-wrap: anywhere; }
+
+@media (max-width: 850px) {
+  .landing-hospital-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 680px) {
+  .landing-hero { padding-top: 135px; }
+  .landing-hero-layout { grid-template-columns: 1fr; }
+  .landing-hero-copy { padding-bottom: 12px; }
+  .landing-garden { object-position: 69% center; }
+  .landing-scene::before { background: linear-gradient(135deg, #091f19d1, #0a261fa8 65%, #0a261fbf); }
+}
+
+@media (max-width: 540px) {
+  .blue-shell .site-header.landing-header { margin-bottom: -109px; }
+  .landing-hero { min-height: 100svh; padding-top: 150px; }
+  .landing-network-heading { flex-direction: column; align-items: flex-start; }
+  .landing-hospital-grid, .landing-footer-inner { grid-template-columns: 1fr; }
+  #how-carelink-works, #hospital-network { scroll-margin-top: 124px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-handwriting span { animation: none; }
+  .landing-story-content { opacity: 1; transform: none; transition: none; }
+}

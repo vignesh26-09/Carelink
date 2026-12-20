@@ -15,6 +15,11 @@ public record CarePlanDto(
         @NotBlank @Size(max=120) String name,
         @NotBlank @Size(max=500) String instructions,
         @Min(1) @Max(1000) int quantity,
-        @NotNull @DecimalMin("0.00") @DecimalMax("100000.00") @Digits(integer=6, fraction=2) BigDecimal unitPrice
+        @NotNull @DecimalMin("0.00") @DecimalMax("100000.00") @Digits(integer=6, fraction=2) BigDecimal unitPrice,
+        @Size(max = 40) String morningDose,
+        @Size(max = 40) String afternoonDose,
+        @Size(max = 40) String nightDose,
+        MealTiming mealTiming
     ) {}
+    public enum MealTiming { BEFORE_MEAL, WITH_MEAL, AFTER_MEAL }
 }

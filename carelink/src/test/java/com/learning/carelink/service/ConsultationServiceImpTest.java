@@ -28,6 +28,7 @@ class ConsultationServiceImpTest {
     @Mock private DoctorProfileRepository doctorProfileRepository;
     @Mock private AccountRepository accountRepository;
     @InjectMocks private ConsultationServiceImp service;
+    @Mock private com.learning.carelink.service.EmailNotifications notifications;
 
     @Test
     void finalizingConsultationPersistsDiagnosisMedicationAndCompletion() {

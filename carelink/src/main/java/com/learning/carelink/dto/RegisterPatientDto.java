@@ -8,6 +8,7 @@ import lombok.*;
 
 public class RegisterPatientDto {
     @Email
+    @Size(max = 254)
     @NotBlank(message = "Email is required")
     private String email;
 

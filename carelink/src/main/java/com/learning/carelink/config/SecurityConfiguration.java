@@ -1,6 +1,7 @@
 package com.learning.carelink.config;
 
 import org.springframework.http.HttpMethod;
+import com.learning.carelink.controller.GoogleSignInController;
 import com.learning.carelink.security.JwtFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
@@ -10,6 +11,13 @@ import org.springframework.security.config.annotation.method.configuration.Enabl
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.config.oauth2.client.CommonOAuth2Provider;
+import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.HttpSessionOAuth2AuthorizedClientRepository;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
+import org.springframework.security.oauth2.core.oidc.user.OidcUser;
+import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -26,9 +34,12 @@ import java.util.Arrays;
 public class SecurityConfiguration {
 
     private final JwtFilter jwtFilter;
+    private final GoogleSignInController google;
 
     @Value("${carelink.cors.allowed-origins}")
     private String allowedOrigins;
+    @Value("${GOOGLE_CLIENT_ID:}") private String googleClientId;
+    @Value("${GOOGLE_CLIENT_SECRET:}") private String googleClientSecret;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -36,11 +47,18 @@ public class SecurityConfiguration {
                 .csrf(csrf -> csrf.disable()) // Deactivates CSRF safely for token-based APIs
                 .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Binds CORS bean
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register",
+                                "/api/auth/register-doctor", "/api/auth/verify-otp", "/api/auth/resend-otp").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/email-code/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/google/exchange", "/api/auth/google/complete-profile").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/oauth2/authorization/google", "/login/oauth2/code/google").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/doctors").permitAll() // Added leading slash
-                        .requestMatchers(HttpMethod.GET, "/api/schedule/slots/**").permitAll() // Added leading slash
-                        .requestMatchers(HttpMethod.GET, "/api/public/impact").permitAll()
-                        .requestMatchers("/api/**").authenticated() // PROTECTED SPLIT
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/api/public/impact", "/api/hospitals").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/auth/me").authenticated()
+                        .requestMatchers("/api/profile/administrator").hasAnyRole("CLINIC_ADMIN", "HOSPITAL_ADMIN")
+                        .requestMatchers("/api/profile/**").hasAnyRole("PATIENT", "DOCTOR", "PENDING_DOCTOR")
+                        .requestMatchers("/api/admin/doctor-applications/**").hasAnyRole("CLINIC_ADMIN", "HOSPITAL_ADMIN")
+                        .requestMatchers("/api/**").hasAnyRole("PATIENT", "DOCTOR", "CLINIC_ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
                         .authenticationEntryPoint((request, response, ex) -> {
@@ -58,6 +76,29 @@ public class SecurityConfiguration {
                 )
                 // Places your custom extraction filter ahead of standard form processing
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
+
+        if (!googleClientId.isBlank() && !googleClientSecret.isBlank()) {
+            var registration = CommonOAuth2Provider.GOOGLE.getBuilder("google")
+                    .clientId(googleClientId.strip()).clientSecret(googleClientSecret.strip())
+                    .redirectUri(google.callbackUrl()).issuerUri("https://accounts.google.com")
+                    .scope("openid", "email").build();
+            var clients = new InMemoryClientRegistrationRepository(registration);
+            var authorization = new DefaultOAuth2AuthorizationRequestResolver(clients, "/oauth2/authorization");
+            authorization.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
+            var oidcUsers = new OidcUserService();
+            // The sign-in controller uses only the claims in Google's validated ID token.
+            oidcUsers.setRetrieveUserInfo(request -> false);
+            http.oauth2Login(login -> login.loginPage("/")
+                    .clientRegistrationRepository(clients)
+                    .authorizedClientRepository(new HttpSessionOAuth2AuthorizedClientRepository())
+                    .authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(authorization))
+                    .userInfoEndpoint(endpoint -> endpoint.oidcUserService(oidcUsers))
+                    .successHandler((request, response, authentication) -> {
+                        if (authentication.getPrincipal() instanceof OidcUser user) google.finish(request, response, user);
+                        else google.fail(request, response);
+                    })
+                    .failureHandler((request, response, failure) -> google.fail(request, response)));
+        }
 
         return http.build();
     }

@@ -7,6 +7,10 @@ export default defineConfig({
     port: 5173,
     // Permit temporary zrok review links while retaining Vite's host check.
     allowedHosts: [".shares.zrok.io"],
-    proxy: { "/api": "http://localhost:1327" }
+    proxy: {
+      "/api": "http://localhost:1327",
+      "/oauth2": "http://localhost:1327",
+      "/login/oauth2": "http://localhost:1327"
+    }
   }
 });

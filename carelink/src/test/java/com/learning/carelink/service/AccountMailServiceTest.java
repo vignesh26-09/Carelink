@@ -11,7 +11,7 @@ import static org.mockito.Mockito.*;
 
 class AccountMailServiceTest {
     AccountMailService configured() {
-        AccountMailService service = spy(new AccountMailService(new ObjectMapper()));
+        AccountMailService service = spy(new AccountMailService(new ObjectMapper(), mock(GmailRegistrationMailer.class)));
         ReflectionTestUtils.setField(service, "enabled", true);
         ReflectionTestUtils.setField(service, "from", "CareLink <sender@example.com>");
         ReflectionTestUtils.setField(service, "apiKey", "fake-unit-test-key");

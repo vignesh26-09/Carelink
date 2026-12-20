@@ -1,8 +1,8 @@
 # CareLink React frontend
 
-The active frontend is this React/Vite application. The older static copies under UI and carelink-frontend are retained only as historical references.
+This React/Vite application provides the patient, doctor, and administrator workspaces.
 
-Run `npm ci`, then `npm run dev -- --host 127.0.0.1`. The backend must be running on port 1327. The Vite proxy forwards /api requests. See ../LOCAL-RUN.md for private database setup and starting both services.
+Run `npm ci`, then `npm run dev -- --host 127.0.0.1`. Vite forwards `/api` to the backend on port 1327. See the [application guide](../docs/APPLICATION-GUIDE.md) for startup instructions.
 
 Login validates a password against the backend. Role selection is a visual guide; authorization comes from the server. Sessions are revalidated through /api/auth/me after refresh.
 

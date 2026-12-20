@@ -38,6 +38,7 @@ public class ScheduleController {
     }
 
     @GetMapping("/slots/{doctorId}")
+    @PreAuthorize("hasRole('PATIENT')")
     public ResponseEntity<List<AvailabilitySlot>> getAvailableSlots(
             @PathVariable Long doctorId) {
 

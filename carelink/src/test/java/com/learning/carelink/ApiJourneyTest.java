@@ -12,6 +12,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.*;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -25,23 +26,27 @@ class ApiJourneyTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired AccountRepository accounts;
+    @Autowired PatientProfileRepository patients;
     @Autowired DoctorProfileRepository doctors;
     @Autowired AvailabilitySlotRepository slots;
     @Autowired PasswordEncoder encoder;
+    @Autowired JdbcTemplate jdbc;
     static final String PASSWORD = "Test-only-password-2026!";
     DoctorProfile doctor;
     String docToken, patientToken, adminToken;
     @BeforeEach void setup() throws Exception {
-        Account doc=accounts.save(Account.builder().email("doctor@journey.test").password(encoder.encode(PASSWORD)).role(Role.DOCTOR).build());
+        Account doc=accounts.save(Account.builder().email("doctor@journey.test").password(encoder.encode(PASSWORD)).role(Role.DOCTOR).verified(true).build());
         doctor=doctors.save(DoctorProfile.builder().account(doc).fullName("Test Doctor").specialization("General medicine").consultationFee(new BigDecimal("800")).yearsOfExperience(10).build());
-        accounts.save(Account.builder().email("admin@journey.test").password(encoder.encode(PASSWORD)).role(Role.CLINIC_ADMIN).build());
+        accounts.save(Account.builder().email("admin@journey.test").password(encoder.encode(PASSWORD)).role(Role.CLINIC_ADMIN).verified(true).build());
         docToken=login("doctor@journey.test"); adminToken=login("admin@journey.test");
         patientToken=register("patient@journey.test");
     }
     String register(String email) throws Exception {
-        return result(mvc.perform(post("/api/auth/register").contentType("application/json").content(json.writeValueAsString(Map.of(
-            "email",email,"password",PASSWORD,"fullName","Test Patient","bloodGroup","O+","emergencyContact","0000000000"))))
-            .andExpect(status().isOk())).get("token").asText();
+        Account account = accounts.save(Account.builder().email(email).password(encoder.encode(PASSWORD))
+                .role(Role.PATIENT).verified(true).build());
+        patients.save(PatientProfile.builder().account(account).fullName("Test Patient").bloodGroup("O+")
+                .emergencyContact("0000000000").build());
+        return login(email);
     }
     String login(String email) throws Exception {
         return result(mvc.perform(post("/api/auth/login").contentType("application/json").content(json.writeValueAsString(Map.of("email",email,"password",PASSWORD))))
@@ -61,7 +66,12 @@ class ApiJourneyTest {
     }
     @Test void fullConsultationJourney() throws Exception {
         long slot=createSlot(9);
-        mvc.perform(get("/api/schedule/slots/"+doctor.getId())).andExpect(status().isOk()).andExpect(jsonPath("$[0].booked").value(false));
+        String availability = "/api/schedule/slots/" + doctor.getId();
+        mvc.perform(get(availability)).andExpect(status().isUnauthorized());
+        mvc.perform(get(availability).header("Authorization", "Bearer " + docToken)).andExpect(status().isForbidden());
+        mvc.perform(get(availability).header("Authorization", "Bearer " + adminToken)).andExpect(status().isForbidden());
+        mvc.perform(get(availability).header("Authorization", "Bearer " + patientToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].booked").value(false));
         long appointment=book(slot,patientToken);
         mvc.perform(get("/api/appointments/my").header("Authorization","Bearer "+patientToken)).andExpect(status().isOk()).andExpect(jsonPath("$[0].status").value("PENDING"));
         mvc.perform(get("/api/appointments/my").header("Authorization","Bearer "+docToken)).andExpect(status().isOk()).andExpect(jsonPath("$[0].patient.fullName").value("Test Patient"));
@@ -75,6 +85,54 @@ class ApiJourneyTest {
         mvc.perform(put("/api/appointments/cancel/"+appointment).header("Authorization","Bearer "+patientToken)).andExpect(status().isBadRequest());
         mvc.perform(get("/api/appointments").header("Authorization","Bearer "+adminToken)).andExpect(status().isOk());
         mvc.perform(get("/api/patients").header("Authorization","Bearer "+adminToken)).andExpect(status().isOk());
+
+        long repeatVisit = book(createSlot(10), patientToken);
+        jdbc.update("update appointments set status = 'COMPLETED' where id = ?", repeatVisit);
+        book(createSlot(11), patientToken);
+        mvc.perform(get("/api/public/impact")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.patientsConsulted").value(1))
+                .andExpect(jsonPath("$.completedConsultations").value(2));
+    }
+
+    @Test void appointmentQueuesAMessageForBothAccountHolders() throws Exception {
+        Account recipient = accounts.save(Account.builder().email("doctor@example.invalid")
+                .password(encoder.encode(PASSWORD)).role(Role.DOCTOR).verified(true).build());
+        doctor = doctors.save(DoctorProfile.builder().account(recipient).fullName("Notification Doctor")
+                .specialization("General medicine").consultationFee(new BigDecimal("800")).yearsOfExperience(10).build());
+        docToken = login(recipient.getEmail());
+        book(createSlot(9), register("patient@example.invalid"));
+        assertThat(jdbc.queryForList("select recipient from pending_emails where event = 'APPOINTMENT_BOOKED'", String.class))
+                .containsExactlyInAnyOrder("doctor@example.invalid", "patient@example.invalid");
+    }
+
+    @Test void onlyTheOwnerCanManageAdministratorsAndDeactivationRevokesAccess() throws Exception {
+        String ownerEmail = "owner@journey.test";
+        accounts.save(Account.builder().email(ownerEmail).password(encoder.encode(PASSWORD))
+                .role(Role.CLINIC_ADMIN).verified(true).masterAdmin(true).build());
+        String owner = "Bearer " + login(ownerEmail);
+        String email = "new-admin@journey.test";
+        String payload = json.writeValueAsString(Map.of("email", email, "password", PASSWORD));
+        mvc.perform(post("/api/admin/accounts").header("Authorization", "Bearer " + adminToken)
+                .contentType("application/json").content(payload)).andExpect(status().isForbidden());
+        long adminId = result(mvc.perform(post("/api/admin/accounts").header("Authorization", owner)
+                .contentType("application/json").content(payload)).andExpect(status().isCreated())
+                .andExpect(jsonPath("$.masterAdmin").value(false)).andExpect(jsonPath("$.password").doesNotExist()))
+                .get("id").asLong();
+        mvc.perform(get("/api/admin/accounts").header("Authorization", "Bearer " + adminToken))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/admin/accounts").header("Authorization", owner))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.email == '" + email + "')]").isNotEmpty())
+                .andExpect(jsonPath("$[?(@.email == '" + ownerEmail + "')]").isEmpty());
+        String createdAdmin = "Bearer " + login(email);
+        String path = "/api/admin/accounts/" + adminId;
+        mvc.perform(patch(path).header("Authorization", owner).contentType("application/json")
+                .content("{\"active\":false}")).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(false));
+        mvc.perform(get("/api/auth/me").header("Authorization", createdAdmin)).andExpect(status().isUnauthorized());
+        mvc.perform(patch(path).header("Authorization", owner).contentType("application/json")
+                .content("{\"active\":true}")).andExpect(status().isOk()).andExpect(jsonPath("$.active").value(true));
+        mvc.perform(get("/api/auth/me").header("Authorization", createdAdmin)).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + login(email))).andExpect(status().isOk());
     }
     long inProgress() throws Exception {
         long id=book(createSlot(14),patientToken);
@@ -85,16 +143,21 @@ class ApiJourneyTest {
     String plan(boolean referral) throws Exception {
         return json.writeValueAsString(Map.of("diagnosis","Synthetic care plan","outcome","FOLLOW_UP",
             "inPersonRequired",referral,"referralNote",referral?"Attend an in-person assessment.":"",
-            "medicines",referral?java.util.List.of():java.util.List.of(Map.of("name","Test medicine","instructions","Test instructions only","quantity",2,"unitPrice",new BigDecimal("25.50")))));
+            "medicines",referral?java.util.List.of():java.util.List.of(Map.of("name","Test medicine","instructions","Test instructions only","quantity",2,"unitPrice",new BigDecimal("25.50"),
+                "morningDose","test morning", "nightDose","test night", "mealTiming","AFTER_MEAL"))));
     }
     @Test void invoiceAcceptanceDemoPaymentAndTotalsAreProtected() throws Exception {
         long id=inProgress();
         mvc.perform(post("/api/consultations/"+id+"/care-plan").header("Authorization","Bearer "+patientToken)
             .contentType("application/json").content(plan(false))).andExpect(status().isForbidden());
-        mvc.perform(post("/api/consultations/"+id+"/care-plan").header("Authorization","Bearer "+docToken)
+        var issued = mvc.perform(post("/api/consultations/"+id+"/care-plan").header("Authorization","Bearer "+docToken)
             .contentType("application/json").content(plan(false))).andExpect(status().isOk())
             .andExpect(jsonPath("$.doctorFee").value(800)).andExpect(jsonPath("$.medicineTotal").value(51))
-            .andExpect(jsonPath("$.total").value(851)).andExpect(jsonPath("$.status").value("ISSUED"));
+            .andExpect(jsonPath("$.total").value(851)).andExpect(jsonPath("$.status").value("ISSUED"))
+            .andReturn().getResponse().getContentAsString();
+        var medicine = json.readTree(json.readTree(issued).get("itemsJson").asText()).get(0);
+        org.assertj.core.api.Assertions.assertThat(medicine.get("morningDose").asText()).isEqualTo("test morning");
+        org.assertj.core.api.Assertions.assertThat(medicine.get("mealTiming").asText()).isEqualTo("AFTER_MEAL");
         mvc.perform(post("/api/appointments/"+id+"/demo-pay").header("Authorization","Bearer "+patientToken)).andExpect(status().isBadRequest());
         String other=register("outsider@journey.test");
         mvc.perform(post("/api/appointments/"+id+"/accept").header("Authorization","Bearer "+other)).andExpect(status().isForbidden());
@@ -120,7 +183,8 @@ class ApiJourneyTest {
         long slot=createSlot(15);
         mvc.perform(delete("/api/schedule/slots/"+slot).header("Authorization","Bearer "+patientToken)).andExpect(status().isForbidden());
         mvc.perform(delete("/api/schedule/slots/"+slot).header("Authorization","Bearer "+docToken)).andExpect(status().isOk());
-        mvc.perform(get("/api/schedule/slots/"+doctor.getId())).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
+        mvc.perform(get("/api/schedule/slots/"+doctor.getId()).header("Authorization", "Bearer " + patientToken))
+                .andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
         mvc.perform(post("/api/appointments/book").header("Authorization","Bearer "+patientToken).contentType("application/json")
             .content(json.writeValueAsString(Map.of("slotId",slot,"reasonForVisit","Removed slot")))).andExpect(status().isBadRequest());
         long booked=createSlot(16);book(booked,patientToken);

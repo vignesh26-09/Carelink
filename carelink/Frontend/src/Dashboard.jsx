@@ -1,60 +1,193 @@
 import { useState } from "react";
 import { useLiveQuery } from "./live";
-import CometDial from "./components/CometDial.jsx";
+import AccountProfile from "./components/AccountProfile.jsx";
+import PrescriptionTable, { prescriptionInstructions } from "./components/PrescriptionTable.jsx";
+import careGarden from "./assets/care-garden.jpg";
+import harborPhoto from "./assets/hospitals/harbor.jpg";
+import lakesidePhoto from "./assets/hospitals/lakeside.jpg";
+import northstarPhoto from "./assets/hospitals/northstar.jpg";
+import "./components/workspace.css";
+import { AdministratorAccounts, DoctorApplications } from "./components/AccountAdministration.jsx";
+const workspacePhotos = { harbor: harborPhoto, lakeside: lakesidePhoto, northstar: northstarPhoto };
 const money = n => new Intl.NumberFormat("en-IN", {style:"currency",currency:"INR"}).format(Number(n || 0));
 const date = n => n ? new Date(n).toLocaleString([], {dateStyle:"medium",timeStyle:"short"}) : "—";
 const name = d => d.fullName || d.account.email.split("@")[0];
 const labels = {PENDING:"In queue · awaiting approval",CONFIRMED:"In queue · confirmed",IN_PROGRESS:"In progress",COMPLETED:"Completed",CANCELLED:"Cancelled"};
 function ErrorBox({error}) { return error ? <p className="form-message" role="alert">{error}</p> : null; }
 
-export default function Dashboard({session,doctors,doctorError,loadDoctors,book,api,hospital,hospitals,addHospital}) {
-  const [tab,setTab] = useState("overview");
-  const role=session.role, patient=role==="PATIENT", doctor=role==="DOCTOR";
+export default function Dashboard({session,initialTab,doctors,doctorError,loadDoctors,book,api,hospital,hospitals,addHospital,signOut}) {
+  const [tab,setTab] = useState(initialTab);
+  const [bookingFilter,setBookingFilter] = useState("ALL");
+  const role = session.role;
+  const patient = role === "PATIENT";
+  const doctor = role === "DOCTOR";
+  const admin = role === "CLINIC_ADMIN";
+  const hospitalAdmin = admin && Boolean(session.hospitalId);
+  const reviewOnly = hospitalAdmin || session.masterAdmin;
   const live = useLiveQuery(async signal => {
-    const [visits, stats, profile] = await Promise.all([
-      api(role==="CLINIC_ADMIN"?"/api/appointments":"/api/appointments/my", {signal}),
-      api("/api/dashboard", {signal}), api("/api/auth/me", {signal})
+    const [visits, stats, profile, approvals] = await Promise.all([
+      reviewOnly ? [] : api(admin ? "/api/appointments" : "/api/appointments/my", { signal }),
+      reviewOnly ? null : api("/api/dashboard", { signal }),
+      api("/api/auth/me", { signal }),
+      admin ? api("/api/admin/doctor-applications/count", { signal }) : null,
     ]);
-    return {visits, stats, profile};
-  }, [api, role, session.email]);
-  const visits=live.data?.visits, stats=live.data?.stats, profile=live.data?.profile||session;
-  const error=live.error, refresh=live.refresh;
-  const tabs=[["overview","Dashboard"],["profile","My profile"],...(patient?[["doctors","Doctors"]]:[]),["bookings",patient?"My bookings":"Appointments"],["invoices",patient?"Medicines & invoices":"Invoices & earnings"],...(doctor?[["schedule","Availability"]]:[]),...(role==="CLINIC_ADMIN"?[["network","Hospital network"],["accounts","Doctors & patients"]]:[])];
-  return <div className="workspace"><header className="workspace-topbar"><div className="dashboard-brand"><span>✦</span><div><small>{hospital.place}</small><strong>{hospital.name}</strong></div></div><nav aria-label="Dashboard sections">{tabs.map(([key,label])=><button key={key} aria-current={tab===key?"page":undefined} onClick={()=>setTab(key)}>{label}</button>)}</nav><div className="dashboard-user"><strong>{profile.fullName || "My account"}</strong><small>{patient?"Patient":doctor?"Doctor":"Platform admin"}</small></div></header>
-    <main className="workspace-main"><header className="workspace-header"><div><p className="eyebrow">{patient?"Patient":doctor?"Doctor":"Platform administrator"} dashboard</p><h1>Welcome back, {doctor?"Dr. ":""}{profile.fullName || "there"}.</h1><p className="muted">{patient?"How are you feeling today? Let’s find the care you need.":doctor?"A clear view of your patients, so you can focus on their care.":"A connected view across every CareLink hospital."}</p></div><div className="header-counters">{patient&&<div className="patient-progress"><CometDial value={(stats?.completedVisits||0)+(stats?.inProgress||0)} total={3} label="Your care journey"/><span>Your care<br/>journey</span></div>}<div className="header-count current-count" aria-live="polite"><strong>{stats?.inProgress ?? "…"}</strong><span>In consultation now</span></div><div className="header-count completed-count" aria-live="polite"><strong>{stats?.completedVisits ?? "…"}</strong><span>Completed consultations</span>{!patient&&<small>{stats?.patientsConsulted ?? "…"} patients consulted</small>}</div></div></header>
-      <div className="sync-row"><span className={`sync-status ${error?"offline":""}`} role="status">{error?"Reconnecting — your last update is still shown":live.updatedAt?"Updates automatically · every few seconds":"Connecting to your care team…"}</span><button className="text-button refresh" onClick={refresh}>Refresh now</button></div><ErrorBox error={error}/>
-      {tab==="profile"&&<section className="profile-card"><div className="profile-intro"><div className="profile-avatar">{(profile.fullName||"?").slice(0,1)}</div><div><p className="eyebrow">Your CareLink account</p><h2>{profile.fullName || "Your profile"}</h2><p className="muted">Your details are kept here so your care team can recognise you.</p><span className="profile-status"><i/> Account active</span></div></div><dl><div><dt>Account type</dt><dd>{patient?"Patient":doctor?"Doctor":"Administrator"}</dd></div><div><dt>Email</dt><dd>{profile.email}</dd></div>{patient&&<><div><dt>Blood group</dt><dd>{profile.bloodGroup||"Not recorded"}</dd></div><div><dt>Emergency contact</dt><dd>{profile.emergencyContact||"Not recorded"}</dd></div></>}{doctor&&<><div><dt>Specialization</dt><dd>{profile.specialization}</dd></div><div><dt>Experience</dt><dd>{profile.yearsOfExperience} years</dd></div><div><dt>Consultation fee</dt><dd>{money(profile.consultationFee)}</dd></div></>}</dl></section>}
-      {tab==="network"&&<HospitalNetwork hospitals={hospitals} addHospital={addHospital}/>}
-      {tab==="overview"&&<><div className="metrics"><Metric label="In queue" value={stats?.inQueue}/><Metric label="In progress" value={stats?.inProgress}/><Metric label="Consultations completed" value={stats?.completedVisits}/><Metric label={patient?"Demo payments":"Demo doctor earnings"} value={stats?money(patient?stats.demoGrossRevenue:stats.demoDoctorEarnings):"…"}/></div>
-        {!patient&&<div className="metrics secondary-metrics"><Metric label="Patients consulted" value={stats?.patientsConsulted}/><Metric label="Patients reported recovered" value={stats?.patientsReportedRecovered}/><Metric label="In-person referrals" value={stats?.inPersonReferrals}/><Metric label="Outstanding invoices" value={stats?money(stats.outstanding):"…"}/></div>}
-        <p className="muted small-note">Recovery counts reflect doctor-recorded outcomes, not a guarantee of cure.</p>
-        {patient&&<section><div className="section-head"><h2>Your care team</h2><button className="text-button" onClick={()=>setTab("doctors")}>See all doctors</button></div><Doctors doctors={doctors.slice(0,3)} book={book} error={doctorError}/></section>}
-        <section className="dashboard-section"><div className="section-head"><h2>{patient?"Your recent visits":"Appointment activity"}</h2><button className="text-button" onClick={()=>setTab("bookings")}>View all bookings</button></div><VisitList visits={visits?.slice(-3).reverse()} role={role} api={api} refresh={refresh} demo={stats?.demoPaymentsEnabled}/></section></>}
-      {tab==="doctors"&&<section><h2>Find your doctor</h2><Doctors doctors={doctors} book={book} error={doctorError}/></section>}
-      {tab==="bookings"&&<Bookings visits={visits} role={role} api={api} refresh={refresh} demo={stats?.demoPaymentsEnabled}/>}
-      {tab==="invoices"&&<section><h2>{patient?"Your medicines & invoices":"Invoices & earnings"}</h2><p className="demo-banner">Demo payment mode. No money is collected and no medicine is dispatched.</p><div className="metrics"><Metric label={patient?"Doctor fees (demo paid)":"Doctor earnings (demo)"} value={stats?money(stats.demoDoctorEarnings):"…"}/><Metric label="Medicine charges (demo paid)" value={stats?money(stats.demoMedicineRevenue):"…"}/><Metric label="Total demo payments" value={stats?money(stats.demoGrossRevenue):"…"}/><Metric label="Outstanding" value={stats?money(stats.outstanding):"…"}/></div>{role==="CLINIC_ADMIN"&&<p className="muted">This is a fee breakdown, not profit. Pharmacy costs, commissions, taxes, and refunds are not configured.</p>}<VisitList visits={visits?.filter(a=>a.invoice)} role={role} api={api} refresh={refresh} demo={stats?.demoPaymentsEnabled}/></section>}
-      {tab==="schedule"&&<Schedule api={api} visits={visits||[]} refresh={refresh}/>}
-      {tab==="accounts"&&<Accounts api={api} doctors={doctors} loadDoctors={loadDoctors}/>}
-    </main></div>;
-}
-function HospitalNetwork({hospitals,addHospital}) {
-  const [open,setOpen] = useState(false);
-  function submit(event) {
-    event.preventDefault();
-    addHospital(Object.fromEntries(new FormData(event.currentTarget)));
-    event.currentTarget.reset();
-    setOpen(false);
+    return { visits, stats, profile, approvals };
+  }, [api, role, session.email, reviewOnly]);
+  const { visits, stats, profile = session, approvals } = live.data ?? {};
+  const { error, refresh } = live;
+  const tabs = [
+    ["overview", "Dashboard"], ["profile", "My profile"],
+    ...(patient ? [["doctors", "Doctors"]] : []),
+    ...(!reviewOnly ? [["bookings", patient ? "My bookings" : "Appointments"], ["invoices", patient ? "Medicines & invoices" : "Invoices & earnings"]] : []),
+    ...(doctor ? [["schedule", "Availability"]] : []),
+    ...(admin ? [["applications", "Doctor applications"]] : []),
+    ...(admin && !reviewOnly ? [["accounts", "Doctors & patients"]] : []),
+    ...(session.masterAdmin ? [["network", "Hospital network"], ["administrators", "Administrators"]] : []),
+  ];
+  const accountName = profile.fullName || "My account";
+  const roleLabel = patient ? "Patient" : doctor ? "Doctor" : hospitalAdmin ? "Hospital administrator" : "Platform administrator";
+  const visitProps = { role, api, refresh, demo: stats?.demoPaymentsEnabled };
+
+  function open(next, filter = "ALL") {
+    setBookingFilter(filter);
+    setTab(next);
+    window.scrollTo(0, 0);
   }
-  return <section className="network-admin"><div className="network-heading"><div><p className="eyebrow">Platform control room</p><h2>Hospital spaces, with local ownership.</h2><p className="muted">Add a hospital to the CareLink network, then assign its own administrator when server-side workspaces are enabled.</p></div><button className="button" onClick={()=>setOpen(value=>!value)}>{open?"Close form":"Add hospital"}</button></div>{open&&<form className="inline-form hospital-form" onSubmit={submit}><label>Hospital name<input name="name" required maxLength={120}/></label><label>Location<input name="place" required maxLength={120} placeholder="Area, City"/></label><label>Care focus<input name="focus" maxLength={120} placeholder="For example: Family care"/></label><button className="button">Add to network</button></form>}<div className="hospital-admin-list">{hospitals.map((h,index)=><article key={h.id}><span>✦</span><div><strong>{h.name}</strong><small>{h.place} · {index===0?"Platform administrator assigned":"Administrator allocation pending"}</small></div><span className={`allocation-state ${index===0?"assigned":"pending"}`}>{index===0?"Configured":"Needs admin"}</span></article>)}</div><p className="small-note">Added hospitals are saved in this browser for the preview. Secure administrator allocation and hospital-scoped records need the next backend migration.</p></section>;
+
+  return <div className="workspace">
+    <header className="workspace-topbar">
+      <div className="workspace-identity">
+        <div className="dashboard-brand"><span aria-hidden="true">✦</span><strong>{admin && !hospitalAdmin ? "CareLink administration" : hospital.name}</strong></div>
+        {doctor && <button type="button" className="workspace-queue" onClick={() => open("bookings", "PENDING")}>
+          <strong>{stats?.pendingAppointments ?? "…"}</strong> Pending appointments
+        </button>}
+        {admin && <button type="button" className="workspace-queue" onClick={() => open("applications")}>
+          <strong>{approvals?.pendingApprovals ?? "…"}</strong> Pending approvals
+        </button>}
+      </div>
+      <nav aria-label="Dashboard sections">{tabs.map(([key,label]) => <button key={key} aria-current={tab === key ? "page" : undefined} onClick={() => open(key)}>{label}</button>)}</nav>
+      <button type="button" className="dashboard-user" aria-label={`View profile for ${accountName}`} onClick={() => open("profile")}>
+        <span className="dashboard-user-avatar" aria-hidden="true">{accountName.slice(0, 1)}</span>
+        <span><strong>{accountName}</strong><small>{roleLabel}</small></span>
+      </button>
+    </header>
+    <main className="workspace-main workspace-content">
+      {error && <div className="workspace-sync"><ErrorBox error={error}/><button className="text-button" onClick={refresh}>Refresh now</button></div>}
+      {tab === "overview" && <>
+        <section className="workspace-welcome">
+          <div>
+            <p className="eyebrow">{roleLabel} workspace</p>
+            <h1>Welcome, {doctor ? "Dr. " : ""}{profile.fullName || "there"}</h1>
+            <p>{patient ? "Manage your visits and keep your care details up to date."
+              : doctor ? "Review appointment requests and continue patient consultations."
+              : hospitalAdmin ? "Review applications for your hospital."
+              : "Track outstanding approvals and manage CareLink accounts."}</p>
+            <button className="button" onClick={() => open(patient ? "doctors" : doctor ? "bookings" : "applications")}>
+              {patient ? "Find a doctor" : doctor ? "View appointments" : "View approval queue"}
+            </button>
+          </div>
+          <img src={workspacePhotos[hospital.id] || careGarden} alt="" width="768" height="512"/>
+        </section>
+        {reviewOnly ? <div className="workspace-summary">
+          <Metric label="Doctor applications ready for review" value={approvals?.pendingApprovals}/>
+          <button className="outline" onClick={() => open(session.masterAdmin ? "administrators" : "applications")}>
+            {session.masterAdmin ? "Manage hospital administrators" : "Review doctor applications"}
+          </button>
+        </div> : <>
+          <div className="metrics workspace-metrics">
+            <Metric label="Awaiting confirmation" value={stats?.pendingAppointments}/>
+            <Metric label="In consultation" value={stats?.inProgress}/>
+            <Metric label="Completed consultations" value={stats?.completedVisits}/>
+          </div>
+          {!patient && <details className="workspace-insights">
+            <summary>Consultation outcomes</summary>
+            <div className="metrics workspace-metrics">
+              <Metric label="Patients consulted" value={stats?.patientsConsulted}/>
+              <Metric label="Patient-reported recoveries" value={stats?.patientsReportedRecovered}/>
+              <Metric label="In-person referrals" value={stats?.inPersonReferrals}/>
+            </div>
+          </details>}
+          <section className="dashboard-section"><div className="section-head">
+            <h2>{patient ? "Recent visits" : "Recent appointments"}</h2>
+            <button className="text-button" onClick={() => open("bookings")}>View all appointments</button>
+          </div><VisitList visits={visits?.slice(-3).reverse()} {...visitProps} compact onOpen={() => open("bookings")}/></section>
+        </>}
+      </>}
+      {tab === "profile" && <AccountProfile profile={profile} roleLabel={roleLabel} hospital={hospital}
+        api={api} refresh={refresh} signOut={signOut}/>}
+      {tab === "network" && session.masterAdmin && <HospitalNetwork hospitals={hospitals} addHospital={addHospital}/>}
+      {tab === "doctors" && <section><h1>Find your doctor</h1><Doctors doctors={doctors} book={book} error={doctorError}/></section>}
+      {tab === "bookings" && <Bookings key={bookingFilter} initialFilter={bookingFilter} visits={visits} {...visitProps}/>}
+      {tab === "invoices" && <section>
+        <h1>{patient ? "Medicines & invoices" : "Invoices & earnings"}</h1>
+        <p className="demo-banner">Demo payment mode. No money is collected and no medicine is dispatched.</p>
+        <div className="metrics"><Metric label={patient ? "Doctor fees (demo paid)" : "Doctor earnings (demo)" } value={stats && money(stats.demoDoctorEarnings)}/><Metric label="Medicine charges (demo paid)" value={stats && money(stats.demoMedicineRevenue)}/><Metric label="Total demo payments" value={stats && money(stats.demoGrossRevenue)}/><Metric label="Outstanding" value={stats && money(stats.outstanding)}/></div>
+        <VisitList visits={visits?.filter(a => a.invoice)} {...visitProps}/>
+      </section>}
+      {tab === "schedule" && <Schedule api={api} visits={visits || []} refresh={refresh}/>}
+      {tab === "applications" && (session.masterAdmin ? <section>
+        <h1>Doctor applications</h1>
+        <Metric label="Applications ready for hospital review" value={approvals?.pendingApprovals}/>
+        <p>Each hospital administrator reviews the applications assigned to their hospital.</p>
+        <button className="button" onClick={() => open("administrators")}>Manage hospital administrators</button>
+      </section> : <DoctorApplications api={api} loadDoctors={loadDoctors}/>)}
+      {tab === "accounts" && admin && !reviewOnly && <Accounts api={api} doctors={doctors} loadDoctors={loadDoctors}/>}
+      {tab === "administrators" && session.masterAdmin && <AdministratorAccounts api={api} hospitals={hospitals}/>}
+    </main>
+  </div>;
 }
+
+function HospitalNetwork({ hospitals, addHospital }) {
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event) {
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      await addHospital(Object.fromEntries(new FormData(event.currentTarget)));
+      setOpen(false);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  return <section className="network-admin">
+    <div className="section-head"><h1>Hospital network</h1><button className="button" onClick={() => setOpen(value => !value)}>{open ? "Close form" : "Add hospital"}</button></div>
+    {open && <form className="workspace-fields" onSubmit={submit}>
+      <label>Hospital name<input name="name" required maxLength={120}/></label>
+      <label>Location<input name="place" required maxLength={120}/></label>
+      <label>Care focus<input name="focus" maxLength={120}/></label>
+      <button className="button" disabled={busy}>Add to network</button>
+      <ErrorBox error={error}/>
+    </form>}
+    <div className="hospital-admin-list">{hospitals.map(hospital => <article key={hospital.id}>
+      <span aria-hidden="true">✦</span><div><strong>{hospital.name}</strong><small>{hospital.place} · {hospital.focus}</small></div>
+    </article>)}</div>
+  </section>;
+}
+
 function Metric({label,value}) {return <div className="metric"><span>{label}</span><strong>{value??"…"}</strong></div>;}
-function Doctors({doctors,book,error}) {return <><ErrorBox error={error}/><div className="doctor-grid">{doctors.map(d=><article className="doctor" key={d.id}><div className="doctor-avatar">{name(d).slice(0,1)}</div><p className="specialty">{d.specialization}</p><h2>Dr. {name(d)}</h2><p>{d.yearsOfExperience} years of experience</p><p>{money(d.consultationFee)} consultation fee</p><button className="text-button" onClick={()=>book(d)}>See available times →</button></article>)}</div>{!doctors.length&&<p className="empty">No doctors available.</p>}</>;}
+function Doctors({doctors,book,error}) {return <><ErrorBox error={error}/><div className="doctor-grid">{doctors.map(d=><article className="doctor" key={d.id}><div className="doctor-avatar">{name(d).slice(0,1)}</div><p className="specialty">{d.specialization}</p><h2>Dr. {name(d)}</h2>{d.demo && <p className="status">Demo doctor</p>}<p>{d.yearsOfExperience} years of experience</p><p>{money(d.consultationFee)} consultation fee</p><button className="text-button" onClick={()=>book(d)}>See available times →</button></article>)}</div>{!doctors.length&&<p className="empty">No doctors available.</p>}</>;}
 function Bookings(props) {
-  const [filter,setFilter]=useState("ALL");
+  const [filter,setFilter]=useState(props.initialFilter);
   const filtered=props.visits?.filter(a=>filter==="ALL"||filter==="QUEUE"&&["PENDING","CONFIRMED"].includes(a.status)||a.status===filter);
-  return <section><h2>Appointment history</h2><div className="filter-tabs">{[["ALL","All"],["QUEUE","In queue"],["IN_PROGRESS","In progress"],["COMPLETED","Completed"],["CANCELLED","Cancelled"]].map(([key,label])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}</div><VisitList {...props} visits={filtered}/></section>;
+  return <section><h2>Appointment history</h2><div className="filter-tabs">{[["ALL","All"],["PENDING","Pending"],["QUEUE","In queue"],["IN_PROGRESS","In progress"],["COMPLETED","Completed"],["CANCELLED","Cancelled"]].map(([key,label])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{label}</button>)}</div><VisitList {...props} visits={filtered}/></section>;
 }
-function VisitList({visits,...props}) {return visits===null||visits===undefined?<p>Loading appointments…</p>:visits.length?<div className="appointment-list">{visits.map(a=><Visit key={a.id} a={a} {...props}/>)}</div>:<p className="empty">No appointments in this view.</p>;}
+function VisitList({ visits, compact, onOpen, ...props }) {
+  if (!visits) return <p>Loading appointments…</p>;
+  if (!visits.length) return <p className="empty">No appointments in this view.</p>;
+  return <div className="appointment-list">{visits.map(visit => compact
+    ? <article className="workspace-visit" key={visit.id}>
+        <div><strong>{props.role === "PATIENT" ? "Dr. " + name(visit.doctor) : visit.patient.fullName}</strong>
+          <small>{date(visit.slot.startTime)}</small></div>
+        <span className="status">{labels[visit.status]}</span>
+        <button className="text-button" onClick={onOpen}>View appointments</button>
+      </article>
+    : <Visit key={visit.id} a={visit} {...props}/>)}</div>;
+}
 function Visit({a,role,api,refresh,demo}) {
   const [busy,setBusy]=useState(false),[error,setError]=useState(""),[confirm,setConfirm]=useState(false);
   async function act(path,body,method="POST") {setBusy(true);setError("");try{await api(path,{method,...(body?{body:JSON.stringify(body)}:{})});setConfirm(false);refresh();}catch(e){setError(e.message);}finally{setBusy(false);}}
@@ -69,11 +202,18 @@ function Visit({a,role,api,refresh,demo}) {
 }
 function CarePlan({fee,busy,submit}) {
   const [rows,setRows]=useState([]),[referral,setReferral]=useState(false);
-  function update(index,key,value){setRows(old=>old.map((r,i)=>i===index?{...r,[key]:value}:r));}
-  function send(e){e.preventDefault();const values=Object.fromEntries(new FormData(e.currentTarget));submit({diagnosis:values.diagnosis,medicines:referral?[]:rows.map(r=>({...r,quantity:Number(r.quantity),unitPrice:Number(r.unitPrice)})),inPersonRequired:referral,referralNote:values.referralNote||"",outcome:values.outcome});}
+  function send(event) {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    const medicines = referral ? [] : rows.map(({ id, ...row }) => ({
+      ...row, quantity: Number(row.quantity), unitPrice: Number(row.unitPrice), mealTiming: row.mealTiming || null,
+    }));
+    submit({ diagnosis: values.diagnosis, medicines, inPersonRequired: referral,
+      referralNote: values.referralNote || "", outcome: values.outcome });
+  }
   const total=Number(fee)+(referral?0:rows.reduce((s,r)=>s+Number(r.quantity)*Number(r.unitPrice),0));
   return <form className="inline-form care-plan" onSubmit={send}><h4>Care plan & prescription</h4><label>Diagnosis<textarea name="diagnosis" required maxLength={5000}/></label><label className="check-label"><input type="checkbox" checked={referral} onChange={e=>setReferral(e.target.checked)}/>In-person check required</label>
-    {referral?<label>In-person assessment instructions<textarea name="referralNote" required maxLength={2000}/><small>No medicine delivery order will be created for this referral.</small></label>:<><div className="medicine-editor">{rows.map((r,i)=><fieldset key={i}><legend>Medicine {i+1}</legend><label>Medicine name<input aria-label={"Medicine name "+(i+1)} required maxLength={120} value={r.name} onChange={e=>update(i,"name",e.target.value)}/></label><label>Dosage & instructions<input aria-label={"Instructions "+(i+1)} required maxLength={500} value={r.instructions} onChange={e=>update(i,"instructions",e.target.value)}/></label><label>Quantity<input aria-label={"Quantity "+(i+1)} type="number" min="1" max="1000" step="1" required value={r.quantity} onChange={e=>update(i,"quantity",e.target.value)}/></label><label>Unit price (₹)<input aria-label={"Unit price "+(i+1)} type="number" min="0" max="100000" step=".01" required value={r.unitPrice} onChange={e=>update(i,"unitPrice",e.target.value)}/></label><button type="button" className="text-button" onClick={()=>setRows(old=>old.filter((_,idx)=>idx!==i))}>Remove medicine {i+1}</button></fieldset>)}</div><button type="button" className="outline" disabled={rows.length>=30} onClick={()=>setRows(old=>[...old,{name:"",instructions:"",quantity:1,unitPrice:""}])}>Add medicine</button><small>Leave the list empty if no medicine is prescribed.</small></>}
+    {referral?<label>In-person assessment instructions<textarea name="referralNote" required maxLength={2000}/><small>No medicine delivery order will be created for this referral.</small></label>:<PrescriptionTable rows={rows} setRows={setRows}/>}
     <label>Recorded outcome<select name="outcome" defaultValue="NOT_RECORDED"><option value="NOT_RECORDED">Not yet assessed</option><option value="FOLLOW_UP">Follow-up needed</option><option value="IMPROVED">Patient improved</option><option value="RECOVERED">Patient reported recovered</option></select></label>
     <div className="invoice-total">Doctor fee {money(fee)} · Invoice total {money(total)}</div><button className="button" disabled={busy}>Complete consultation</button>
   </form>;
@@ -113,7 +253,7 @@ function Invoice({a,role,busy,act,demo}) {
       y += height; doc.setDrawColor(224,237,233); doc.line(margin,y-5,pageWidth-margin,y-5);
     };
     row("Doctor consultation fee", inv.doctorFee, `Dr. ${name(a.doctor)} - ${a.doctor.specialization}`);
-    items.forEach(item => row(item.name, Number(item.quantity) * Number(item.unitPrice), `${item.quantity} x ${currency(item.unitPrice)} | ${item.instructions}`));
+    items.forEach(item => row(item.name, Number(item.quantity) * Number(item.unitPrice), `${item.quantity} x ${currency(item.unitPrice)} | ${prescriptionInstructions(item).replaceAll(" · ", " | ")}`));
     if (!items.length) row("No medicines prescribed", 0, "Consultation only");
     y += 3; doc.setFillColor(18,105,103); doc.roundedRect(112,y,76,24,3,3,"F"); doc.setTextColor(220,250,243); doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.text("TOTAL DUE",118,y+8); doc.setTextColor(255,255,255); doc.setFont("helvetica","bold"); doc.setFontSize(15); doc.text(currency(inv.total),182,y+17,{align:"right"}); y += 36;
     if(inv.inPersonRequired) { doc.setFillColor(255,246,224); doc.roundedRect(margin,y,pageWidth-margin*2,22,3,3,"F"); doc.setTextColor(120,76,15); doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text("In-person check required",margin+5,y+8); doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.text(doc.splitTextToSize(inv.referralNote || "Please follow your clinician's instructions.",pageWidth-margin*2-10),margin+5,y+15); }
@@ -122,7 +262,7 @@ function Invoice({a,role,busy,act,demo}) {
   }
   return <section className="invoice"><div className="section-head"><h4>Prescription & invoice CL-{inv.id}</h4><span className="status">{inv.status.replaceAll("_"," ")}</span></div>
     {inv.inPersonRequired&&<div className="referral"><strong>In-person check required</strong><p>{inv.referralNote}</p><small>Follow your clinician’s instructions. Medicine delivery is not available for this referral.</small></div>}
-    {items.length>0?<div className="table-scroll"><table><thead><tr><th>Medicine & instructions</th><th>Quantity</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>{items.map((m,i)=><tr key={i}><td><strong>{m.name}</strong><small>{m.instructions}</small></td><td>{m.quantity}</td><td>{money(m.unitPrice)}</td><td>{money(m.quantity*m.unitPrice)}</td></tr>)}</tbody></table></div>:<p>No medicines prescribed.</p>}
+    {items.length>0?<div className="table-scroll"><table><thead><tr><th>Medicine & instructions</th><th>Quantity</th><th>Unit price</th><th>Amount</th></tr></thead><tbody>{items.map((m,i)=><tr key={i}><td><strong>{m.name}</strong><small>{prescriptionInstructions(m)}</small></td><td>{m.quantity}</td><td>{money(m.unitPrice)}</td><td>{money(m.quantity*m.unitPrice)}</td></tr>)}</tbody></table></div>:<p>No medicines prescribed.</p>}
     <dl className="invoice-summary"><div><dt>Doctor consultation fee</dt><dd>{money(inv.doctorFee)}</dd></div><div><dt>Medicine charges</dt><dd>{money(inv.medicineTotal)}</dd></div><div className="invoice-total"><dt>Total</dt><dd>{money(inv.total)}</dd></div></dl><p className="muted">Issued {date(inv.issuedAt)} · Outcome: {inv.outcome.replaceAll("_"," ").toLowerCase()}</p>
     {role==="PATIENT"&&inv.status==="ISSUED"&&<button className="button" disabled={busy} onClick={()=>act("/api/appointments/"+a.id+"/accept")}>{items.length?"Accept medicines & invoice":"Accept consultation invoice"}</button>}
     {role==="PATIENT"&&inv.status==="ACCEPTED"&&(demo?<div className="demo-banner"><p>Demo checkout: no real charge or delivery will take place.</p>{confirm?<><button className="button" disabled={busy} onClick={()=>act("/api/appointments/"+a.id+"/demo-pay")}>Confirm demo payment {money(inv.total)}</button><button className="text-button" onClick={()=>setConfirm(false)}>Go back</button></>:<button className="button" onClick={()=>setConfirm(true)}>Pay {money(inv.total)} (demo)</button>}</div>:<p>Payment checkout is not configured. Contact the clinic.</p>)}

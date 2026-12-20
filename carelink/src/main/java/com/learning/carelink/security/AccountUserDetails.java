@@ -1,5 +1,6 @@
 package com.learning.carelink.security;
 import com.learning.carelink.entity.Account;
+import com.learning.carelink.enums.Role;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -13,6 +14,15 @@ public class AccountUserDetails implements UserDetails {
 
     @Override
     public Collection<? extends GrantedAuthority> getAuthorities(){
+        if (account.getRole() == Role.DOCTOR && !account.isDoctorApproved()) {
+            return List.of(new SimpleGrantedAuthority("ROLE_PENDING_DOCTOR"));
+        }
+        if (account.getRole() == Role.CLINIC_ADMIN && account.isMasterAdmin()) {
+            return List.of(new SimpleGrantedAuthority("ROLE_CLINIC_ADMIN"), new SimpleGrantedAuthority("ROLE_MASTER_ADMIN"));
+        }
+        if (account.getRole() == Role.CLINIC_ADMIN && account.getHospitalId() != null) {
+            return List.of(new SimpleGrantedAuthority("ROLE_HOSPITAL_ADMIN"));
+        }
         return List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name()));
     }
 

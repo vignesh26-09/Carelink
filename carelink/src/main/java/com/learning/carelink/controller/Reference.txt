@@ -81,7 +81,7 @@ ok
 6) Get Available Slots:
 | Method | Endpoint                         | Role       |
 | ------ | -------------------------------- | ---------- |
-| GET    | `/api/schedule/slots/{doctorId}` | **PUBLIC** |
+| GET    | `/api/schedule/slots/{doctorId}` | PATIENT |
 
 
 [{"id":4,"startTime":"2026-07-08T10:00:00","endTime":"2026-07-08T10:30:00","booked":false}]

@@ -11,5 +11,8 @@ static
 references/private
 .local-carelink.properties
 .local-secrets.xml
+.local-docker-secrets.xml
+**/.env*
+**/.npmrc
 *.log
 *.zip

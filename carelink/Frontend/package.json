@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@vitejs/plugin-react": "latest",
+    "asciify-engine": "4.34.1",
     "jspdf": "^4.2.1",
     "react": "latest",
     "react-dom": "latest",

@@ -6,6 +6,8 @@ import com.learning.carelink.entity.Account;
 import com.learning.carelink.entity.AvailabilitySlot;
 import com.learning.carelink.repository.*;
 import com.learning.carelink.service.ScheduleService;
+import com.learning.carelink.service.EmailNotifications;
+import com.learning.carelink.entity.PendingEmail.Event;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +21,7 @@ public class ScheduleServiceImp implements ScheduleService{
     private final AccountRepository accountRepository;
     private final DoctorProfileRepository doctorProfileRepository;
     private final AvailabilitySlotRepository availabilitySlotRepository;
+    private final EmailNotifications notifications;
     @Override
     @Transactional
     public void createSlot(String doctorEmail , LocalDateTime start ,LocalDateTime end){
@@ -41,11 +44,12 @@ public class ScheduleServiceImp implements ScheduleService{
                 .build();
 
         availabilitySlotRepository.save(slot);
+        notifications.enqueue(account, Event.AVAILABILITY_CHANGED);
     }
        @Override
     public List<AvailabilitySlot> getAvailableSlots(Long doctorId) {
         return availabilitySlotRepository.findByDoctorIdAndBookedFalse(doctorId).stream()
-                .filter(slot -> !slot.isWithdrawn() && slot.getDoctor().getAccount().isActive() && slot.getStartTime().isAfter(LocalDateTime.now()))
+                .filter(slot -> !slot.isWithdrawn() && slot.getDoctor().getAccount().canPractice() && slot.getStartTime().isAfter(LocalDateTime.now()))
                 .sorted(java.util.Comparator.comparing(AvailabilitySlot::getStartTime)).toList();
     }
 

@@ -1,5 +1,16 @@
 # CareLink work handoff
 
+## Email notifications, doctor onboarding, and owner controls
+
+Implemented and deployed to the local Docker stack at `http://127.0.0.1:10000` on 8 December 2026. Applied `scripts/add-admin-and-notifications.sql` to Docker PostgreSQL.
+
+- Gmail handles email sign-in, password reset, and transactional notices. PostgreSQL queues notices for retry. Appointment updates go to both account holders and emails omit clinical details.
+- The local directory contains three labeled demo doctors in cardiology, dermatology, and general medicine, each with three upcoming slots.
+- Clinic administrators manage doctor applications and direct account creation in **Doctors & patients**. A doctor who applies and verifies their email can sign in and see their details and approval status. The server blocks their doctor workspace and booking availability until an admin approves them.
+- The dedicated CareLink Gmail mailbox was provisioned as the owner for local testing. The owner signs in by email and uses **Administrators** to create, deactivate, and reactivate clinic admins.
+
+Gmail accepted SMTP authentication. The new notification, approval, and administrator flows were exercised with automated tests. Inbox receipt for the new notices was not checked. Setup details are in `LOCAL-RUN.md`.
+
 Resumed at the user's request on 27 September 2026. See the latest update below.
 
 ## Latest update — 27 September

@@ -13,4 +13,16 @@ public interface AppointmentRepository extends JpaRepository<Appointment ,Long>{
     List<Appointment> findByDoctorId(Long doctorId);
     List<Appointment>findByDoctorIdAndStatus(Long doctorId , AppointmentStatus status  );
     Long countByPatientIdAndStatus(Long patientId , AppointmentStatus status);
+
+    interface ImpactCounts {
+        long getPatientsConsulted();
+        long getCompletedConsultations();
+    }
+
+    @org.springframework.data.jpa.repository.Query("""
+            select count(distinct a.patient.id) as patientsConsulted, count(a) as completedConsultations
+            from Appointment a
+            where a.status = :status
+            """)
+    ImpactCounts countImpactByStatus(@org.springframework.data.repository.query.Param("status") AppointmentStatus status);
 }

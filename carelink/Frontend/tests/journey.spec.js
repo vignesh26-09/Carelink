@@ -5,20 +5,37 @@ const settings = Object.fromEntries(fs.readFileSync(new URL("../../.local-careli
   .split(/\r?\n/).filter(l=>l.includes("=")).map(l=>[l.slice(0,l.indexOf("=")), l.slice(l.indexOf("=")+1)]));
 const doctorPassword=settings["carelink.demo.doctor-password"];
 const adminPassword=settings["carelink.demo.admin-password"];
+
+async function registrationCode(email) {
+  const mailbox = process.env.CARELINK_TEST_MAILBOX_URL || "http://127.0.0.1:8025";
+  const message = new URL("/view/latest.txt", mailbox);
+  message.searchParams.set("query", 'to:"' + email + '" subject:"Verify your CareLink email"');
+  let code;
+  await expect.poll(async () => {
+    const response = await fetch(message, { signal: AbortSignal.timeout(2500) });
+    if (!response.ok) return false;
+    code = (await response.text()).match(/verification code is ([0-9]{6})/)?.[1];
+    return Boolean(code);
+  }, { message: "Wait for the registration code in Mailpit" }).toBe(true);
+  return code;
+}
 async function login(page,email,password,role) {
   await page.goto("/");
   await page.getByRole("navigation").getByRole("button",{name:"Sign in",exact:true}).click();
-  if(role) await page.getByRole("button",{name:role,exact:true}).click();
   await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Use password" }).click();
+  await expect(page.locator(".split-sign-in")).toBeVisible();
+  await expect(page.getByLabel("Email address")).toHaveValue(email);
   await page.getByLabel("Password",{exact:true}).fill(password);
   await page.locator("form").getByRole("button",{name:"Sign in",exact:true}).click();
+  if (role === "Patient") await page.locator(".hospital-card").first().click();
   await expect(page.getByRole("heading",{name:/Welcome back,/})).toBeVisible();
 }
 test("stale session recovers and public doctor discovery works", async ({page})=>{
   const crashes=[];page.on("pageerror",e=>crashes.push(e.message));
   await page.addInitScript(()=>sessionStorage.setItem("carelink_token","invalid-old-token"));
   await page.goto("/");
-  await expect(page.getByRole("heading",{name:"Welcome back."})).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Sign in to CareLink"})).toBeVisible();
   await page.getByRole("navigation").getByRole("button",{name:"Doctors",exact:true}).click();
   await expect(page.locator(".doctor")).toHaveCount(3);
   await expect(page.getByText("Dr. Ananya Rao",{exact:true})).toBeVisible();
@@ -39,6 +56,12 @@ test("patient, doctor and admin complete the real PostgreSQL journey", async ({b
   await patient.getByLabel("Blood group").selectOption("O+");
   await patient.getByLabel("Emergency contact").fill("0000000000");
   await patient.getByRole("button",{name:"Create my account"}).click();
+  await expect(patient.getByRole("heading",{name:"Verify your email"})).toBeVisible();
+  await patient.getByLabel("Verification code").fill(await registrationCode(email));
+  await patient.getByRole("button",{name:"Verify email",exact:true}).click();
+  await patient.getByLabel("Password",{exact:true}).fill(password);
+  await patient.locator("form").getByRole("button",{name:"Sign in",exact:true}).click();
+  await patient.locator(".hospital-card").first().click();
   await expect(patient.getByRole("heading",{name:/Welcome back,/})).toBeVisible();
   await patient.reload();
   await expect(patient.getByText("Signed in as "+email)).toBeVisible();
@@ -129,7 +152,7 @@ test("patient, doctor and admin complete the real PostgreSQL journey", async ({b
   await admin.getByRole("button",{name:"Confirm deactivation"}).click();
   await expect(patientRow).toContainText("Inactive");
   await patient.reload();
-  await expect(patient.getByRole("heading",{name:"Welcome back."})).toBeVisible();
+  await expect(patient.getByRole("heading",{name:"Sign in to CareLink"})).toBeVisible();
   await admin.getByRole("button",{name:"Sign out",exact:true}).click();
   await expect(admin.getByRole("heading",{name:"Care, without the running around."})).toBeVisible();
   expect(crashes).toEqual([]);
@@ -157,7 +180,7 @@ test("mobile navigation fits and account forms remain usable",async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto("/");
   await page.getByRole("navigation").getByRole("button",{name:"Sign in",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Administrator",exact:true})).toBeVisible();
+  await expect(page.getByRole("button",{name:"Continue with GitHub",exact:true})).toBeVisible();
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
 });
 
@@ -186,7 +209,10 @@ test("admin adds a doctor and in-person care has a fee-only invoice",async({brow
   await doctor.getByRole("button",{name:"Add availability"}).click();
   await expect(doctor.getByText("Availability added.")).toBeVisible();
   const registration=await patient.request.post("/api/auth/register",{data:{email:patientEmail,password,fullName:"Referral Test Patient",bloodGroup:"O+",emergencyContact:"0000000000"}});
-  expect(registration.ok()).toBeTruthy();
+  expect(registration.status()).toBe(202);
+  const otp = await registrationCode(patientEmail);
+  const verification = await patient.request.post("/api/auth/verify-otp", { data: { email: patientEmail, otp } });
+  expect(verification.ok()).toBeTruthy();
   await login(patient,patientEmail,password,"Patient");
   await patient.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Doctors",exact:true}).click();
   await patient.locator(".doctor").filter({hasText:"Workflow Test Doctor"}).getByRole("button").click();

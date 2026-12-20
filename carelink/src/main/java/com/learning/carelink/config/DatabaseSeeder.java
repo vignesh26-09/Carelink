@@ -39,12 +39,12 @@ public class DatabaseSeeder implements CommandLineRunner {
         seedDoctor("dermatologist@carelink.com", "Vikram Shah", "Dermatology", 8, "1200");
         seedDoctor("physician@carelink.com", "Meera Iyer", "General medicine", 10, "800");
         if (!accounts.existsByEmail("admin@carelink.com")) accounts.save(Account.builder()
-            .email("admin@carelink.com").password(encoder.encode(adminPassword)).role(Role.CLINIC_ADMIN).build());
+            .email("admin@carelink.com").password(encoder.encode(adminPassword)).role(Role.CLINIC_ADMIN).verified(true).build());
         else if (resetPasswords) accounts.findByEmail("admin@carelink.com").orElseThrow().setPassword(encoder.encode(adminPassword));
     }
     private void seedDoctor(String email, String name, String specialty, int years, String fee) {
         Account account = accounts.findByEmail(email).orElseGet(() -> accounts.save(Account.builder()
-            .email(email).password(encoder.encode(doctorPassword)).role(Role.DOCTOR).build()));
+            .email(email).password(encoder.encode(doctorPassword)).role(Role.DOCTOR).verified(true).build()));
         if (resetPasswords) account.setPassword(encoder.encode(doctorPassword));
         DoctorProfile doctor = doctors.findByAccountId(account.getId()).orElseGet(() -> doctors.save(
             DoctorProfile.builder().account(account).fullName(name).specialization(specialty)
