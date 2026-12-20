@@ -32,10 +32,12 @@ public class GoogleSignInController {
     private static final int HANDOFF_SECONDS = 120;
     private static final int PROFILE_SECONDS = 900;
     private final GoogleSignInService signIn;
+    private final SessionCookies cookies;
     private final URI frontend;
     private final SecureRandom random = new SecureRandom();
 
-    public GoogleSignInController(GoogleSignInService signIn, CarelinkProperties properties) {
+    public GoogleSignInController(GoogleSignInService signIn, CarelinkProperties properties, SessionCookies cookies) {
+        this.cookies=cookies;
         this.signIn = signIn;
         this.frontend = properties.mail().signInUrl();
     }
@@ -71,7 +73,7 @@ public class GoogleSignInController {
 
     @PostMapping({"/api/auth/google/exchange","/api/v1/auth/google/exchange"})
     @io.swagger.v3.oas.annotations.Operation(summary="Exchange")
-    public ResponseEntity<?> exchange(@Valid @RequestBody Exchange request, HttpServletRequest http) {
+    public ResponseEntity<?> exchange(@Valid @RequestBody Exchange request, HttpServletRequest http, HttpServletResponse response) {
         HttpSession session = http.getSession(false);
         if (session == null) throw expired();
         synchronized (WebUtils.getSessionMutex(session)) {
@@ -80,7 +82,7 @@ public class GoogleSignInController {
                 var result = signIn.signIn(pending.identity());
                 if (result.isPresent()) {
                     session.removeAttribute(HANDOFF);
-                    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result.get());
+                    return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(cookies.begin(result.get(),http,response));
                 }
                 session.setMaxInactiveInterval(PROFILE_SECONDS);
                 session.setAttribute(HANDOFF, new PendingSignIn(pending.proof(), pending.identity(),
@@ -93,7 +95,7 @@ public class GoogleSignInController {
 
     @PostMapping({"/api/auth/google/complete-profile","/api/v1/auth/google/complete-profile"})
     @io.swagger.v3.oas.annotations.Operation(summary="Complete profile")
-    public ResponseEntity<AuthResponseDto> completeProfile(@Valid @RequestBody ProfileDetails request, HttpServletRequest http) {
+    public ResponseEntity<AuthResponseDto> completeProfile(@Valid @RequestBody ProfileDetails request, HttpServletRequest http, HttpServletResponse response) {
         HttpSession session = http.getSession(false);
         if (session == null) throw expired();
         synchronized (WebUtils.getSessionMutex(session)) {
@@ -101,7 +103,7 @@ public class GoogleSignInController {
             if (!pending.profileRequired()) throw expired();
             var result = signIn.createPatient(pending.identity(), request.fullName(), request.bloodGroup(), request.emergencyContact());
             session.removeAttribute(HANDOFF);
-            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(result);
+            return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(cookies.begin(result,http,response));
         }
     }
 

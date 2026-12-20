@@ -66,6 +66,7 @@ public class RegistrationService {
     }
 
     private String register(String address, String password, Role role, String hospitalId, Consumer<Account> createProfile) {
+        com.learning.carelink.common.security.PasswordPolicy.check(password);
         String email = normalize(address);
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new IllegalArgumentException("The password must fit within 72 UTF-8 bytes.");

@@ -25,6 +25,8 @@ import com.learning.carelink.auth.api.LoginRequestDto;
 @RequiredArgsConstructor
 public class AuthController {
     private final AuthService authService;
+    private final SessionCookies cookies;
+    private final com.learning.carelink.auth.application.AuthRateLimiter limiter;
     private final RegistrationService registrations;
     private final com.learning.carelink.account.application.AccountProfileService profiles;
 
@@ -40,14 +42,16 @@ public class AuthController {
 
     @PostMapping("/register")
     @io.swagger.v3.oas.annotations.Operation(summary="Register patient")
-    public ResponseEntity<Map<String, String>> registerPatient(@Valid @RequestBody RegisterPatientDto dto) {
+    public ResponseEntity<Map<String, String>> registerPatient(@Valid @RequestBody RegisterPatientDto dto, jakarta.servlet.http.HttpServletRequest http) {
+        limiter.check(com.learning.carelink.auth.application.AuthRateLimiter.Action.REQUEST,dto.getEmail(),http);
         String email = registrations.register(dto);
         return ResponseEntity.accepted().body(Map.of("email", email, "message", "Check your email for the verification code."));
     }
 
     @PostMapping("/verify-otp")
     @io.swagger.v3.oas.annotations.Operation(summary="Verify otp")
-    public Map<String, String> verifyOtp(@Valid @RequestBody OtpVerification request) {
+    public Map<String, String> verifyOtp(@Valid @RequestBody OtpVerification request, jakarta.servlet.http.HttpServletRequest http) {
+        limiter.check(com.learning.carelink.auth.application.AuthRateLimiter.Action.VERIFY,request.email(),http);
         if (!registrations.verify(request.email(), request.otp())) {
             throw new IllegalArgumentException("The verification code is invalid or expired.");
         }
@@ -56,22 +60,25 @@ public class AuthController {
 
     @PostMapping("/register-doctor")
     @io.swagger.v3.oas.annotations.Operation(summary="Register doctor")
-    public ResponseEntity<Map<String, String>> registerDoctor(@Valid @RequestBody RegisterDoctorDto dto) {
+    public ResponseEntity<Map<String, String>> registerDoctor(@Valid @RequestBody RegisterDoctorDto dto, jakarta.servlet.http.HttpServletRequest http) {
+        limiter.check(com.learning.carelink.auth.application.AuthRateLimiter.Action.REQUEST,dto.getEmail(),http);
         String email = registrations.registerDoctor(dto);
         return ResponseEntity.accepted().body(Map.of("email", email, "message", "Check your email for the verification code."));
     }
 
     @PostMapping("/resend-otp")
     @io.swagger.v3.oas.annotations.Operation(summary="Resend otp")
-    public ResponseEntity<Map<String, String>> resendOtp(@Valid @RequestBody EmailRequest request) {
+    public ResponseEntity<Map<String, String>> resendOtp(@Valid @RequestBody EmailRequest request, jakarta.servlet.http.HttpServletRequest http) {
+        limiter.check(com.learning.carelink.auth.application.AuthRateLimiter.Action.REQUEST,request.email(),http);
         registrations.resend(request.email());
         return ResponseEntity.accepted().body(Map.of("message", "If your account needs verification, a new code has been requested."));
     }
 
     @PostMapping("/login")
     @io.swagger.v3.oas.annotations.Operation(summary="Login")
-    public ResponseEntity<AuthResponseDto> login(@Valid @RequestBody LoginRequestDto dto) {
-        return ResponseEntity.ok(authService.login(dto));
+    public ResponseEntity<AuthResponseDto> login(@Valid @RequestBody LoginRequestDto dto, jakarta.servlet.http.HttpServletRequest request, jakarta.servlet.http.HttpServletResponse response) {
+        limiter.check(com.learning.carelink.auth.application.AuthRateLimiter.Action.LOGIN,dto.getEmail(),request);
+        return ResponseEntity.ok(cookies.begin(authService.login(dto),request,response));
     }
     
     

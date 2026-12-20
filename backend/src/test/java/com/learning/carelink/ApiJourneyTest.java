@@ -40,17 +40,19 @@ class ApiJourneyTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired com.learning.carelink.scheduling.application.SlotGenerationJob generator;
     static final String PASSWORD = "Test-only-password-2026!";
+    private static String fixturePasswordHash;
     DoctorProfile doctor;
     String docToken, patientToken, adminToken;
     @BeforeEach void setup() throws Exception {
-        Account doc=accounts.save(Account.builder().email("doctor@journey.test").password(encoder.encode(PASSWORD)).role(Role.DOCTOR).verified(true).build());
+        if (fixturePasswordHash == null) fixturePasswordHash=encoder.encode(PASSWORD);
+        Account doc=accounts.save(Account.builder().email("doctor@journey.test").password(fixturePasswordHash).role(Role.DOCTOR).verified(true).build());
         doctor=doctors.save(DoctorProfile.builder().account(doc).fullName("Test Doctor").specialization("General medicine").consultationFee(new BigDecimal("800")).yearsOfExperience(10).build());
-        accounts.save(Account.builder().email("admin@journey.test").password(encoder.encode(PASSWORD)).role(Role.CLINIC_ADMIN).verified(true).build());
+        accounts.save(Account.builder().email("admin@journey.test").password(fixturePasswordHash).role(Role.CLINIC_ADMIN).verified(true).build());
         docToken=login("doctor@journey.test"); adminToken=login("admin@journey.test");
         patientToken=register("patient@journey.test");
     }
     String register(String email) throws Exception {
-        Account account = accounts.save(Account.builder().email(email).password(encoder.encode(PASSWORD))
+        Account account = accounts.save(Account.builder().email(email).password(fixturePasswordHash)
                 .role(Role.PATIENT).verified(true).build());
         patients.save(PatientProfile.builder().account(account).fullName("Test Patient").bloodGroup("O+")
                 .emergencyContact("0000000000").build());
@@ -72,8 +74,28 @@ class ApiJourneyTest {
         return result(mvc.perform(post("/api/appointments/book").header("Authorization","Bearer "+token).contentType("application/json")
             .content(json.writeValueAsString(Map.of("slotId",slot,"reasonForVisit","Synthetic test visit")))).andExpect(status().isOk())).get("id").asLong();
     }
+    @Autowired @org.springframework.beans.factory.annotation.Qualifier("requestMappingHandlerMapping")
+    org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping mappings;
+
+    @Test void everyProtectedApiMappingRejectsAnonymousRequests() throws Exception {
+        int checked=0;
+        for(var entry:mappings.getHandlerMethods().entrySet()) {
+            for(String pattern:entry.getKey().getPatternValues()) {
+                if(!pattern.startsWith("/api/")) continue;
+                String path=pattern.replaceAll("\\{[^}]+}","00000000-0000-0000-0000-000000000001");
+                for(var method:entry.getKey().getMethodsCondition().getMethods()) {
+                    if(com.learning.carelink.common.security.PublicEndpoints.matches(method.name(),pattern)) continue;
+                    mvc.perform(request(org.springframework.http.HttpMethod.valueOf(method.name()),path))
+                        .andExpect(status().isUnauthorized());
+                    checked++;
+                }
+            }
+        }
+        assertThat(checked).isGreaterThan(100);
+    }
+
     @Test void doctorMembershipsAreApprovedAndScheduledIndependently() throws Exception {
-        var assigned=accounts.save(Account.builder().email("multi-doctor@journey.test").password(encoder.encode(PASSWORD))
+        var assigned=accounts.save(Account.builder().email("multi-doctor@journey.test").password(fixturePasswordHash)
             .role(Role.DOCTOR).verified(true).hospitalId("harbor").build());
         var profile=doctors.save(DoctorProfile.builder().account(assigned).fullName("Multi Hospital Doctor")
             .specialization("General").consultationFee(new BigDecimal("500")).build());
@@ -86,9 +108,9 @@ class ApiJourneyTest {
             "%PDF-1.4 synthetic".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         mvc.perform(multipart(org.springframework.http.HttpMethod.PUT,"/api/profile/doctor/certificate")
             .file(certificate).header("Authorization",doctorAuth)).andExpect(status().isNoContent());
-        accounts.save(Account.builder().email("harbor-review@journey.test").password(encoder.encode(PASSWORD))
+        accounts.save(Account.builder().email("harbor-review@journey.test").password(fixturePasswordHash)
             .role(Role.CLINIC_ADMIN).verified(true).hospitalId("harbor").build());
-        accounts.save(Account.builder().email("lakeside-review@journey.test").password(encoder.encode(PASSWORD))
+        accounts.save(Account.builder().email("lakeside-review@journey.test").password(fixturePasswordHash)
             .role(Role.CLINIC_ADMIN).verified(true).hospitalId("lakeside").build());
         String harbor="Bearer "+login("harbor-review@journey.test");
         String lakeside="Bearer "+login("lakeside-review@journey.test");
@@ -122,7 +144,7 @@ class ApiJourneyTest {
     }
 
     @Test void platformHospitalAndAdminManagementAreScoped() throws Exception {
-        accounts.save(Account.builder().email("platform@journey.test").password(encoder.encode(PASSWORD))
+        accounts.save(Account.builder().email("platform@journey.test").password(fixturePasswordHash)
             .role(Role.CLINIC_ADMIN).verified(true).masterAdmin(true).build());
         String owner="Bearer "+login("platform@journey.test");
         String body=json.writeValueAsString(Map.of("name","Synthetic Hospital","address","Test City","focus","General care","timezone","Asia/Kolkata"));
@@ -192,13 +214,13 @@ class ApiJourneyTest {
     }
 
     @Test void hospitalCanRejectOnlyItsOwnPendingApplication() throws Exception {
-        var pending=accounts.save(Account.builder().email("pending-review@journey.test").password(encoder.encode(PASSWORD))
+        var pending=accounts.save(Account.builder().email("pending-review@journey.test").password(fixturePasswordHash)
             .role(Role.DOCTOR).verified(true).doctorApproved(false).hospitalId("harbor").build());
         var profile=doctors.save(DoctorProfile.builder().account(pending).fullName("Pending Doctor")
             .specialization("General").consultationFee(new BigDecimal("500")).build());
-        accounts.save(Account.builder().email("reviewer@journey.test").password(encoder.encode(PASSWORD))
+        accounts.save(Account.builder().email("reviewer@journey.test").password(fixturePasswordHash)
             .role(Role.CLINIC_ADMIN).verified(true).hospitalId("harbor").build());
-        accounts.save(Account.builder().email("outside-reviewer@journey.test").password(encoder.encode(PASSWORD))
+        accounts.save(Account.builder().email("outside-reviewer@journey.test").password(fixturePasswordHash)
             .role(Role.CLINIC_ADMIN).verified(true).hospitalId("lakeside").build());
         String reviewer="Bearer "+login("reviewer@journey.test");
         String outsider="Bearer "+login("outside-reviewer@journey.test");
@@ -217,7 +239,7 @@ class ApiJourneyTest {
     }
 
     @Test void weeklyAvailabilityAndHospitalScopeAreEnforced() throws Exception {
-        var assigned=accounts.save(Account.builder().email("assigned@journey.test").password(encoder.encode(PASSWORD))
+        var assigned=accounts.save(Account.builder().email("assigned@journey.test").password(fixturePasswordHash)
             .role(Role.DOCTOR).verified(true).hospitalId("harbor").build());
         var profile=doctors.save(DoctorProfile.builder().account(assigned).fullName("Assigned Doctor")
             .specialization("General").consultationFee(new BigDecimal("500")).build());
@@ -233,9 +255,9 @@ class ApiJourneyTest {
         long slotId=jdbc.queryForObject("select id from availability_slots where doctor_id=? order by id limit 1",Long.class,profile.getId());
         long visit=book(slotId,patientToken);
         assertThat(jdbc.queryForObject("select hospital_id from appointments where id=?",String.class,visit)).isEqualTo("harbor");
-        accounts.save(Account.builder().email("harbor-admin@journey.test").password(encoder.encode(PASSWORD))
+        accounts.save(Account.builder().email("harbor-admin@journey.test").password(fixturePasswordHash)
             .role(Role.CLINIC_ADMIN).verified(true).hospitalId("harbor").build());
-        accounts.save(Account.builder().email("lakeside-admin@journey.test").password(encoder.encode(PASSWORD))
+        accounts.save(Account.builder().email("lakeside-admin@journey.test").password(fixturePasswordHash)
             .role(Role.CLINIC_ADMIN).verified(true).hospitalId("lakeside").build());
         String inScope="Bearer "+login("harbor-admin@journey.test");
         String outScope="Bearer "+login("lakeside-admin@journey.test");
@@ -247,12 +269,12 @@ class ApiJourneyTest {
     }
 
     @Test void hospitalStaffCanBookAndCheckInButCannotReadClinicalRecords() throws Exception {
-        var assigned=accounts.save(Account.builder().email("frontdesk-doctor@journey.test").password(encoder.encode(PASSWORD))
+        var assigned=accounts.save(Account.builder().email("frontdesk-doctor@journey.test").password(fixturePasswordHash)
             .role(Role.DOCTOR).verified(true).hospitalId("harbor").build());
         var profile=doctors.save(DoctorProfile.builder().account(assigned).fullName("Front Desk Doctor")
             .specialization("General").consultationFee(new BigDecimal("500")).build());
         String doctorAuth="Bearer "+login(assigned.getEmail());
-        accounts.save(Account.builder().email("frontdesk-admin@journey.test").password(encoder.encode(PASSWORD))
+        accounts.save(Account.builder().email("frontdesk-admin@journey.test").password(fixturePasswordHash)
             .role(Role.CLINIC_ADMIN).verified(true).hospitalId("harbor").build());
         String admin="Bearer "+login("frontdesk-admin@journey.test");
         String staffRequest=json.writeValueAsString(Map.of("email","staff@journey.test","password",PASSWORD,"name","Synthetic Staff"));
@@ -379,7 +401,7 @@ class ApiJourneyTest {
 
     @Test void appointmentQueuesAMessageForBothAccountHolders() throws Exception {
         Account recipient = accounts.save(Account.builder().email("doctor@example.invalid")
-                .password(encoder.encode(PASSWORD)).role(Role.DOCTOR).verified(true).build());
+                .password(fixturePasswordHash).role(Role.DOCTOR).verified(true).build());
         doctor = doctors.save(DoctorProfile.builder().account(recipient).fullName("Notification Doctor")
                 .specialization("General medicine").consultationFee(new BigDecimal("800")).yearsOfExperience(10).build());
         docToken = login(recipient.getEmail());
@@ -390,7 +412,7 @@ class ApiJourneyTest {
 
     @Test void onlyTheOwnerCanManageAdministratorsAndDeactivationRevokesAccess() throws Exception {
         String ownerEmail = "owner@journey.test";
-        accounts.save(Account.builder().email(ownerEmail).password(encoder.encode(PASSWORD))
+        accounts.save(Account.builder().email(ownerEmail).password(fixturePasswordHash)
                 .role(Role.CLINIC_ADMIN).verified(true).masterAdmin(true).build());
         String owner = "Bearer " + login(ownerEmail);
         String email = "new-admin@journey.test";

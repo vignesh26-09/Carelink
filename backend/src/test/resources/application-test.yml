@@ -10,6 +10,8 @@ carelink:
   security:
     jwt.secret: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
     data-key: abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789
+    mfa.required-roles: OPTIONAL
+    rate-limit: { login-per-minute: 100, otp-request-per-hour: 100, otp-verify-per-10-min: 100, reset-per-hour: 100 }
     cors.allowed-origins: http://localhost:5173
   mail.sign-in-url: http://localhost:5173/
   payments.demo-enabled: true

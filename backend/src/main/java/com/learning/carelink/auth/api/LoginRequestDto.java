@@ -7,7 +7,10 @@ import jakarta.validation.constraints.NotBlank;
 @AllArgsConstructor
 public class LoginRequestDto {
     @NotBlank(message ="Email is required")
+    @jakarta.validation.constraints.Email
+    @jakarta.validation.constraints.Size(max=254)
     private String email;
     @NotBlank(message ="password is required")
+    @jakarta.validation.constraints.Size(max=72)
     private String password;
 }

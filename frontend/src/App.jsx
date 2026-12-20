@@ -9,7 +9,7 @@ import { hospitals } from "./hospitals.js";
 const SignIn = lazy(() => import("./components/SignIn.jsx"));
 
 const roles = { PATIENT: "Patient", DOCTOR: "Doctor", CLINIC_ADMIN: "Platform administrator" };
-const publicPath = (path, method = "GET") => ["/api/auth/login", "/api/auth/register", "/api/auth/register-doctor", "/api/auth/verify-otp", "/api/auth/resend-otp", "/api/auth/google/exchange", "/api/auth/google/complete-profile", "/api/public/impact"].includes(path)
+const publicPath = (path, method = "GET") => ["/api/v1/auth/mfa/verify", "/api/v1/auth/refresh", "/api/v1/auth/logout", "/api/auth/login", "/api/auth/register", "/api/auth/register-doctor", "/api/auth/verify-otp", "/api/auth/resend-otp", "/api/auth/google/exchange", "/api/auth/google/complete-profile", "/api/public/impact"].includes(path)
   || (method === "POST" && path.startsWith("/api/auth/email-code/"))
   || (method === "GET" && ["/api/doctors", "/api/hospitals"].includes(path));
 const time = value => value ? new Date(value).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "Time unavailable";
@@ -32,6 +32,10 @@ function readSignInLink() {
 
 export default function App() {
   const [session, setSession] = useState(null);
+  const accessToken = useRef(null);
+  const refreshing = useRef(null);
+  const [mfa, setMfa] = useState(null);
+  const [recovery, setRecovery] = useState(null);
   const [checking, setChecking] = useState(true);
   const [incomingLink, setIncomingLink] = useState(readSignInLink);
   const [openedFromLink] = useState(() => Boolean(incomingLink));
@@ -51,20 +55,41 @@ export default function App() {
   const [hospitalId, setHospitalId] = useState(() => sessionStorage.getItem("carelink_hospital") || "harbor");
   function chooseHospital(id) { sessionStorage.setItem("carelink_hospital", id); setHospitalId(id); setPage(session ? "dashboard" : "home"); }
 
+  const refreshAccess = useCallback(() => {
+    if (!refreshing.current) {
+      const rotate = async () => {
+        const response = await fetch("/api/v1/auth/refresh", { method: "POST", headers: { "X-CareLink-CSRF": "1" } });
+        if (!response.ok) return null;
+        const result = await response.json();
+        accessToken.current = result.token;
+        return result.token;
+      };
+      const operation = navigator.locks ? navigator.locks.request("carelink-refresh", rotate) : rotate();
+      refreshing.current = operation.finally(() => { refreshing.current = null; });
+    }
+    return refreshing.current;
+  }, []);
+
   const api = useCallback(async (path, { asBlob, ...options } = {}) => {
-    const token = sessionStorage.getItem("carelink_token");
-    const response = await fetch(path, {
+    const isPublic = publicPath(path, options.method);
+    const send = token => fetch(path, {
       ...options,
       headers: { ...(options.body && !(options.body instanceof FormData) ? { "Content-Type": "application/json" } : {}),
-        ...(!publicPath(path, options.method) && token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers }
+        ...(!isPublic && token ? { Authorization: `Bearer ${token}` } : {}), ...options.headers }
     });
+    const token = accessToken.current;
+    let response = await send(token);
+    if (response.status === 401 && !isPublic) {
+      const renewed = accessToken.current && accessToken.current !== token ? accessToken.current : await refreshAccess();
+      if (renewed) response = await send(renewed);
+    }
     if (response.ok && asBlob) return response.blob();
     const raw = await response.text();
     let data;
     try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
     if (!response.ok) {
-      if (response.status === 401 && !publicPath(path, options.method) && sessionStorage.getItem("carelink_token") === token) {
-        sessionStorage.removeItem("carelink_token"); sessionStorage.removeItem("carelink_user");
+      if (response.status === 401 && !isPublic) {
+        accessToken.current = null;
         setSession(null); setPage("login");
       }
       const message = data?.error || (response.status === 403 ? "Your account cannot perform this action." : `Request failed (${response.status}). Please try again.`);
@@ -72,7 +97,7 @@ export default function App() {
     }
     if (options.method && options.method !== "GET") announceChange();
     return data;
-  }, []);
+  }, [refreshAccess]);
   const hospitalQuery = useLiveQuery(signal => api("/api/hospitals", { signal }), [api]);
   const hospitalNetwork = hospitalQuery.data?.length ? hospitalQuery.data : hospitals;
   const selectedHospital = hospitalNetwork.find(h => h.id === (session?.hospitalId || hospitalId)) || hospitalNetwork[0];
@@ -96,12 +121,14 @@ export default function App() {
       setChecking(false);
       return;
     }
-    if (!sessionStorage.getItem("carelink_token")) { setChecking(false); return; }
-    api("/api/auth/me").then(user => { if (live) { setSession(user); setPage(workspacePage(user)); } })
+    sessionStorage.removeItem("carelink_token");
+    sessionStorage.removeItem("carelink_user");
+    refreshAccess().then(token => token ? api("/api/auth/me") : null)
+      .then(user => { if (live && user) { setSession(user); setPage(workspacePage(user)); } })
       .catch(e => { if (live) setNotice(e.message); })
       .finally(() => { if (live) setChecking(false); });
     return () => { live = false; };
-  }, [api, openedFromLink]);
+  }, [api, openedFromLink, refreshAccess]);
   useEffect(() => {
     if (!showSplash) return undefined;
     const timer = window.setTimeout(() => {
@@ -122,9 +149,12 @@ export default function App() {
     window.addEventListener("hashchange", openSignInLink);
     return () => window.removeEventListener("hashchange", openSignInLink);
   }, []);
-  function signOut() {
-    sessionStorage.removeItem("carelink_token"); sessionStorage.removeItem("carelink_user");
-    setSession(null); setPage("home"); setNotice("You have signed out.");
+  async function signOut() {
+    try {
+      await api("/api/v1/auth/logout", { method: "POST", headers: { "X-CareLink-CSRF": "1" } });
+      accessToken.current = null;
+      setSession(null); setPage("home"); setNotice("You have signed out.");
+    } catch (error) { setNotice(error.message); }
   }
   async function registerAccount(event, mode) {
     event.preventDefault(); setBusy(true); setRegistrationError("");
@@ -147,14 +177,15 @@ export default function App() {
     setPage("verify-email");
   }
   const startSession = useCallback(async token => {
-    sessionStorage.setItem("carelink_token", token);
-    sessionStorage.removeItem("carelink_user");
+    accessToken.current = token;
     const profile = await api("/api/auth/me");
     setSession(profile); setPage(profile.role === "PATIENT" ? "hospitals" : workspacePage(profile));
     loadDoctors();
   }, [api, loadDoctors]);
   const clearSignInLink = useCallback(() => setIncomingLink(null), []);
   const completeSignIn = useCallback(async data => {
+    if (data.mfaChallenge) { setMfa(data); setPage("mfa"); return; }
+    if (data.recoveryCodes?.length) { setRecovery(data); setPage("recovery-codes"); return; }
     await startSession(data.token);
     if (data.emailNotification === "QUEUED") setNotice("You’re signed in. Your email notification is queued.");
     else if (data.emailNotification === "FAILED") setNotice("You’re signed in, but the email notification could not be delivered.");
@@ -178,6 +209,12 @@ export default function App() {
     }
   }
   if (showSplash) return <IntroSplash/>;
+  if (page === "mfa" && mfa) return <MfaVerification challenge={mfa} api={api} complete={data => { setMfa(null); return completeSignIn(data); }} cancel={() => { setMfa(null); setPage("login"); }}/>;
+  if (page === "recovery-codes" && recovery) return <main className="page"><section className="card form-card">
+    <h1>Save your recovery codes</h1><p>Store these codes privately. Each can be used once if you lose access to your authenticator.</p>
+    <ul>{recovery.recoveryCodes.map(code => <li key={code}><code>{code}</code></li>)}</ul>
+    <button className="button" onClick={async () => { await startSession(recovery.token); setRecovery(null); }}>I have saved my codes</button>
+  </section></main>;
   if (!checking && (page === "login" || page === "password-login")) return <div className="app-shell blue-shell">
     <Suspense fallback={<main className="page" aria-busy="true">Opening sign-in…</main>}>
     <SignIn key={incomingLink?.token || incomingLink?.error || page} api={api} incomingLink={incomingLink} clearLink={clearSignInLink}
@@ -224,6 +261,30 @@ export default function App() {
     </>}
     {page !== "home" && <footer>✦ CareLink — Care should feel connected.</footer>}
   </div>;
+}
+
+function MfaVerification({ challenge, api, complete, cancel }) {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  async function submit(event) {
+    event.preventDefault(); setBusy(true); setError("");
+    try {
+      const result = await api("/api/v1/auth/mfa/verify", { method: "POST", body: JSON.stringify({ challenge: challenge.mfaChallenge, code: code.trim() }) });
+      await complete(result);
+    } catch (failure) { setError(failure.message); }
+    finally { setBusy(false); }
+  }
+  return <main className="page"><section className="card form-card">
+    <h1>{challenge.mfaSetupKey ? "Set up your authenticator" : "Two-step verification"}</h1>
+    {challenge.mfaSetupKey && <><p>Add a time-based account in your authenticator app using this setup key.</p><p><code style={{ overflowWrap: "anywhere" }}>{challenge.mfaSetupKey}</code></p></>}
+    <form onSubmit={submit}><label htmlFor="authenticator-code">{challenge.mfaSetupKey ? "Six-digit authenticator code" : "Authenticator or recovery code"}</label>
+      <input id="authenticator-code" autoComplete="one-time-code" required maxLength={24} value={code} onChange={event => setCode(event.target.value)}/>
+      {error && <p role="alert">{error}</p>}
+      <button className="button" disabled={busy}>{busy ? "Verifying?" : "Verify"}</button>
+      <button type="button" className="outline" onClick={cancel}>Cancel</button>
+    </form>
+  </section></main>;
 }
 
 function NotificationToast({ message, dismiss }) {

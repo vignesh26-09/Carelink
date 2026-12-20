@@ -59,7 +59,7 @@ public record CarelinkProperties(
     public record Google(String clientId, String clientSecret) {
         @Override public String toString() { return "Google[redacted]"; }
     }
-    public record Mfa(@NotEmpty List<String> requiredRoles) {}
+    public record Mfa(@NotNull List<String> requiredRoles) {}
     public record RateLimit(@Positive int loginPerMinute, @Positive int otpRequestPerHour,
         @Positive int otpVerifyPer10Min, @Positive int resetPerHour) {}
     public record Otp(@Min(6) @Max(6) int length, @NotNull Duration ttl,

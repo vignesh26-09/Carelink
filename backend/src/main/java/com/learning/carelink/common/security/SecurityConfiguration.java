@@ -43,19 +43,19 @@ public class SecurityConfiguration {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(csrf -> csrf.disable()) // Deactivates CSRF safely for token-based APIs
+                .csrf(csrf -> csrf.disable()) // Cookie endpoints enforce a custom CSRF header and an explicit Origin allow-list.
+                .headers(headers -> headers
+                    .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'"))
+                    .referrerPolicy(policy -> policy.policy(org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER))
+                    .permissionsPolicyHeader(policy -> policy.policy("camera=(), microphone=(), geolocation=()")))
                 .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Binds CORS bean
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register", "/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/register-doctor", "/api/v1/auth/verify-otp", "/api/v1/auth/resend-otp",
-                                "/api/auth/register-doctor", "/api/auth/verify-otp", "/api/auth/resend-otp").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/email-code/**", "/api/v1/auth/email-code/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/google/exchange", "/api/auth/google/complete-profile", "/api/v1/auth/google/exchange", "/api/v1/auth/google/complete-profile").permitAll()
+                        .requestMatchers(PublicEndpoints::matches).permitAll()
                         .requestMatchers(HttpMethod.GET, "/oauth2/authorization/google", "/login/oauth2/code/google").permitAll()
                         .requestMatchers("/actuator/prometheus", "/actuator/info").denyAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/doctors", "/api/v1/doctors", "/api/v1/doctors/*", "/api/v1/hospitals", "/api/v1/hospitals/*", "/api/v1/public/impact").permitAll() // Added leading slash
-                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/api/public/impact", "/api/hospitals").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/v1/auth/me").authenticated()
                         .requestMatchers("/api/profile/administrator").hasAnyRole("CLINIC_ADMIN", "HOSPITAL_ADMIN")
                         .requestMatchers("/api/profile/**").hasAnyRole("PATIENT", "DOCTOR", "PENDING_DOCTOR")
@@ -63,6 +63,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/doctor/profile").hasAnyRole("DOCTOR","PENDING_DOCTOR")
                         .requestMatchers(HttpMethod.POST,"/api/v1/doctor/memberships").hasAnyRole("DOCTOR","PENDING_DOCTOR")
                         .requestMatchers(HttpMethod.GET,"/api/v1/doctor/memberships").hasAnyRole("DOCTOR","PENDING_DOCTOR")
+                        .requestMatchers("/api/v1/auth/**").authenticated()
                         .requestMatchers("/api/**").hasAnyRole("PATIENT", "DOCTOR", "CLINIC_ADMIN", "HOSPITAL_ADMIN", "STAFF")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
@@ -116,8 +117,9 @@ public class SecurityConfiguration {
         configuration
                 .setAllowedOrigins(properties.security().cors().allowedOrigins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept", "X-CareLink-CSRF", "Idempotency-Key", "If-None-Match"));
         configuration.setAllowCredentials(true);
+        configuration.setExposedHeaders(List.of("ETag","X-Request-Id"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);

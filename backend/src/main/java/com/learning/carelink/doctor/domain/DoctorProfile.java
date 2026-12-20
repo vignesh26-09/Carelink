@@ -42,6 +42,8 @@ public class DoctorProfile {
     private Integer yearsOfExperience;
 
     @JsonIgnore
+    @Convert(converter=com.learning.carelink.common.security.RegistrationNumberConverter.class)
+    @Column(length=1024)
     private String registrationNumber;
 
     @JsonIgnore

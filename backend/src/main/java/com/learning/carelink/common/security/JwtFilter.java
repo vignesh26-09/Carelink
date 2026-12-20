@@ -20,17 +20,12 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class JwtFilter extends OncePerRequestFilter {
     private final JwtService jwtService;
+    private final com.learning.carelink.auth.application.SessionService sessions;
     private final UserDetailsService userDetailsService; 
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String path = request.getRequestURI().substring(request.getContextPath().length());
-        if (path.startsWith("/api/v1/")) path = "/api/" + path.substring("/api/v1/".length());
-        return path.equals("/api/auth/login") || path.equals("/api/auth/register") || path.equals("/api/public/impact")
-                || path.equals("/api/auth/register-doctor") || path.equals("/api/auth/verify-otp") || path.equals("/api/auth/resend-otp")
-                || path.equals("/api/auth/google/exchange")
-                || (request.getMethod().equals("POST") && path.startsWith("/api/auth/email-code/"))
-                || (request.getMethod().equals("GET") && (path.equals("/api/doctors") || path.matches("/api/doctors/[^/]+") || path.equals("/api/hospitals") || path.matches("/api/hospitals/[^/]+")));
+        return PublicEndpoints.matches(request);
     }
 
     @Override
@@ -47,7 +42,9 @@ public class JwtFilter extends OncePerRequestFilter {
         userEmail =jwtService.extractUsername(jwt);
         if(userEmail != null && SecurityContextHolder.getContext().getAuthentication()==null){
             UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
-            if (userDetails.isEnabled() && jwtService.isTokenValid(jwt, userDetails)) {
+            if (userDetails.isEnabled() && jwtService.isTokenValid(jwt, userDetails)
+                    && userDetails instanceof AccountUserDetails account
+                    && sessions.isActive(account.getAccount().getId(),jwtService.extractClaim(jwt,c -> c.get("sid",String.class)))) {
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                     userDetails,
                     null,

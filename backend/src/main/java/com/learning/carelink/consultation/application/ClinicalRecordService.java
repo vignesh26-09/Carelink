@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class ClinicalRecordService {
     private final JdbcTemplate jdbc;
+    private final com.learning.carelink.common.security.DataCipher cipher;
     private final ObjectMapper json;
 
     @Transactional
@@ -44,7 +45,7 @@ public class ClinicalRecordService {
         return jdbc.query("""
             SELECT public_id,started_at,ended_at,diagnosis,notes,follow_up_date FROM consultations WHERE appointment_id=?
             """,(rs,i)->new ConsultationView(rs.getObject(1,java.util.UUID.class),instant(rs,2),instant(rs,3),rs.getString(4),
-                rs.getString(5),rs.getObject(6,java.time.LocalDate.class),jdbc.query("""
+                cipher.decrypt(rs.getString(5),"consultation-notes"),rs.getObject(6,java.time.LocalDate.class),jdbc.query("""
                     SELECT pi.medicine,pi.dose,pi.frequency,pi.duration_days,pi.instructions FROM prescription_items pi
                     JOIN prescriptions p ON p.id=pi.prescription_id WHERE p.appointment_id=? ORDER BY pi.id LIMIT 100
                     """,(line,j)->new PrescriptionLine(line.getString(1),line.getString(2),line.getString(3),line.getObject(4,Integer.class),line.getString(5)),appointmentId)),appointmentId)

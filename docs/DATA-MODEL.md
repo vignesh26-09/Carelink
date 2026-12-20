@@ -59,7 +59,7 @@ The Phase 3 schema is additive so the current REST API remains usable. The accou
 
 The new STAFF role requires a hospital assignment at database level. The legacy hospital key is a string, with a distinct UUID public_id and a slug derived from its existing ID. Legacy doctor slots, invoices, pending emails and certificate content remain in their current tables. Phase 4 synchronizes new legacy scheduling, appointment scope, consultation, prescription and invoice writes into their canonical tables. The API still reads compatible legacy records for some journeys. Before fully retiring legacy writers, reconcile reviewed assignments and then enforce mandatory tenant scope. The original normalization procedure must only be invoked as part of a controlled cutover. The new outbox is inactive until Phase 6; the old worker remains the only sender. A legacy demo payment maps to a simulated gateway payment and never represents a real transfer.
 
-Existing timezone-less timestamps are imported as UTC because the combined deployment and Phase 2 JVM use UTC. Native installations that previously stored local wall time need operator review. Unknown consultation timestamps, health fields and consents remain null or absent. Legacy registration numbers and clinical text still require encryption in Phase 5. Certificate metadata points to the retained bytea content until Phase 6 migrates storage.
+Existing timezone-less timestamps are imported as UTC because the combined deployment and Phase 2 JVM use UTC. Native installations that previously stored local wall time need operator review. Unknown consultation timestamps, health fields and consents remain null or absent. Flyway V13 and V14 widen and encrypt existing doctor registration numbers, allergies, chronic conditions and consultation notes with the configured data key. Other clinical text requires further encryption coverage. Certificate metadata points to the retained bytea content until Phase 6 migrates storage.
 
 ## Integrity and indexes
 
@@ -74,3 +74,7 @@ Use EXPLAIN (ANALYZE, BUFFERS) on representative synthetic data in a nonproducti
 - Scheduled delivery: EXPLAIN SELECT id FROM outbox_events WHERE status='PENDING' AND next_attempt_at<=now() ORDER BY next_attempt_at LIMIT 10; uses outbox_due_idx to filter and order due work.
 
 On the restored local database, EXPLAIN (COSTS OFF) showed a sequential scan for the tiny appointments table, an index scan with slots_open_idx for the calendar, and an index scan with outbox_due_idx for delivery. Measure actual latency and buffer use on realistic volume before making performance claims. Phase 7 adds repeatable load and query-count benchmarks.
+
+## Authentication migrations (V12?V15)
+
+Refresh families retain only token hashes and password revisions. `mfa_credentials` stores an encrypted authenticator secret and the last accepted time step. Expiring `mfa_challenges` hold hashed proofs and temporary encrypted setup keys; `mfa_recovery_codes` stores single-use code hashes. `auth_rate_limits` indexes expiry and stores bounded lockout penalties. The registration-number column was widened to fit authenticated ciphertext. Existing data is encrypted by the key-aware Flyway Java migration and cannot be read without the configured key.

@@ -30,7 +30,6 @@ public class GoogleSignInService {
     private final PatientProfileService patients;
     private final PasswordEncoder passwords;
     private final JwtService tokens;
-    private final EmailNotifications notifications;
     private final SecureRandom random = new SecureRandom();
 
     public record Identity(String subject, String email, boolean verified, String hostedDomain) {}
@@ -97,6 +96,6 @@ public class GoogleSignInService {
     private AuthResponseDto session(Account account) {
         return AuthResponseDto.builder().token(tokens.generateToken(new AccountUserDetails(account)))
                 .email(account.getEmail()).role(account.getRole())
-                .emailNotification(notifications.enqueue(account, Event.SIGN_IN)).build();
+                .build();
     }
 }

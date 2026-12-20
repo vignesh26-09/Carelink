@@ -210,6 +210,18 @@
           "emailNotification" : {
             "type" : "string"
           },
+          "mfaChallenge" : {
+            "type" : "string"
+          },
+          "mfaSetupKey" : {
+            "type" : "string"
+          },
+          "recoveryCodes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "role" : {
             "enum" : [ "PATIENT", "DOCTOR", "CLINIC_ADMIN", "STAFF" ],
             "type" : "string"
@@ -752,6 +764,17 @@
         },
         "type" : "object"
       },
+      "Enrolment" : {
+        "properties" : {
+          "password" : {
+            "maxLength" : 72,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "password" ],
+        "type" : "object"
+      },
       "ExceptionRequest" : {
         "properties" : {
           "endsAt" : {
@@ -1071,11 +1094,14 @@
       "LoginRequestDto" : {
         "properties" : {
           "email" : {
-            "minLength" : 1,
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
             "type" : "string"
           },
           "password" : {
-            "minLength" : 1,
+            "maxLength" : 72,
+            "minLength" : 0,
             "type" : "string"
           }
         },
@@ -1758,6 +1784,33 @@
         },
         "type" : "object"
       },
+      "PageResponseSession" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Session"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageResponseSlot" : {
         "properties" : {
           "content" : {
@@ -1891,6 +1944,22 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "PasswordChange" : {
+        "properties" : {
+          "currentPassword" : {
+            "maxLength" : 72,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "newPassword" : {
+            "maxLength" : 72,
+            "minLength" : 12,
+            "type" : "string"
+          }
+        },
+        "required" : [ "currentPassword", "newPassword" ],
         "type" : "object"
       },
       "PasswordReset" : {
@@ -2374,6 +2443,26 @@
         "required" : [ "end", "start", "validFrom" ],
         "type" : "object"
       },
+      "Session" : {
+        "properties" : {
+          "createdAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "expiresAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "userAgent" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Slot" : {
         "properties" : {
           "endsAt" : {
@@ -2452,6 +2541,20 @@
             "type" : "string"
           }
         },
+        "type" : "object"
+      },
+      "Verification" : {
+        "properties" : {
+          "challenge" : {
+            "pattern" : "[a-f0-9]{64}",
+            "type" : "string"
+          },
+          "code" : {
+            "pattern" : "[0-9]{6}|[a-f0-9]{24}",
+            "type" : "string"
+          }
+        },
+        "required" : [ "challenge", "code" ],
         "type" : "object"
       },
       "VersionedAppointment" : {
@@ -2609,6 +2712,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Administrators",
         "tags" : [ "account-administration-controller" ]
       },
@@ -2636,6 +2742,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Create administrator",
         "tags" : [ "account-administration-controller" ]
       }
@@ -2674,6 +2783,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Set administrator active",
         "tags" : [ "account-administration-controller" ]
       }
@@ -2712,6 +2824,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Assign hospital",
         "tags" : [ "account-administration-controller" ]
       }
@@ -2753,6 +2868,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Applications",
         "tags" : [ "account-administration-controller" ]
       }
@@ -2776,6 +2894,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Pending count",
         "tags" : [ "account-administration-controller" ]
       }
@@ -2797,6 +2918,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Approve doctor",
         "tags" : [ "account-administration-controller" ]
       }
@@ -2826,6 +2950,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Application certificate",
         "tags" : [ "account-administration-controller" ]
       }
@@ -2867,6 +2994,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Doctors",
         "tags" : [ "account-administration-controller" ]
       }
@@ -2908,6 +3038,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Get all appointments",
         "tags" : [ "appointment-controller" ]
       }
@@ -2937,6 +3070,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Book",
         "tags" : [ "appointment-controller" ]
       }
@@ -2958,6 +3094,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Cancel",
         "tags" : [ "appointment-controller" ]
       }
@@ -2999,6 +3138,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Get my appointments",
         "tags" : [ "appointment-controller" ]
       }
@@ -3027,6 +3169,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Accept",
         "tags" : [ "care-workflow-controller" ]
       }
@@ -3055,6 +3200,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Pay",
         "tags" : [ "care-workflow-controller" ]
       }
@@ -3286,6 +3434,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "tags" : [ "auth-controller" ]
       }
     },
@@ -3434,6 +3585,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Approve appointment",
         "tags" : [ "consultation-controller" ]
       }
@@ -3472,6 +3626,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Complete",
         "tags" : [ "care-workflow-controller" ]
       }
@@ -3507,6 +3664,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Finalize consultation",
         "tags" : [ "consultation-controller" ]
       }
@@ -3528,6 +3688,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Start consultation",
         "tags" : [ "consultation-controller" ]
       }
@@ -3547,6 +3710,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Dashboard",
         "tags" : [ "care-workflow-controller" ]
       }
@@ -3615,6 +3781,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Add doctor",
         "tags" : [ "doctor-controller" ]
       }
@@ -3636,6 +3805,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Delete doctor",
         "tags" : [ "doctor-controller" ]
       }
@@ -3704,6 +3876,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Add",
         "tags" : [ "hospital-controller" ]
       }
@@ -3745,6 +3920,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Get all patients",
         "tags" : [ "patient-controller" ]
       }
@@ -3766,6 +3944,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Delete patient",
         "tags" : [ "patient-controller" ]
       }
@@ -3788,6 +3969,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Update administrator",
         "tags" : [ "profile-controller" ]
       }
@@ -3810,6 +3994,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Update doctor",
         "tags" : [ "profile-controller" ]
       }
@@ -3830,6 +4017,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Own certificate",
         "tags" : [ "profile-controller" ]
       },
@@ -3856,6 +4046,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Upload certificate",
         "tags" : [ "profile-controller" ]
       }
@@ -3878,6 +4071,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Update patient",
         "tags" : [ "profile-controller" ]
       }
@@ -3942,6 +4138,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Get my slots",
         "tags" : [ "schedule-controller" ]
       }
@@ -3971,6 +4170,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Create slot",
         "tags" : [ "schedule-controller" ]
       }
@@ -4020,6 +4222,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Get available slots",
         "tags" : [ "schedule-controller" ]
       }
@@ -4041,6 +4246,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Remove slot",
         "tags" : [ "care-workflow-controller" ]
       }
@@ -4093,6 +4301,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Audit",
         "tags" : [ "reporting-controller" ]
       }
@@ -4131,6 +4342,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Departments",
         "tags" : [ "hospital-management-controller" ]
       },
@@ -4158,6 +4372,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Create department",
         "tags" : [ "hospital-management-controller" ]
       }
@@ -4179,6 +4396,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Delete department",
         "tags" : [ "hospital-management-controller" ]
       },
@@ -4215,6 +4435,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Update department",
         "tags" : [ "hospital-management-controller" ]
       }
@@ -4253,6 +4476,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Applications",
         "tags" : [ "doctor-approval-controller" ]
       }
@@ -4274,6 +4500,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Approve",
         "tags" : [ "doctor-approval-controller" ]
       }
@@ -4303,6 +4532,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Certificate",
         "tags" : [ "doctor-approval-controller" ]
       }
@@ -4334,6 +4566,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Reject",
         "tags" : [ "doctor-approval-controller" ]
       }
@@ -4355,6 +4590,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Reinstate",
         "tags" : [ "doctor-approval-controller" ]
       }
@@ -4386,6 +4624,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Suspend",
         "tags" : [ "doctor-approval-controller" ]
       }
@@ -4405,6 +4646,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Own hospital",
         "tags" : [ "hospital-management-controller" ]
       },
@@ -4432,6 +4676,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Update own hospital",
         "tags" : [ "hospital-management-controller" ]
       }
@@ -4486,6 +4733,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Reports",
         "tags" : [ "reporting-controller" ]
       }
@@ -4522,6 +4772,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Export",
         "tags" : [ "reporting-controller" ]
       }
@@ -4560,6 +4813,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "List",
         "tags" : [ "staff-controller" ]
       },
@@ -4587,6 +4843,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Create",
         "tags" : [ "staff-controller" ]
       }
@@ -4625,6 +4884,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Active",
         "tags" : [ "staff-controller" ]
       }
@@ -4663,6 +4925,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "List",
         "tags" : [ "versioned-appointment-controller" ]
       },
@@ -4698,6 +4963,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Book",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -4717,6 +4985,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Cancellation policy",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -4745,6 +5016,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Detail",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -4773,6 +5047,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Accept",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -4817,6 +5094,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Cancel",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -4845,6 +5125,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Check in",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -4883,6 +5166,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Complete",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -4911,6 +5197,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Confirm",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -4939,6 +5228,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Consultation",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -4974,6 +5266,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Pay",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -5002,6 +5297,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Invoice",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -5047,6 +5345,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Reschedule",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -5075,8 +5376,36 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Start",
         "tags" : [ "versioned-appointment-controller" ]
+      }
+    },
+    "/api/v1/auth/change-password" : {
+      "post" : {
+        "operationId" : "changePassword",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PasswordChange"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Change account password",
+        "tags" : [ "session-controller" ]
       }
     },
     "/api/v1/auth/email-code/login/link" : {
@@ -5290,6 +5619,41 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/auth/logout" : {
+      "post" : {
+        "operationId" : "logout",
+        "parameters" : [ {
+          "in" : "cookie",
+          "name" : "carelink_refresh",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "summary" : "Revoke current session",
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/v1/auth/logout-all" : {
+      "post" : {
+        "operationId" : "logoutAll",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Revoke all account sessions",
+        "tags" : [ "session-controller" ]
+      }
+    },
     "/api/v1/auth/me" : {
       "get" : {
         "operationId" : "me",
@@ -5306,7 +5670,98 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "tags" : [ "auth-controller" ]
+      }
+    },
+    "/api/v1/auth/mfa/enrol" : {
+      "post" : {
+        "operationId" : "enrol",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Enrolment"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Begin authenticator enrollment",
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/v1/auth/mfa/verify" : {
+      "post" : {
+        "operationId" : "verify",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/Verification"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Verify authenticator or recovery code",
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/v1/auth/refresh" : {
+      "post" : {
+        "operationId" : "refresh",
+        "parameters" : [ {
+          "in" : "cookie",
+          "name" : "carelink_refresh",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AuthResponseDto"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "summary" : "Rotate a refresh token",
+        "tags" : [ "session-controller" ]
       }
     },
     "/api/v1/auth/register" : {
@@ -5405,6 +5860,71 @@
         "tags" : [ "auth-controller" ]
       }
     },
+    "/api/v1/auth/sessions" : {
+      "get" : {
+        "operationId" : "list_5",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseSession"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "List active sessions",
+        "tags" : [ "session-controller" ]
+      }
+    },
+    "/api/v1/auth/sessions/{id}" : {
+      "delete" : {
+        "operationId" : "revoke",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Revoke a session",
+        "tags" : [ "session-controller" ]
+      }
+    },
     "/api/v1/auth/verify-otp" : {
       "post" : {
         "operationId" : "verifyOtp_1",
@@ -5452,6 +5972,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Doctor",
         "tags" : [ "reporting-controller" ]
       }
@@ -5490,6 +6013,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Memberships",
         "tags" : [ "availability-rule-controller" ]
       },
@@ -5517,6 +6043,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Apply",
         "tags" : [ "doctor-membership-application-controller" ]
       }
@@ -5563,6 +6092,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Exceptions",
         "tags" : [ "availability-rule-controller" ]
       },
@@ -5599,6 +6131,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Add exception",
         "tags" : [ "availability-rule-controller" ]
       }
@@ -5628,6 +6163,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Remove exception",
         "tags" : [ "availability-rule-controller" ]
       }
@@ -5674,6 +6212,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Rules",
         "tags" : [ "availability-rule-controller" ]
       },
@@ -5710,6 +6251,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Create",
         "tags" : [ "availability-rule-controller" ]
       }
@@ -5739,6 +6283,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Remove",
         "tags" : [ "availability-rule-controller" ]
       }
@@ -5777,6 +6324,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Patients",
         "tags" : [ "doctor-patient-controller" ]
       }
@@ -5823,6 +6373,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "History",
         "tags" : [ "doctor-patient-controller" ]
       }
@@ -5842,6 +6395,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Profile",
         "tags" : [ "doctor-professional-controller" ]
       },
@@ -5869,6 +6425,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Update",
         "tags" : [ "doctor-professional-controller" ]
       }
@@ -5907,6 +6466,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Today",
         "tags" : [ "doctor-patient-controller" ]
       }
@@ -6093,6 +6655,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Slots",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -6181,6 +6746,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Consent",
         "tags" : [ "patient-family-controller" ]
       }
@@ -6200,6 +6768,9 @@
             "description" : "Accepted"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Export",
         "tags" : [ "patient-records-controller" ]
       }
@@ -6238,6 +6809,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Requests",
         "tags" : [ "patient-records-controller" ]
       }
@@ -6257,6 +6831,9 @@
             "description" : "Accepted"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Deletion",
         "tags" : [ "patient-records-controller" ]
       }
@@ -6295,6 +6872,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Dependents",
         "tags" : [ "patient-family-controller" ]
       },
@@ -6322,6 +6902,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Add dependent",
         "tags" : [ "patient-family-controller" ]
       }
@@ -6343,6 +6926,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Remove dependent",
         "tags" : [ "patient-family-controller" ]
       },
@@ -6379,6 +6965,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Update dependent",
         "tags" : [ "patient-family-controller" ]
       }
@@ -6417,6 +7006,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "List",
         "tags" : [ "patient-document-controller" ]
       },
@@ -6459,6 +7051,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Upload",
         "tags" : [ "patient-document-controller" ]
       }
@@ -6480,6 +7075,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Delete",
         "tags" : [ "patient-document-controller" ]
       },
@@ -6507,6 +7105,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Download",
         "tags" : [ "patient-document-controller" ]
       }
@@ -6545,6 +7146,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Contacts",
         "tags" : [ "patient-family-controller" ]
       },
@@ -6572,6 +7176,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Add contact",
         "tags" : [ "patient-family-controller" ]
       }
@@ -6593,6 +7200,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Remove contact",
         "tags" : [ "patient-family-controller" ]
       },
@@ -6629,6 +7239,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Update contact",
         "tags" : [ "patient-family-controller" ]
       }
@@ -6667,6 +7280,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Invoices",
         "tags" : [ "versioned-appointment-controller" ]
       }
@@ -6705,6 +7321,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "History",
         "tags" : [ "patient-records-controller" ]
       },
@@ -6732,6 +7351,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Add",
         "tags" : [ "patient-records-controller" ]
       }
@@ -6753,6 +7375,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Delete",
         "tags" : [ "patient-records-controller" ]
       },
@@ -6789,6 +7414,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Update",
         "tags" : [ "patient-records-controller" ]
       }
@@ -6827,6 +7455,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Timeline",
         "tags" : [ "patient-records-controller" ]
       }
@@ -6846,6 +7477,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Profile",
         "tags" : [ "patient-family-controller" ]
       },
@@ -6873,6 +7507,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Update",
         "tags" : [ "patient-family-controller" ]
       }
@@ -6911,6 +7548,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "List",
         "tags" : [ "platform-administrator-controller" ]
       },
@@ -6938,6 +7578,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Create",
         "tags" : [ "platform-administrator-controller" ]
       }
@@ -6959,6 +7602,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Deactivate",
         "tags" : [ "platform-administrator-controller" ]
       }
@@ -6997,6 +7643,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Assign",
         "tags" : [ "platform-administrator-controller" ]
       }
@@ -7035,6 +7684,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Active",
         "tags" : [ "platform-administrator-controller" ]
       }
@@ -7087,6 +7739,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Platform audit",
         "tags" : [ "reporting-controller" ]
       }
@@ -7125,6 +7780,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Hospitals",
         "tags" : [ "hospital-management-controller" ]
       },
@@ -7152,6 +7810,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Create",
         "tags" : [ "hospital-management-controller" ]
       }
@@ -7173,6 +7834,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Deactivate",
         "tags" : [ "hospital-management-controller" ]
       },
@@ -7199,6 +7863,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Hospital",
         "tags" : [ "hospital-management-controller" ]
       },
@@ -7235,6 +7902,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Update",
         "tags" : [ "hospital-management-controller" ]
       }
@@ -7273,6 +7943,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Active",
         "tags" : [ "hospital-management-controller" ]
       }
@@ -7292,6 +7965,9 @@
             "description" : "OK"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Platform",
         "tags" : [ "reporting-controller" ]
       }
@@ -7336,6 +8012,9 @@
             "description" : "No Content"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Release",
         "tags" : [ "checkout-hold-controller" ]
       },
@@ -7362,6 +8041,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Hold",
         "tags" : [ "checkout-hold-controller" ]
       }
@@ -7399,6 +8081,9 @@
             "description" : "Created"
           }
         },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
         "summary" : "Walk in",
         "tags" : [ "versioned-appointment-controller" ]
       }

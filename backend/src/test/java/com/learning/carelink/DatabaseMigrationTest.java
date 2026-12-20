@@ -18,7 +18,7 @@ class DatabaseMigrationTest {
             postgres.start();
             var flyway = flyway(postgres);
             LegacySchemaMigration.migrate(flyway, false);
-            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("11");
+            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("15");
             JdbcTemplate sql = jdbc(postgres);
             assertThat(count(sql, "select count(*) from hospitals")).isEqualTo(3);
             assertThat(count(sql, "select count(*) from accounts")).isZero();
@@ -90,6 +90,8 @@ class DatabaseMigrationTest {
 
     private static Flyway flyway(PostgreSQLContainer<?> postgres) {
         return Flyway.configure().dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
+                .javaMigrations(new com.learning.carelink.common.config.V14__Encrypt_sensitive_fields(
+                    new com.learning.carelink.common.security.DataCipher(new byte[32])))
                 .baselineOnMigrate(false).load();
     }
 

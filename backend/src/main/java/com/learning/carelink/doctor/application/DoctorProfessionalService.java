@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class DoctorProfessionalService {
     private final JdbcTemplate jdbc;
+    private final com.learning.carelink.common.security.DataCipher cipher;
     private final ProfileManagementService profiles;
     private final jakarta.persistence.EntityManager entities;
     public record ProfessionalProfile(UUID id,String name,String specialty,String registrationNumber,String qualifications,
@@ -24,7 +25,7 @@ public class DoctorProfessionalService {
         return jdbc.query("""
             SELECT public_id,full_name,specialization,registration_number,qualifications,languages,bio,photo,years_of_experience,
                 consultation_fee FROM doctor_profiles WHERE account_id=?
-            """,(rs,i)->new ProfessionalProfile(rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),rs.getString(4),
+            """,(rs,i)->new ProfessionalProfile(rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),cipher.decrypt(rs.getString(4),"doctor-registration"),
                 rs.getString(5),java.util.Arrays.asList((String[])rs.getArray(6).getArray()),rs.getString(7),rs.getString(8),
                 rs.getObject(9,Integer.class),rs.getBigDecimal(10).toPlainString()),accountId).stream().findFirst()
             .orElseThrow(()->new ResourceNotFoundException("Doctor profile not found."));

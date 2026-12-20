@@ -12,4 +12,7 @@ public class AuthResponseDto {
     private String token;
     private String email;
     private Role role;
+    private String mfaChallenge;
+    private String mfaSetupKey;
+    private java.util.List<String> recoveryCodes;
 }

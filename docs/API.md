@@ -161,3 +161,20 @@ Here, `{id}` is the appointment ID. Each care-plan medicine has `name`, `instruc
 
 - Successful account requests generally return `202 Accepted` while sign-in and profile reads return `200 OK`. Creating a clinic administrator returns `201 Created`. Actions such as cancellation, doctor approval, and password reset return `204 No Content`.
 - `400` indicates invalid input or a disallowed state, `401` requires valid authentication, `403` covers insufficient permissions or unverified password sign-in, and `404` indicates a missing resource. Registration code limits can return `429`, and registration mail outages can return `503`.
+
+## Phase 5 session endpoints
+
+All successful password, email-code and Google sign-in responses either contain a 15-minute `token` with a refresh cookie or an `mfaChallenge` with an optional `mfaSetupKey`. Submit the challenge and a six-digit authenticator code or one-use recovery code to obtain a session. Recovery codes are returned only on initial enrollment.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/api/v1/auth/refresh` | Rotate the refresh cookie and obtain access JWT; requires `X-CareLink-CSRF: 1` |
+| POST | `/api/v1/auth/logout` | Revoke refresh family and clear cookie; requires CSRF header |
+| POST | `/api/v1/auth/logout-all` | Revoke all account sessions; bearer and CSRF header required |
+| GET | `/api/v1/auth/sessions` | List active session families with page and size (maximum 100) |
+| DELETE | `/api/v1/auth/sessions/{id}` | Revoke an owned session family |
+| POST | `/api/v1/auth/mfa/enrol` | Begin optional enrollment using `password` and bearer JWT |
+| POST | `/api/v1/auth/mfa/verify` | Verify `challenge` and `code`; setup returns recovery codes |
+| POST | `/api/v1/auth/change-password` | Verify `currentPassword`, set `newPassword`, revoke sessions |
+
+Rate-limited requests return 429. Invalid, expired or revoked sessions return 401; unauthorized scope returns 403. Cookie endpoints reject unapproved origins and missing CSRF headers. The production refresh cookie is Secure, HttpOnly, SameSite=Strict. Existing sign-in and password reset URLs remain supported.

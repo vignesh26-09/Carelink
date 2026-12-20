@@ -110,12 +110,12 @@ public class EmailCodeService {
                 .token(jwt.generateToken(new AccountUserDetails(account)))
                 .email(account.getEmail())
                 .role(account.getRole())
-                .emailNotification(notifications.enqueue(account, Event.SIGN_IN))
                 .build();
     }
 
     @Transactional
     public boolean reset(String email, String code, String password) {
+        com.learning.carelink.common.security.PasswordPolicy.check(password);
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
             throw new IllegalArgumentException("The password must fit within 72 UTF-8 bytes.");
         }

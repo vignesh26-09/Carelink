@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PatientFamilyService {
     private final JdbcTemplate jdbc;
+    private final com.learning.carelink.common.security.DataCipher cipher;
     public record Dependent(UUID id,String fullName,String relation,LocalDate dateOfBirth,String gender) {}
     public record EmergencyContact(UUID id,String fullName,String relation,String phone) {}
 
@@ -122,7 +123,7 @@ public class PatientFamilyService {
             SELECT public_id,full_name,date_of_birth,gender,blood_group,phone,address,allergies,conditions
             FROM patient_profiles WHERE account_id=?
             """,(rs,i)->new Profile(rs.getObject(1,UUID.class),rs.getString(2),rs.getObject(3,LocalDate.class),
-                rs.getString(4),rs.getString(5),rs.getString(6),rs.getString(7),rs.getString(8),rs.getString(9)),accountId)
+                rs.getString(4),rs.getString(5),rs.getString(6),rs.getString(7),cipher.decrypt(rs.getString(8),"patient-allergies"),cipher.decrypt(rs.getString(9),"patient-conditions")),accountId)
             .stream().findFirst().orElseThrow(()->new ResourceNotFoundException("Patient profile not found."));
     }
     @Transactional
@@ -132,7 +133,7 @@ public class PatientFamilyService {
         jdbc.update("""
             UPDATE patient_profiles SET full_name=?,date_of_birth=?,gender=?,blood_group=?,phone=?,address=?,allergies=?,conditions=?
             WHERE id=?
-            """,name.strip(),dob,gender,bloodGroup,phone,address,allergies,conditions,patient);
+            """,name.strip(),dob,gender,bloodGroup,phone,address,cipher.encrypt(allergies,"patient-allergies"),cipher.encrypt(conditions,"patient-conditions"),patient);
         return profile(accountId);
     }
 

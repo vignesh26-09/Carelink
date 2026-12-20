@@ -62,6 +62,7 @@ class RegistrationVerificationTest {
     @Autowired JdbcTemplate jdbc;
     @Autowired PasswordEncoder passwords;
     @Autowired JwtService jwt;
+    @Autowired com.learning.carelink.auth.application.SessionService sessions;
     @Autowired AccountMailService mail;
     @MockitoBean JavaMailSender sender;
 
@@ -104,8 +105,7 @@ class RegistrationVerificationTest {
         register(email, NEW_PASSWORD).andExpect(status().isBadRequest());
         resend(email).andExpect(status().isAccepted());
         assertThat(sent).isEmpty();
-        login(email, INITIAL_PASSWORD).andExpect(status().isOk()).andExpect(jsonPath("$.token").isNotEmpty());
-        String patient = "Bearer " + jwt.generateToken(new AccountUserDetails(verified));
+        String patient = "Bearer " + json.readTree(login(email, INITIAL_PASSWORD).andExpect(status().isOk()).andExpect(jsonPath("$.token").isNotEmpty()).andReturn().getResponse().getContentAsString()).get("token").asText();
         mvc.perform(put("/api/profile/patient").header("Authorization", patient).contentType("application/json")
                 .content(json.writeValueAsString(Map.of("fullName", "Updated Patient", "bloodGroup", "B+",
                         "emergencyContact", "5551234567")))).andExpect(status().isNoContent());
@@ -172,7 +172,7 @@ class RegistrationVerificationTest {
         String email = "doctor-applicant@example.invalid";
         Account admin = accounts.save(Account.builder().email("reviewer@example.invalid")
                 .password(passwords.encode(INITIAL_PASSWORD)).role(Role.CLINIC_ADMIN).verified(true).build());
-        String reviewer = "Bearer " + jwt.generateToken(new AccountUserDetails(admin));
+        String reviewer = "Bearer " + sessionToken(admin);
         submit("/register-doctor", Map.of("email", email, "password", INITIAL_PASSWORD,
                 "fullName", "Doctor Applicant", "specialization", "Cardiology",
                 "consultationFee", "900", "yearsOfExperience", "8")).andExpect(status().isAccepted());
@@ -200,7 +200,7 @@ class RegistrationVerificationTest {
         assertThat(jdbc.queryForList("select event from pending_emails where recipient = ?", String.class, email))
                 .containsExactlyInAnyOrder("EMAIL_VERIFIED", "SIGN_IN", "DOCTOR_APPROVED");
         assertThat(jdbc.queryForList("select event from pending_emails where recipient = ?", String.class, admin.getEmail()))
-                .containsExactly("DOCTOR_APPLIED");
+                .containsExactlyInAnyOrder("DOCTOR_APPLIED", "SIGN_IN");
     }
 
     @Test void gmailSendsTheAppointmentNoticeAsPlainText() throws Exception {
@@ -239,7 +239,7 @@ class RegistrationVerificationTest {
                 "fullName", "Hospital Doctor", "specialization", "Cardiology",
                 "consultationFee", "900", "yearsOfExperience", "8")).andExpect(status().isAccepted());
         verifyCode(email, deliveredCode(email)).andExpect(status().isOk());
-        String doctor = "Bearer " + jwt.generateToken(new AccountUserDetails(account(email)));
+        String doctor = "Bearer " + sessionToken(account(email));
         byte[] certificate = "%PDF-1.4 test fixture".getBytes(java.nio.charset.StandardCharsets.US_ASCII);
         var upload = new MockMultipartFile("file", "fixture.pdf", "application/pdf", certificate);
         mvc.perform(multipart(HttpMethod.PUT, "/api/profile/doctor/certificate").file(upload).header("Authorization", doctor))
@@ -268,10 +268,16 @@ class RegistrationVerificationTest {
                 .isEqualTo(account("hospital-reviewer@example.test").getId());
     }
 
+    private String sessionToken(Account account) {
+        var proof=com.learning.carelink.auth.api.AuthResponseDto.builder().email(account.getEmail())
+                .token(jwt.generateToken(new AccountUserDetails(account))).build();
+        return sessions.begin(proof,new com.learning.carelink.auth.application.SessionService.Client("test",null)).response().getToken();
+    }
+
     private String reviewer(String email, String hospitalId, boolean master) {
         var account = accounts.save(Account.builder().email(email).password(passwords.encode(INITIAL_PASSWORD))
                 .verified(true).role(Role.CLINIC_ADMIN).hospitalId(hospitalId).masterAdmin(master).build());
-        return "Bearer " + jwt.generateToken(new AccountUserDetails(account));
+        return "Bearer " + sessionToken(account);
     }
 
     private String deliveredCode(String email) throws Exception {

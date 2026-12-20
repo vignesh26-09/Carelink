@@ -29,6 +29,11 @@ public class LegacySchemaMigration {
     );
 
     @Bean
+    V14__Encrypt_sensitive_fields encryptSensitiveFields(CarelinkProperties properties) {
+        return new V14__Encrypt_sensitive_fields(new com.learning.carelink.common.security.DataCipher(properties));
+    }
+
+    @Bean
     FlywayMigrationStrategy migrationStrategy(CarelinkProperties properties) {
         return flyway -> migrate(flyway, properties.migration().adoptLegacySchema());
     }

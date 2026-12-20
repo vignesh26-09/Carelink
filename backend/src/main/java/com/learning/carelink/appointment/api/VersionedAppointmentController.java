@@ -113,7 +113,7 @@ public class VersionedAppointmentController {
     public VersionedAppointmentService.Mutation accept(@AuthenticationPrincipal AccountUserDetails user,@PathVariable UUID id) {
         return appointments.accept(user.getAccount(),id);
     }
-    @GetMapping("/appointments/{id}/consultation") @PreAuthorize("hasAnyRole('PATIENT','DOCTOR')")
+    @GetMapping("/appointments/{id}/consultation") @PreAuthorize("hasAnyRole('PATIENT','DOCTOR') and @access.canReadAppointment(#id)")
     @io.swagger.v3.oas.annotations.Operation(summary="Consultation")
     public com.learning.carelink.consultation.application.ClinicalRecordService.ConsultationView consultation(
             @AuthenticationPrincipal AccountUserDetails user,@PathVariable UUID id) {

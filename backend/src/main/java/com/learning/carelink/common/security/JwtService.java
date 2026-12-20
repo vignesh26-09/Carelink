@@ -27,11 +27,15 @@ public class JwtService {
 
     private final SecretKey parsedSecretKey;
     private final long expirationMillis;
+    private final String issuer;
+    private final String audience;
 
     public JwtService(CarelinkProperties properties) {
         var jwt = properties.security().jwt();
         this.parsedSecretKey = Keys.hmacShaKeyFor(CarelinkProperties.decodeKey(jwt.secret()));
         this.expirationMillis = jwt.accessTtl().toMillis();
+        this.issuer = jwt.issuer();
+        this.audience = jwt.audience();
     }
 
     // Exact method signature requirement 1: accepts UserDetails, returns String
@@ -42,6 +46,9 @@ public class JwtService {
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
         return Jwts.builder()
                 .claims(extraClaims)
+                .header().keyId("carelink-v1").and()
+                .issuer(issuer).audience().add(audience).and()
+                .id(java.util.UUID.randomUUID().toString())
                 .claim("passwordRevision", passwordRevision(userDetails))
                 .subject(userDetails.getUsername())
                 .issuedAt(new Date(System.currentTimeMillis()))
@@ -61,7 +68,7 @@ public class JwtService {
         Integer revision = claims.get("passwordRevision", Integer.class);
         return (!(userDetails instanceof AccountUserDetails account) || account.getAccount().isVerified())
                 && userDetails.getUsername().equals(claims.getSubject())
-                && (revision == null ? 0 : revision) == passwordRevision(userDetails);
+                && revision != null && revision == passwordRevision(userDetails);
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
@@ -85,10 +92,12 @@ public class JwtService {
     }
 
     private Claims extractAllClaims(String token) {
-        return Jwts.parser()
-                .verifyWith(parsedSecretKey) // Verifies signatures smoothly using cached key
+        var signed = Jwts.parser()
+                .verifyWith(parsedSecretKey)
+                .requireIssuer(issuer).requireAudience(audience)
                 .build()
-                .parseSignedClaims(token)
-                .getPayload();
+                .parseSignedClaims(token);
+        if (!"carelink-v1".equals(signed.getHeader().getKeyId())) throw new io.jsonwebtoken.JwtException("Unknown signing key");
+        return signed.getPayload();
     }
 }

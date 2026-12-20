@@ -72,7 +72,7 @@ carelink:
       refresh-ttl: 14d
     cors.allowed-origins: ${CORS_ALLOWED_ORIGINS}
     data-key: ${DATA_ENCRYPTION_KEY}
-    mfa.required-roles: DOCTOR,HOSPITAL_ADMIN,PLATFORM_ADMIN
+    mfa.required-roles: ${MFA_REQUIRED_ROLES:DOCTOR,HOSPITAL_ADMIN,PLATFORM_ADMIN}
     rate-limit: { login-per-minute: 5, otp-request-per-hour: 5, otp-verify-per-10-min: 5, reset-per-hour: 3 }
     google:
       client-id: ${GOOGLE_CLIENT_ID:}

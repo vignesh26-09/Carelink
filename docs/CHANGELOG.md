@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 5 - Authentication and security
+
+- Added rotating refresh-token families, logout/revoke endpoints, session-aware JWTs and browser memory access tokens.
+- Added persistent authentication rate limits, BCrypt cost 12 upgrades, mandatory role-based TOTP and recovery codes.
+- Added encrypted fields, a Flyway data backfill, security headers, request audit and a scoped consultation access evaluator.
+
 ## Phase 4 - Domain modules and API foundation
 
 - Follow-up: platform and department administration, independent doctor memberships, holds, medical records, document access and privacy request tickets.
