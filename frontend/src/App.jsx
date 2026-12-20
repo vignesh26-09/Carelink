@@ -275,8 +275,8 @@ function DoctorApproval({ profile, hospital, api, approved }) {
 
   return <main className="page">
     <section className="approval-status-card">
-      <h1>Waiting for approval</h1>
-      <p role="status">Your email is verified. A clinic administrator will review your application before opening your doctor workspace.</p>
+      <h1>{details.doctorApplicationStatus === "REJECTED" ? "Application reviewed" : details.doctorApplicationStatus === "SUSPENDED" ? "Workspace suspended" : "Waiting for approval"}</h1>
+      <p role="status">{details.doctorApplicationStatus === "REJECTED" || details.doctorApplicationStatus === "SUSPENDED" ? (details.rejectionReason || "Contact your hospital administrator about your application.") : "Your email is verified. A clinic administrator will review your application before opening your doctor workspace."}</p>
       <ErrorMessage message={live.error} retry={live.refresh}/>
     </section>
     <div id="submitted-profile" tabIndex={-1}>

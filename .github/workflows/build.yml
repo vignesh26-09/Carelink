@@ -19,6 +19,8 @@ jobs:
           cache: maven
           cache-dependency-path: backend/pom.xml
       - run: bash ./mvnw verify
+      - name: Verify generated OpenAPI contract
+        run: diff -u ../docs/openapi.json target/openapi.json
   frontend:
     runs-on: ubuntu-latest
     defaults:

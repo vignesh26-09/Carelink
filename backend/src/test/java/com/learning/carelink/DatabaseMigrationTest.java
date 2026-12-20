@@ -1,6 +1,8 @@
 package com.learning.carelink;
 
-import com.learning.carelink.config.LegacySchemaMigration;
+import com.learning.carelink.hospital.domain.Hospital;
+
+import com.learning.carelink.common.config.LegacySchemaMigration;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -16,7 +18,7 @@ class DatabaseMigrationTest {
             postgres.start();
             var flyway = flyway(postgres);
             LegacySchemaMigration.migrate(flyway, false);
-            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("4");
+            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("9");
             JdbcTemplate sql = jdbc(postgres);
             assertThat(count(sql, "select count(*) from hospitals")).isEqualTo(3);
             assertThat(count(sql, "select count(*) from accounts")).isZero();

@@ -1,11 +1,13 @@
 package com.learning.carelink;
 
+import com.learning.carelink.auth.domain.AccountEmailCode;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.learning.carelink.entity.AccountEmailCode.Purpose;
-import com.learning.carelink.entity.Account;
-import com.learning.carelink.enums.Role;
-import com.learning.carelink.repository.AccountRepository;
-import com.learning.carelink.service.AccountMailService;
+import com.learning.carelink.auth.domain.AccountEmailCode.Purpose;
+import com.learning.carelink.account.domain.Account;
+import com.learning.carelink.account.domain.Role;
+import com.learning.carelink.account.domain.AccountRepository;
+import com.learning.carelink.notification.application.AccountMailService;
 import java.time.Instant;
 import java.util.Map;
 import java.util.concurrent.LinkedBlockingQueue;

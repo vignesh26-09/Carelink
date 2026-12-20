@@ -1,8 +1,8 @@
 # Security
 
-Current authentication uses BCrypt password hashes, HMAC-protected single-use email code digests, and 24-hour signed JWTs. Password revisions and account state enforce session invalidation. Google authentication verifies identity through the configured OAuth client. Certificate access is scoped to the owner and eligible application reviewers.
+Current authentication uses BCrypt password hashes, HMAC-protected single-use email code digests, and 15-minute signed JWTs. Password revisions and account state enforce session invalidation. Google authentication verifies identity through the configured OAuth client. Certificate access is scoped to the owner and eligible application reviewers.
 
-The current system is a demonstration. Public doctor responses still include account properties, and some clinic endpoints have shared clinical-data scope. Phase 4 will replace entity responses with scoped DTOs. Phase 5 adds short-lived tokens, refresh rotation, throttling, MFA, data encryption, comprehensive authorization checks and security headers.
+The current system is a demonstration. Public doctor DTOs exclude account properties. Appointment reads enforce ownership or hospital scope, and administrative responses omit consultation notes. Front-desk staff have hospital-bound access to scheduling and check-in without clinical record endpoints. The remaining legacy role cutover, full tenant authorization matrix, refresh rotation, throttling, MFA, column encryption and security headers still require implementation in Phase 5.
 
 ## Runtime secrets
 

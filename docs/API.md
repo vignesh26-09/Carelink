@@ -2,7 +2,57 @@
 
 The combined Docker app serves these routes at `http://127.0.0.1:10000`. The Vite development server proxies the same paths to Spring Boot. Send JSON with `Content-Type: application/json` and use `Authorization: Bearer <token>` for protected requests. Keep six-digit codes as strings to preserve leading zeros.
 
-**Public** means no token is required. **Signed in** includes a verified doctor awaiting approval. **Workspace** means an active patient, approved doctor, clinic admin, or owner. A clinic admin permission includes the owner. Appointment actions also check that the patient or doctor belongs to the appointment.
+**Public** means no token is required. **Signed in** includes a verified doctor awaiting approval. **Workspace** means an active patient, approved doctor, clinic admin, or owner. Platform owners manage administrators and hospitals. Clinical lists use the hospital scope of the administrator; owners receive aggregate metrics. Appointment actions also check that the patient or doctor belongs to the appointment.
+
+## Version 1 API
+
+The initial versioned routes use UUID identifiers, explicit response records and page envelopes with content, page, size, totalElements and totalPages. The maximum page size is 100. The classic routes below remain available to the current frontend.
+
+| HTTP method and path | Access | Operation |
+| --- | --- | --- |
+| GET /api/v1/hospitals | Public | Paginated directory |
+| GET /api/v1/hospitals/{id} | Public | Hospital and departments |
+| GET /api/v1/doctors | Public | Search specialty, hospital, language, fee range, mode and next date; sort by name, fee, experience or availability |
+| GET /api/v1/doctors/{id} | Public | Public doctor summary |
+| GET /api/v1/doctors/{id}/slots | Patient | Exact appointment slots |
+| GET /api/v1/public/impact | Public | Aggregate impact |
+| GET /api/v1/appointments | Patient, doctor, scoped admin or staff | Paginated appointments |
+| GET /api/v1/appointments/{id} | Owner or scoped administrator or staff | Appointment metadata within actor scope |
+| POST /api/v1/appointments | Patient | JSON slotId (UUID), reason and optional owned dependentId (UUID) |
+| POST /api/v1/appointments/{id}/cancel | Patient or attending doctor | Cancel eligible appointment with optional reason |
+| POST /api/v1/appointments/{id}/reschedule | Patient | Atomically switch eligible visit to another slot |
+| POST /api/v1/appointments/{id}/confirm | Attending doctor | Confirm appointment |
+| POST /api/v1/appointments/{id}/check-in | Patient or scoped staff | Check in a confirmed appointment |
+| POST /api/v1/appointments/{id}/start | Attending doctor | Start consultation |
+| POST /api/v1/appointments/{id}/complete | Attending doctor | Complete with care plan and invoice |
+| GET /api/v1/appointments/{id}/consultation | Patient or attending doctor | Clinical details and structured prescription |
+| GET /api/v1/appointments/{id}/invoice | Patient or attending doctor | Normalized invoice details |
+| GET /api/v1/patient/invoices | Patient | Paginated own invoices |
+| POST /api/v1/appointments/{id}/accept | Patient | Accept issued invoice |
+| POST /api/v1/appointments/{id}/demo-pay | Patient | Simulated payment in local profile |
+| GET, PUT /api/v1/patient/profile | Patient | Read or update own health basics |
+| POST /api/v1/patient/consents | Patient | Record a versioned consent |
+| GET, POST /api/v1/patient/dependents | Patient | List or add family members |
+| PUT, DELETE /api/v1/patient/dependents/{id} | Patient | Manage an owned family member |
+| GET, POST /api/v1/patient/emergency-contacts | Patient | List or add emergency contacts |
+| PUT, DELETE /api/v1/patient/emergency-contacts/{id} | Patient | Manage an owned contact |
+| GET /api/v1/doctor/memberships | Doctor | List hospital memberships |
+| GET, POST /api/v1/doctor/memberships/{id}/availability-rules | Doctor | Read or add recurring availability |
+| DELETE /api/v1/doctor/memberships/{id}/availability-rules/{id} | Doctor | Remove a recurring rule |
+| GET, POST /api/v1/doctor/memberships/{id}/availability-exceptions | Doctor | List or add leave and extra hours |
+| DELETE /api/v1/doctor/memberships/{id}/availability-exceptions/{id} | Doctor | Remove an exception |
+| GET, POST /api/v1/admin/staff | Assigned hospital admin | List or create hospital staff accounts |
+| PATCH /api/v1/admin/staff/{id} | Assigned hospital admin | Activate or deactivate a staff account |
+| POST /api/v1/staff/walk-in | Hospital staff | Book for a verified patient at the staff member's hospital |
+| GET /api/v1/admin/doctor-applications | Assigned hospital admin | Paginated pending membership reviews |
+| GET /api/v1/admin/doctor-applications/{id}/certificate | Assigned hospital admin | Authorized certificate download |
+| POST /api/v1/admin/doctor-applications/{id}/approve | Assigned hospital admin | Approve a verified application with a certificate |
+| POST /api/v1/admin/doctor-applications/{id}/reject | Assigned hospital admin | Reject with a reason |
+| POST /api/v1/admin/doctors/{id}/suspend | Assigned hospital admin | Suspend membership with reason |
+| POST /api/v1/admin/doctors/{id}/reinstate | Assigned hospital admin | Reinstate suspended membership |
+| /api/v1/auth/... | As below | Versioned aliases for the existing account and email authentication routes |
+
+The recurring scheduling job runs with a distributed database lock, creates upcoming slots within the booking horizon, and releases expired requests. Booking, walk-in booking, cancellation, rescheduling and simulated payment accept an optional Idempotency-Key header. A matching repeat returns the original mutation response for 24 hours; reusing a key for a different request returns 409. Error responses use ProblemDetail with a stable code, traceId, and compatibility error field. Versioned page reads and dashboards emit ETags and honor If-None-Match. The public doctor response contains UUID, name, specialty, hospital, languages, fee, currency, experience, photo and a next-available date; exact times require patient authentication.
 
 ## Accounts and email
 
@@ -34,7 +84,7 @@ Google sign-in starts at `GET /oauth2/authorization/google`. Spring Security han
 | HTTP method and path | Java handler | Access | Inputs and result |
 | --- | --- | --- | --- |
 | `GET /api/doctors` | `DoctorController.getAllDoctors` | Public | Lists active, verified, approved doctors. |
-| `POST /api/doctors` | `CareWorkflowController.addDoctor` | Clinic admin | Uses the doctor registration fields to create a verified, approved staff account. |
+| `POST /api/doctors` | `DoctorController.addDoctor` | Clinic admin | Uses the doctor registration fields to create a verified, approved staff account. |
 | `DELETE /api/doctors/{id}` | `DoctorController.deleteDoctor` | Clinic admin | Deactivates the doctor by profile ID. |
 | `GET /api/patients` | `PatientController.getAllPatients` | Clinic admin | Lists patient profiles. |
 | `DELETE /api/patients/{id}` | `PatientController.deletePatient` | Clinic admin | Deactivates the patient by profile ID. |

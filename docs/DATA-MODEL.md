@@ -8,6 +8,11 @@ PostgreSQL 16 or newer is the only database engine. Flyway owns DDL; Hibernate v
 | V2 | Domain tables, UUID public identifiers, case-insensitive email uniqueness, membership and appointment constraints |
 | V3 | Idempotent legacy reconciliation and local directory seed |
 | V4 | Foreign-key, search and reporting indexes |
+| V5 | Legacy invoice optimistic locking and checked status |
+| V6 | Synchronize memberships, slots and appointment hospital scope on legacy writes |
+| V7 | Transactional idempotency responses |
+| V8 | Request expiry timestamps and distributed scheduler locks |
+| V9 | Hospital-bound staff accounts |
 
 ## Relationships
 
@@ -50,7 +55,7 @@ erDiagram
 
 The Phase 3 schema is additive so the current REST API remains usable. The account role in the legacy API remains CLINIC_ADMIN. The generated access_role stores PLATFORM_ADMIN for a master administrator or an unassigned administrator and HOSPITAL_ADMIN for an assigned clinic administrator. Unassigned administrators are flagged in migration_review for review. Doctors without hospitals stay unassigned and receive a review entry. The migration preserves account credentials, verification flags, approval timestamps and legacy appointment IDs. The historic exact email verification time cannot be reconstructed, so email_verified_at remains null for those legacy accounts.
 
-The legacy hospital key is a string, with a distinct UUID public_id and a slug derived from its existing ID. Legacy doctor slots, invoices, pending emails and certificate content remain in their current tables. Phase 4 must stop legacy writers, call reconcile_legacy_domain() once more, reconcile reviewed assignments and then switch the API to the canonical records. Remove the compatibility fields and enforce mandatory tenant scope only after legacy conflicts are resolved. The new outbox is inactive until Phase 6; the old worker remains the only sender. A legacy demo payment maps to a simulated gateway payment and never represents a real transfer.
+The new STAFF role requires a hospital assignment at database level. The legacy hospital key is a string, with a distinct UUID public_id and a slug derived from its existing ID. Legacy doctor slots, invoices, pending emails and certificate content remain in their current tables. Phase 4 synchronizes new legacy scheduling, appointment scope, consultation, prescription and invoice writes into their canonical tables. The API still reads compatible legacy records for some journeys. Before fully retiring legacy writers, reconcile reviewed assignments and then enforce mandatory tenant scope. The original normalization procedure must only be invoked as part of a controlled cutover. The new outbox is inactive until Phase 6; the old worker remains the only sender. A legacy demo payment maps to a simulated gateway payment and never represents a real transfer.
 
 Existing timezone-less timestamps are imported as UTC because the combined deployment and Phase 2 JVM use UTC. Native installations that previously stored local wall time need operator review. Unknown consultation timestamps, health fields and consents remain null or absent. Legacy registration numbers and clinical text still require encryption in Phase 5. Certificate metadata points to the retained bytea content until Phase 6 migrates storage.
 

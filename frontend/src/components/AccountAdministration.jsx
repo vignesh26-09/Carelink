@@ -9,6 +9,8 @@ export function DoctorApplications({ api, loadDoctors }) {
   const [approving, setApproving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [rejecting,setRejecting] = useState(null);
+  const [reason,setReason] = useState("");
 
   async function approve(doctor) {
     setApproving(true);
@@ -18,6 +20,25 @@ export function DoctorApplications({ api, loadDoctors }) {
       await api(`/api/admin/doctor-applications/${doctor.id}/approve`, { method: "POST" });
       setNotice(`${doctor.fullName}'s application was approved.`);
       await Promise.all([applications.refresh(), loadDoctors()]);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setApproving(false);
+    }
+  }
+
+  async function reject(doctor) {
+    if (!reason.trim()) return;
+    setApproving(true);
+    setError("");
+    try {
+      await api(`/api/v1/admin/doctor-applications/${doctor.membershipId}/reject`, {
+        method: "POST", body: JSON.stringify({reason: reason.trim()})
+      });
+      setNotice(`${doctor.fullName}'s application was rejected.`);
+      setRejecting(null);
+      setReason("");
+      await applications.refresh();
     } catch (failure) {
       setError(failure.message);
     } finally {
@@ -43,7 +64,12 @@ export function DoctorApplications({ api, loadDoctors }) {
         try { await downloadCertificate(api, `/api/admin/doctor-applications/${doctor.id}/certificate`); }
         catch (failure) { setError(failure.message); }
       }}>Download certificate</button>}
-      <button className="button" disabled={approving || !doctor.account.verified} onClick={() => approve(doctor)}>Approve</button>
+      <button className="button" disabled={approving || !doctor.account.verified || (doctor.membershipId && !doctor.certificateUploaded)} onClick={() => approve(doctor)}>Approve</button>
+      {doctor.membershipId && (rejecting === doctor.id ? <>
+        <label>Reason for rejection<input value={reason} maxLength={1000} onChange={e=>setReason(e.target.value)} /></label>
+        <button className="text-button" disabled={approving || !reason.trim()} onClick={()=>reject(doctor)}>Confirm rejection</button>
+        <button className="text-button" onClick={()=>{setRejecting(null);setReason("");}}>Cancel</button>
+      </> : <button className="text-button" disabled={approving} onClick={()=>{setRejecting(doctor.id);setReason("");}}>Reject</button>)}
     </div>)}
   </section>;
 }

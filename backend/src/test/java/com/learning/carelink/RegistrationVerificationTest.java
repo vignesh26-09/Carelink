@@ -1,16 +1,20 @@
 package com.learning.carelink;
 
+import com.learning.carelink.appointment.domain.Appointment;
+import com.learning.carelink.auth.domain.AccountEmailCode;
+import com.learning.carelink.notification.domain.PendingEmail;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.learning.carelink.entity.Account;
-import com.learning.carelink.entity.Hospital;
-import com.learning.carelink.entity.AccountEmailCode.Purpose;
-import com.learning.carelink.entity.PendingEmail.Event;
-import com.learning.carelink.enums.Role;
-import com.learning.carelink.repository.AccountRepository;
-import com.learning.carelink.repository.HospitalRepository;
-import com.learning.carelink.security.AccountUserDetails;
-import com.learning.carelink.security.JwtService;
-import com.learning.carelink.service.AccountMailService;
+import com.learning.carelink.account.domain.Account;
+import com.learning.carelink.hospital.domain.Hospital;
+import com.learning.carelink.auth.domain.AccountEmailCode.Purpose;
+import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.account.domain.Role;
+import com.learning.carelink.account.domain.AccountRepository;
+import com.learning.carelink.hospital.domain.HospitalRepository;
+import com.learning.carelink.common.security.AccountUserDetails;
+import com.learning.carelink.common.security.JwtService;
+import com.learning.carelink.notification.application.AccountMailService;
 import jakarta.mail.Multipart;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
@@ -254,7 +258,7 @@ class RegistrationVerificationTest {
         mvc.perform(get(base + "/" + profile + "/certificate").header("Authorization", outsider)).andExpect(status().isForbidden());
         mvc.perform(get(base + "/" + profile + "/certificate").header("Authorization", reviewer))
                 .andExpect(status().isOk()).andExpect(content().bytes(certificate));
-        mvc.perform(get("/api/appointments").header("Authorization", reviewer)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/appointments").header("Authorization", reviewer)).andExpect(status().isOk()).andExpect(jsonPath("$").isEmpty());
         mvc.perform(post(base + "/" + profile + "/approve").header("Authorization", outsider)).andExpect(status().isForbidden());
         mvc.perform(post(base + "/" + profile + "/approve").header("Authorization", owner)).andExpect(status().isForbidden());
         mvc.perform(post(base + "/" + profile + "/approve").header("Authorization", reviewer)).andExpect(status().isNoContent());

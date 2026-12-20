@@ -1,10 +1,10 @@
 package com.learning.carelink;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.learning.carelink.controller.GoogleSignInController;
-import com.learning.carelink.entity.Account;
-import com.learning.carelink.enums.Role;
-import com.learning.carelink.repository.AccountRepository;
+import com.learning.carelink.auth.api.GoogleSignInController;
+import com.learning.carelink.account.domain.Account;
+import com.learning.carelink.account.domain.Role;
+import com.learning.carelink.account.domain.AccountRepository;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;

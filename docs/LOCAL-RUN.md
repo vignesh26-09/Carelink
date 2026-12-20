@@ -30,7 +30,7 @@ docker exec carelink-local-db-1 rm /tmp/carelink-before-phase3.dump
 $env:CARELINK_ADOPT_LEGACY_SCHEMA = "true"
 ```
 
-Rebuild and launch the app using the commands below. The bootstrap compares the legacy table and column layout before recording baseline version 1. Flyway applies versions 2 through 4 and validates migration checksums on later starts. Remove the adoption variable after the first successful upgrade. If the layout differs, review it before proceeding. Restore backups into a separate database for verification. The backup contains private data and must remain protected.
+Rebuild and launch the app using the commands below. The bootstrap compares the legacy table and column layout before recording baseline version 1. Flyway applies all pending versions and validates migration checksums on later starts. Remove the adoption variable after the first successful upgrade. If the layout differs, review it before proceeding. Restore backups into a separate database for verification. The backup contains private data and must remain protected.
 
 ## Build the combined application image
 

@@ -1,7 +1,7 @@
 package com.learning.carelink;
 
-import com.learning.carelink.config.CarelinkProperties;
-import com.learning.carelink.config.ExplicitProfileInitializer;
+import com.learning.carelink.common.config.CarelinkProperties;
+import com.learning.carelink.common.config.ExplicitProfileInitializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.ConfigDataApplicationContextInitializer;

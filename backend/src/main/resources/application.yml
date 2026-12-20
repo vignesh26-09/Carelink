@@ -78,7 +78,7 @@ carelink:
       client-id: ${GOOGLE_CLIENT_ID:}
       client-secret: ${GOOGLE_CLIENT_SECRET:}
   otp: { length: 6, ttl: 10m, max-attempts: 5, resend-cooldown: 60s }
-  booking: { max-pending: 3, cancellation-window-hours: 6, confirm-sla-hours: 12, slot-hold-minutes: 5, default-slot-minutes: 30, horizon-days: 60, default-timezone: Asia/Kolkata }
+  booking: { max-pending: 3, cancellation-window-hours: 6, confirm-sla-hours: 12, slot-hold-minutes: 5, default-slot-minutes: 30, horizon-days: 60, no-show-grace-minutes: 30, default-timezone: Asia/Kolkata }
   mail:
     enabled: ${MAIL_ENABLED:${CARELINK_MAIL_ENABLED:false}}
     from: ${MAIL_FROM:}

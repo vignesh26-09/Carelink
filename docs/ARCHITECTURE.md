@@ -14,7 +14,9 @@ flowchart TD
   EmailQueue --> SMTP
 ```
 
-The backend remains organized by technical layer in Phase 1. Single-implementation services are concrete classes named `*Service`. Future phases introduce modules, API versioning, a storage adapter, a reporting query service and server-sent events. The current public directory still exposes account properties and clinical records are not fully hospital-isolated. See [SECURITY.md](SECURITY.md).
+The backend is organized into feature packages under com.learning.carelink. Each feature owns its API, application services and domain where applicable. The common package contains configuration, security, error contracts and shared response mapping. Notification mail transport is in infra. Controllers call application services and return explicit DTOs; ArchUnit checks controller contracts and prevents direct repository dependencies.
+
+The legacy REST routes remain available to the existing React frontend. The versioned API starts with public directory, authentication and appointment workflows. Public directory responses contain no account objects. Hospital-admin appointment and patient reads are scoped to the hospital recorded on the visit, and platform administrators can access aggregate reports without clinical notes. Cross-feature application services call owning-feature application services; ArchUnit prohibits direct cross-feature repository dependencies in application, infrastructure and common security code. Legacy seed configuration remains a bootstrap orchestration exception. Canonical API coverage remains work in progress.
 
 The frontend currently navigates using state in App.jsx, polls server-side data and stores its JWT in session storage. The TypeScript migration and router change belong to Phase 8. The existing route behavior and sign-in links are preserved through the repository move.
 

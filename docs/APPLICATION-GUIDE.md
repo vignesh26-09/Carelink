@@ -19,7 +19,7 @@ For the local development modes, install the frontend dependencies first with `n
 1. Start Docker Desktop with Linux containers. For first-time Windows setup, run the local launcher with `-Docker` once to create the local Docker PostgreSQL database, its schema, and the encrypted launcher settings. Wait for the API to start. For an existing CareLink Docker database, reuse its PostgreSQL container and volume.
 2. Set `GMAIL_USER` to the dedicated sender address and supply `GMAIL_APP_PASSWORD` through your private environment. The Docker launch script reads the current process and Windows user environment.
 3. To create the initial owner, set `CARELINK_MASTER_ADMIN_EMAIL` to an unused address you control. Set `CARELINK_DEMO_DOCTORS_ENABLED=true` to populate local demo availability. Omit it for a real directory.
-4. Flyway creates a fresh schema or upgrades a versioned database automatically. For the unversioned Phase 2 schema, back up the database and set `CARELINK_ADOPT_LEGACY_SCHEMA=true` for the first upgraded launch as described in [the local setup guide](LOCAL-RUN.md). Verify that Flyway reports version 4.
+4. Flyway creates a fresh schema or upgrades a versioned database automatically. For the unversioned Phase 2 schema, back up the database and set `CARELINK_ADOPT_LEGACY_SCHEMA=true` for the first upgraded launch as described in [the local setup guide](LOCAL-RUN.md). Verify that Flyway reports the current migration version listed in DATA-MODEL.md.
 
 5. Build and launch.
 

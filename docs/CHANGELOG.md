@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 4 - Domain modules and API foundation
+
+- Moved Java code to feature packages and introduced DTO contracts.
+- Added UUID directory, appointment, family and availability endpoints, scoped clinical queries and transactional idempotency.
+- Added database-backed booking and scheduling maintenance, normalized clinical and billing writes, scoped doctor decisions, front-desk staff, walk-in bookings and check-in.
+
 ## Phase 3 - Database migrations
 
 - Flyway creates and validates PostgreSQL schemas in every profile.
