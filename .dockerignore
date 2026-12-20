@@ -1,0 +1,17 @@
+.git
+.github
+**/.mvn/wrapper/maven-wrapper.jar
+**/target
+**/node_modules
+**/dist
+**/test-results
+**/playwright-report
+**/references/private
+**/.local-carelink.properties
+**/.local-secrets.xml
+**/.local-docker-secrets.xml
+.local-legacy-artifacts
+**/.env*
+**/.npmrc
+*.log
+*.zip

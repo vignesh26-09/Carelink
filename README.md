@@ -4,6 +4,19 @@ CareLink is a full-stack healthcare management application connecting patients, 
 
 The project is a functional demonstration using React, Java 21, Spring Boot and PostgreSQL. Billing and medicine fulfilment are simulated. The hospital directory includes sample facilities and the landing page uses illustrative images.
 
+![CareLink landing page](docs/screenshots/landing-page.png)
+
+## Quick start
+
+Install Java 21 and Node.js 22, then run the following commands from the repository root on Windows. The in-memory development mode uses temporary data.
+
+```powershell
+npm --prefix frontend ci
+.\deploy\scripts\start-local.ps1 -InMemory
+```
+
+Open [http://localhost:5173](http://localhost:5173). On macOS or Linux, use `bash deploy/scripts/start-local.sh --in-memory`. See the Docker setup below for persistent PostgreSQL data.
+
 ## Features by user role
 
 | Role | Features |
@@ -42,7 +55,7 @@ Hospital-specific application approval and certificate access are enforced by th
 | Docker and Compose | Package React and Spring Boot in a single application image with a separate PostgreSQL service and persistent volume |
 | GitHub Actions and Render | Repository build workflow and optional hosted demonstration configuration |
 
-The dependency versions are defined in [pom.xml](carelink/pom.xml) and [package-lock.json](carelink/Frontend/package-lock.json).
+The dependency versions are defined in [pom.xml](backend/pom.xml) and [package-lock.json](frontend/package-lock.json).
 
 ## Architecture and request lifecycle
 
@@ -73,38 +86,26 @@ The combined Docker image builds React and embeds the production assets in the S
 
 ```text
 Carelink/
-├── .github/workflows/       # CI build workflow
-├── README.md
-├── render.yaml              # Optional hosted demo blueprint
-└── carelink/
-    ├── Frontend/
-    │   ├── src/
-    │   │   ├── App.jsx               # Navigation and session management
-    │   │   ├── Dashboard.jsx         # Role-based workspaces
-    │   │   ├── components/           # Profile, prescription and admin views
-    │   │   ├── assets/               # Images and sign-in artwork
-    │   │   └── live.js               # Live-query polling and refresh
-    │   ├── tests/
-    │   └── package.json
-    ├── src/
-    │   ├── main/
-    │   │   ├── java/com/learning/carelink/
-    │   │   │   ├── controller/       # REST endpoints
-    │   │   │   ├── service/          # Business logic and implementations
-    │   │   │   ├── entity/           # Persistent data models
-    │   │   │   ├── repository/       # Database access
-    │   │   │   ├── dto/              # Request and response validation
-    │   │   │   ├── security/         # JWT and account authorization
-    │   │   │   └── config/           # Application configuration
-    │   │   └── resources/            # Development, test and production settings
-    │   └── test/                     # Backend automated tests
-    ├── scripts/                      # Database migrations and launch scripts
-    ├── docs/                         # API and user guide
-    ├── requirements/
-    ├── sample-test-runs/
-    ├── compose.postgres.yaml
-    ├── Dockerfile
-    └── pom.xml
+|-- .github/workflows/
+|-- README.md
+|-- Makefile
+|-- backend/
+|   |-- pom.xml
+|   |-- mvnw
+|   `-- src/
+|-- frontend/
+|   |-- src/
+|   |-- tests/
+|   |-- unit/
+|   `-- package.json
+|-- deploy/
+|   |-- Dockerfile
+|   |-- compose.postgres.yaml
+|   |-- compose.app.yaml
+|   |-- render.yaml
+|   |-- scripts/
+|   `-- sample-test-runs/
+`-- docs/
 ```
 
 ## Database design
@@ -234,7 +235,7 @@ Content-Type: application/json
 | 429 | Request limit reached |
 | 503 | Email verification service unavailable |
 
-See the [complete API reference](carelink/docs/API.md) for Java handler names, exact input fields and response behavior.
+See the [complete API reference](docs/API.md) for Java handler names, exact input fields and response behavior.
 
 ## Request handling and performance
 
@@ -278,10 +279,10 @@ Capacity depends on database size, index selectivity, CPU, memory, database conn
 
 For deployment sizing, test representative account, appointment and invoice volumes over longer durations with mixed booking and consultation writes and controlled SMTP traffic. Track latency percentiles, errors, resource use, notification queue depth and database connections while increasing load.
 
-Reproduce the local benchmark from the inner `carelink` directory with a running application and Node.js installed.
+Reproduce the local benchmark from the repository root with a running application and Node.js installed.
 
 ```powershell
-node .\sample-test-runs\Measure-ReadPerformance.mjs
+node .\deploy\sample-test-runs\Measure-ReadPerformance.mjs
 ```
 
 The default workload measures public reads. Set `CARELINK_BENCHMARK_TOKEN` in the current process environment to a valid test administrator JWT to include the authenticated endpoints used in the recorded run. The optional `CARELINK_BENCHMARK_URL` selects the target URL.
@@ -302,18 +303,18 @@ Production use with real clinical data requires security, privacy, operational a
 
 ```powershell
 git clone https://github.com/vignesh26-09/Carelink.git
-cd Carelink\carelink
+cd Carelink
 ```
 
 ### Combined Docker application
 
-1. Start Docker Desktop with Linux containers. Follow the [local setup guide](carelink/LOCAL-RUN.md) to configure PostgreSQL and create local encrypted launcher settings.
-2. Configure Gmail and optional Google OAuth credentials privately in your environment. Apply missing database migrations as described in the [application guide](carelink/docs/APPLICATION-GUIDE.md).
+1. Start Docker Desktop with Linux containers. Follow the [local setup guide](docs/LOCAL-RUN.md) to configure PostgreSQL and create local encrypted launcher settings.
+2. Configure Gmail and optional Google OAuth credentials privately in your environment. Apply missing database migrations as described in the [application guide](docs/APPLICATION-GUIDE.md).
 3. Build and start the combined application.
 
 ```powershell
-docker build -t carelink:local .
-.\scripts\start-docker-app.ps1
+docker build -f deploy/Dockerfile -t carelink:local .
+.\deploy\scripts\start-docker-app.ps1
 ```
 
 Open [http://localhost:10000](http://localhost:10000). For same-Wi-Fi access, the launcher accepts `-LanAddress` with the laptop's current IPv4 address. PostgreSQL uses port 5433 on the host. Google OAuth requires an authorized redirect URI for the chosen browser URL.
@@ -329,8 +330,8 @@ docker stop carelink-app carelink-local-db-1
 The development environment runs Vite on port 5173 and Spring Boot on port 1327. For temporary development data, the in-memory option uses H2.
 
 ```powershell
-npm --prefix Frontend ci
-.\scripts\start-local.ps1 -InMemory
+npm --prefix frontend ci
+.\deploy\scripts\start-local.ps1 -InMemory
 ```
 
 For persistent development data, use the PostgreSQL Docker option in the local setup guide.
@@ -338,9 +339,9 @@ For persistent development data, use the PostgreSQL Docker option in the local s
 ## Testing
 
 ```powershell
-.\mvnw.cmd test
-npm --prefix Frontend run build
-.\sample-test-runs\Smoke-Test.ps1
+.\backend\mvnw.cmd -f backend/pom.xml verify
+npm --prefix frontend run build
+.\deploy\sample-test-runs\Smoke-Test.ps1
 ```
 
 Backend tests cover registration, password hashing, OTP sign-in and resets, Google OAuth handoff, booking rules, consultation states, billing, profile editing and hospital-scoped approvals. Browser tests cover user journeys and responsive views. The smoke test checks the frontend, public APIs and protected routes.
@@ -349,11 +350,11 @@ Backend tests cover registration, password hashing, OTP sign-in and resets, Goog
 
 | Guide | Contents |
 | --- | --- |
-| [Application guide](carelink/docs/APPLICATION-GUIDE.md) | Installation, workflows, database migrations and troubleshooting |
-| [API reference](carelink/docs/API.md) | Endpoint methods, Java handlers, authorization and payloads |
-| [Requirements](carelink/requirements/README.md) | Software and runtime environment settings |
-| [Local setup](carelink/LOCAL-RUN.md) | Database, email, OAuth and development configuration |
-| [Sample test runs](carelink/sample-test-runs/README.md) | Automated checks and manual scenarios |
-| [Deployment notes](carelink/RENDER-DEPLOY.md) | Optional hosted demonstration configuration |
+| [Application guide](docs/APPLICATION-GUIDE.md) | Installation, workflows, database migrations and troubleshooting |
+| [API reference](docs/API.md) | Endpoint methods, Java handlers, authorization and payloads |
+| [Requirements](docs/REQUIREMENTS.md) | Software and runtime environment settings |
+| [Local setup](docs/LOCAL-RUN.md) | Database, email, OAuth and development configuration |
+| [Sample test runs](deploy/sample-test-runs/README.md) | Automated checks and manual scenarios |
+| [Deployment notes](docs/RENDER-DEPLOY.md) | Optional hosted demonstration configuration |
 
-The application root is [carelink/](carelink/).
+The application is organized into [backend](backend/), [frontend](frontend/) and [deploy](deploy/).

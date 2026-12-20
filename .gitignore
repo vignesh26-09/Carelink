@@ -9,3 +9,8 @@
 **/playwright-report/
 **/references/private/
 **/tools/zrok/
+**/.env*
+!**/.env.example
+**/.npmrc
+**/*.pid
+/.local-legacy-artifacts/
