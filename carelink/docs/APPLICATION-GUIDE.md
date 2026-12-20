@@ -69,17 +69,17 @@ Visitors can preview three sample hospitals on the landing page and see aggregat
 
 ### Clinic administrator and owner
 
-1. Open **Doctors & patients**. Use **Add a doctor** to provision an approved staff account, or approve a verified submission under **Doctor applications**.
-2. Use the same workspace to deactivate doctor or patient accounts. Appointment history is retained.
-3. As the owner, enter the configured owner inbox through **Sign in → Continue**. Open **Administrators** to create, deactivate, or reactivate clinic admins. Deactivation revokes existing sessions.
-4. Review aggregate appointment activity, consultation outcomes, referrals, and demo billing in the dashboard.
+1. A hospital administrator sees their assigned hospital's pending count and approval queue. Use **Doctor applications** to review verified applications and available certificates, then approve eligible doctors.
+2. Unassigned clinic administrators manage the legacy unassigned approval queue and shared **Doctors & patients** account management. Account deactivation preserves appointment history.
+3. As the owner, enter the configured owner inbox through **Sign in → Continue**. Use **Hospital network** to add facilities and **Administrators** to create, assign, deactivate or reactivate administrators. Assignment and deactivation revoke earlier sessions.
+4. Use **My profile** to enter the administrator's name, contact number and qualifications.
 
 ## 3. Email, security, and data
 
 - Registration codes are valid for 10 minutes. Email sign-in and reset codes are single-use and valid for 10 minutes. Repeated requests and guesses are limited.
 - Passwords use BCrypt. The server stores code digests, issues JWTs at sign-in, and checks role and account status for protected actions.
 - The email queue retries failed delivery. Notices cover sign-ins, verification, booking and status changes, consultation updates, invoice acceptance, demo payments, password changes, account changes, doctor application and approval events, and availability changes. Clinical details stay in the workspace. Synthetic demo addresses skip account notices.
-- **Hospital network** is a browser-local preview. Bookings and access use the shared backend directory. Payments and medicine fulfilment are simulated, and the PDF is a demo document.
+- **Hospital network** stores hospital records and administrator assignments in PostgreSQL. Doctor application and certificate access is hospital-scoped. Bookings use the shared backend directory. Payments and medicine fulfilment are simulated, and the PDF is a demo document.
 - **Continue with Google** uses a verified Gmail or Google Workspace address. First-time patients enter their name, blood group, and emergency contact before getting a CareLink account. Existing active, email-verified accounts keep their role and doctor approval status. See [Google OAuth setup](../LOCAL-RUN.md#google-sign-in).
 
 ## 4. Troubleshooting and references

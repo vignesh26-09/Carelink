@@ -43,6 +43,16 @@ Pop-Location
 
 The suite covers stale sessions, public discovery, a patient-to-doctor-to-admin journey, doctor login, mobile layout, and a referral with a fee-only invoice.
 
+## Read performance benchmark
+
+With the local application running, use Node.js to measure short-duration read throughput at 1, 5, 20 and 40 concurrent request workers.
+
+```powershell
+node .\sample-test-runs\Measure-ReadPerformance.mjs
+```
+
+Set `CARELINK_BENCHMARK_TOKEN` to a valid test administrator JWT in the current process environment to include authenticated reads. The optional `CARELINK_BENCHMARK_URL` setting selects the target URL. See the [root README](../../README.md#measured-local-read-performance) for the measured workload and results.
+
 ## Manual examples
 
 | Scenario | Run | Expected result |
