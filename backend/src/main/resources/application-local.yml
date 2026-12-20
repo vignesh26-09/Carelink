@@ -4,7 +4,6 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/carelink_database}
     username: ${DB_USERNAME:carelink}
     hikari.leak-detection-threshold: 20000
-  jpa.hibernate.ddl-auto: update
   mail.properties.mail.smtp:
     auth: ${MAIL_SMTP_AUTH:true}
     starttls.enable: ${MAIL_STARTTLS_ENABLED:true}

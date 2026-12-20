@@ -1,5 +1,15 @@
 # Changelog
 
+## Phase 3 - Database migrations
+
+- Flyway creates and validates PostgreSQL schemas in every profile.
+- Added a verified legacy baseline, UUID public identifiers, normalized domain tables and scoped indexes.
+- Added an explicit adoption path for existing unversioned databases and synthetic upgrade tests.
+
+## Phase 2 - Configuration
+
+- Introduced validated YAML and explicit profiles, dedicated key configuration and PostgreSQL integration tests.
+
 ## Phase 1 — Repository restructure and hygiene
 
 - Moved the Maven backend, React app, deployment files and documentation to root-level directories.

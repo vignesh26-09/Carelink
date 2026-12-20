@@ -19,7 +19,7 @@ public record CarelinkProperties(
     @NotNull @Valid Booking booking, @NotNull @Valid Mail mail,
     @NotNull @Valid Payments payments, @NotNull @Valid Storage storage,
     @NotNull @Valid Notifications notifications, @NotNull @Valid Audit audit,
-    @NotNull @Valid Seed seed) {
+    @NotNull @Valid Seed seed, @NotNull Migration migration) {
 
     public record Security(@NotNull @Valid Jwt jwt, @NotNull @Valid Cors cors,
         @NotBlank String dataKey, @NotNull @Valid Mfa mfa,
@@ -81,6 +81,7 @@ public record CarelinkProperties(
         @NotNull DataSize maxSize, @NotEmpty List<String> allowedTypes) {}
     public record Notifications(@NotEmpty List<Integer> reminderHours, @Positive int outboxPollSeconds,
         @Positive int maxAttempts, boolean deliveryEnabled) {}
+    public record Migration(boolean adoptLegacySchema) {}
     public record Audit(@Positive int retentionDays) {}
     public record Seed(boolean enabled, String ownerAddress, boolean demoDoctors,
         String doctorPassword, String adminPassword, boolean resetPasswords) {

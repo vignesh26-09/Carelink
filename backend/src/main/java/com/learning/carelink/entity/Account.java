@@ -19,7 +19,7 @@ import java.time.Instant;
         @GeneratedValue(strategy = GenerationType.IDENTITY)
         private Long id;
 
-        @Column(unique = true, nullable = false )
+        @Column(unique = true, nullable = false, columnDefinition = "citext")
         private String email;
 
         @Column(name = "password_hash" , nullable = false)

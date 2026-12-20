@@ -9,6 +9,7 @@ services:
       - "127.0.0.1:10000:10000"
     environment:
       SPRING_PROFILES_ACTIVE: local
+      CARELINK_ADOPT_LEGACY_SCHEMA: ${CARELINK_ADOPT_LEGACY_SCHEMA:-false}
       PORT: 10000
       SPRING_DEVTOOLS_LIVERELOAD_ENABLED: "false"
       SPRING_JPA_SHOW_SQL: "false"

@@ -27,6 +27,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_CLASS)
 @SpringBootTest(properties = {"GOOGLE_CLIENT_ID=carelink-test.apps.googleusercontent.com", "GOOGLE_CLIENT_SECRET=test-only"})
 @AutoConfigureMockMvc
 @ActiveProfiles("test")

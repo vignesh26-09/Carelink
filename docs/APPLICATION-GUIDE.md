@@ -19,23 +19,7 @@ For the local development modes, install the frontend dependencies first with `n
 1. Start Docker Desktop with Linux containers. For first-time Windows setup, run the local launcher with `-Docker` once to create the local Docker PostgreSQL database, its schema, and the encrypted launcher settings. Wait for the API to start. For an existing CareLink Docker database, reuse its PostgreSQL container and volume.
 2. Set `GMAIL_USER` to the dedicated sender address and supply `GMAIL_APP_PASSWORD` through your private environment. The Docker launch script reads the current process and Windows user environment.
 3. To create the initial owner, set `CARELINK_MASTER_ADMIN_EMAIL` to an unused address you control. Set `CARELINK_DEMO_DOCTORS_ENABLED=true` to populate local demo availability. Omit it for a real directory.
-4. For an older PostgreSQL database, apply the missing migrations in order before launching the production-profile image.
-
-   | Order | Migration | Adds |
-   | --- | --- | --- |
-   | 1 | [Registration verification](../deploy/scripts/add-registration-verification.sql) | Verification and registration OTP state |
-   | 2 | [Email codes](../deploy/scripts/add-email-codes.sql) | Sign-in and reset codes and session revision data |
-   | 3 | [Administration and notifications](../deploy/scripts/add-admin-and-notifications.sql) | Doctor approval, owner access, and the email queue |
-   | 4 | [Google sign-in](../deploy/scripts/add-google-sign-in.sql) | Google account linkage |
-   | 5 | [Hospital workspaces](../deploy/scripts/add-hospital-workspaces.sql) | Hospital assignments, approval audit, and private doctor certificates |
-   | 6 | [Profile details](../deploy/scripts/add-profile-details.sql) | Administrator names and private contact and qualification details |
-
-   For the default local Docker database, use this form and substitute the appropriate filename for each migration.
-
-   ```powershell
-   Get-Content .\deploy\scripts\add-admin-and-notifications.sql -Raw |
-     docker exec -i carelink-local-db-1 psql -X -v ON_ERROR_STOP=1 -U carelink -d carelink_database
-   ```
+4. Flyway creates a fresh schema or upgrades a versioned database automatically. For the unversioned Phase 2 schema, back up the database and set `CARELINK_ADOPT_LEGACY_SCHEMA=true` for the first upgraded launch as described in [the local setup guide](LOCAL-RUN.md). Verify that Flyway reports version 4.
 
 5. Build and launch.
 

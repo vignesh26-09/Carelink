@@ -4,7 +4,6 @@ spring:
     driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
     username: test
     password: test
-  jpa.hibernate.ddl-auto: create-drop
   mail.host: localhost
 management.health.mail.enabled: false
 carelink:

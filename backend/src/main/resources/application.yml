@@ -21,7 +21,7 @@ spring:
       default_batch_fetch_size: 32
       order_inserts: true
   flyway:
-    enabled: false # Phase 3 installs the legacy baseline before enabling migrations.
+    enabled: true
     locations: classpath:db/migration
     validate-on-migrate: true
     baseline-on-migrate: false
@@ -89,6 +89,7 @@ carelink:
   storage: { type: local, path: "${STORAGE_PATH:./data/uploads}", max-size: 5MB, allowed-types: application/pdf,image/jpeg,image/png }
   notifications: { reminder-hours: "24,1", outbox-poll-seconds: 15, max-attempts: 5, delivery-enabled: true }
   audit: { retention-days: 2555 }
+  migration.adopt-legacy-schema: ${CARELINK_ADOPT_LEGACY_SCHEMA:false}
   seed:
     enabled: false
     owner-address: ""
