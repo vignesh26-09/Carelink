@@ -20,7 +20,7 @@ export function useLiveQuery(loader, dependencies = []) {
   useEffect(() => {
     let stopped = false, running = false, queued = false, timer, controller;
     const run = async () => {
-      if (stopped) return;
+      if (stopped || document.hidden) return;
       if (running) { queued = true; return; }
       clearTimeout(timer);
       running = true;
@@ -38,7 +38,7 @@ export function useLiveQuery(loader, dependencies = []) {
         clearTimeout(timeout);
         running = false;
         if (!stopped) {
-          timer = setTimeout(run, queued ? 0 : 3000);
+          timer = setTimeout(run, queued ? 0 : 30000);
           queued = false;
         }
       }

@@ -1,7 +1,6 @@
 package com.learning.carelink.consultation.application;
 
 import com.learning.carelink.appointment.domain.AppointmentTransitions;
-import com.learning.carelink.notification.domain.PendingEmail;
 import com.learning.carelink.appointment.application.AppointmentAccessService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.learning.carelink.account.domain.Account;
@@ -19,7 +18,7 @@ import lombok.RequiredArgsConstructor;
 import java.util.Set;
 import org.springframework.stereotype.Service;
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 @Service
 @RequiredArgsConstructor
 public class ConsultationService {
@@ -37,7 +36,7 @@ public class ConsultationService {
         Appointment appointment = getDoctorAppointment(doctorEmail, appointmentId);
         com.learning.carelink.appointment.domain.AppointmentTransitions.transition(appointment,AppointmentStatus.CONFIRMED);
         appointmentRepository.save(appointment);
-        notifications.appointmentChanged(appointment, Event.APPOINTMENT_CONFIRMED);
+        notifications.appointmentChanged(appointment, NotificationTemplate.APPOINTMENT_CONFIRMED);
     }
 
     @Transactional
@@ -46,7 +45,7 @@ public class ConsultationService {
         com.learning.carelink.appointment.domain.AppointmentTransitions.transition(appointment,AppointmentStatus.IN_PROGRESS);
         appointmentRepository.save(appointment);
         records.started(appointmentId);
-        notifications.appointmentChanged(appointment, Event.CONSULTATION_STARTED);
+        notifications.appointmentChanged(appointment, NotificationTemplate.CONSULTATION_STARTED);
     }
 
     @Transactional
@@ -80,7 +79,7 @@ public class ConsultationService {
      com.learning.carelink.appointment.domain.AppointmentTransitions.transition(appointment,AppointmentStatus.COMPLETED);
      appointmentRepository.save(appointment);
      records.completeLegacy(appointmentId,diagnosis,medications);
-     notifications.appointmentChanged(appointment, Event.CONSULTATION_COMPLETED);
+     notifications.appointmentChanged(appointment, NotificationTemplate.CONSULTATION_COMPLETED);
     }
       private Appointment getDoctorAppointment(String doctorEmail, Long appointmentId) {
         Account account = accountRepository.findByEmail(doctorEmail)

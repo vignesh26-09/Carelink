@@ -20,6 +20,7 @@ WORKDIR /app
 COPY --from=backend-build /app/target/*.jar app.jar
 COPY deploy/scripts/docker-entrypoint.sh ./docker-entrypoint.sh
 ENV PORT=10000
+RUN mkdir -p /app/data/uploads && chown -R 10001:10001 /app/data
 USER 10001:10001
 EXPOSE 10000
 ENTRYPOINT ["sh", "/app/docker-entrypoint.sh"]

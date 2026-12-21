@@ -76,9 +76,15 @@ public record CarelinkProperties(
         }
         @Override public String toString() { return "Mail[redacted]"; }
     }
-    public record Payments(@NotBlank String provider, boolean demoEnabled, @NotBlank String currency) {}
+    public record Payments(@NotBlank String provider, boolean demoEnabled, @NotBlank String currency,
+        @NotNull @DecimalMin("0") @DecimalMax("1") java.math.BigDecimal taxRate, String webhookSecret) {
+        @Override public String toString() { return "Payments[redacted]"; }
+    }
     public record Storage(@NotBlank String type, @NotBlank String path,
-        @NotNull DataSize maxSize, @NotEmpty List<String> allowedTypes) {}
+        @NotNull DataSize maxSize, @NotEmpty List<String> allowedTypes,
+        String endpoint,String bucket,String accessKey,String secretKey) {
+        @Override public String toString() { return "Storage[redacted]"; }
+    }
     public record Notifications(@NotEmpty List<Integer> reminderHours, @Positive int outboxPollSeconds,
         @Positive int maxAttempts, boolean deliveryEnabled) {}
     public record Migration(boolean adoptLegacySchema) {}

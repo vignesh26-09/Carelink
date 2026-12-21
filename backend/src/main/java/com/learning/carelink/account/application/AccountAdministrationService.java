@@ -3,13 +3,12 @@ package com.learning.carelink.account.application;
 import com.learning.carelink.common.api.ApiViews;
 import com.learning.carelink.common.api.PageResponse;
 import com.learning.carelink.doctor.application.DoctorService;
-import com.learning.carelink.notification.domain.PendingEmail;
 
 import com.learning.carelink.account.domain.Account;
 import com.learning.carelink.common.api.ApiViewMapper;
 import com.learning.carelink.common.api.ApiViews.AccountSummary;
 import com.learning.carelink.doctor.domain.DoctorProfile;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import com.learning.carelink.account.domain.Role;
 import com.learning.carelink.common.error.ResourceNotFoundException;
 import com.learning.carelink.account.domain.AccountRepository;
@@ -102,7 +101,7 @@ public class AccountAdministrationService {
             DoctorProfile profile = doctors.findById(profileId).orElseThrow();
             profile.setApprovedByAccountId(user.getAccount().getId());
             profile.setApprovedAt(Instant.now());
-            notifications.enqueue(doctor, Event.DOCTOR_APPROVED);
+            notifications.enqueue(doctor, NotificationTemplate.DOCTOR_APPROVED);
         }
     }
 
@@ -146,7 +145,7 @@ public class AccountAdministrationService {
         if (hospitalId != null) requireHospital(hospitalId);
         Account admin = accounts.save(Account.builder().email(email).password(passwords.encode(request.password()))
                 .role(Role.CLINIC_ADMIN).verified(true).hospitalId(hospitalId).build());
-        notifications.enqueue(admin, Event.ACCOUNT_CREATED);
+        notifications.enqueue(admin, NotificationTemplate.ACCOUNT_CREATED);
         return mapper.account(admin);
     }
 
@@ -156,7 +155,7 @@ public class AccountAdministrationService {
         if (admin.isActive() != status.active()) {
             admin.setActive(status.active());
             admin.invalidateSessions();
-            notifications.enqueue(admin, status.active() ? Event.ACCOUNT_ENABLED : Event.ACCOUNT_DISABLED);
+            notifications.enqueue(admin, status.active() ? NotificationTemplate.ACCOUNT_ENABLED : NotificationTemplate.ACCOUNT_DISABLED);
         }
         return mapper.account(admin);
     }

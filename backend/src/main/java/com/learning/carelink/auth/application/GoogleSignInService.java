@@ -1,12 +1,11 @@
 package com.learning.carelink.auth.application;
 
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail;
 
 import com.learning.carelink.auth.api.AuthResponseDto;
 import com.learning.carelink.account.domain.Account;
 import com.learning.carelink.patient.domain.PatientProfile;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import com.learning.carelink.account.domain.Role;
 import com.learning.carelink.account.application.AccountAccessService;
 import com.learning.carelink.patient.application.PatientProfileService;

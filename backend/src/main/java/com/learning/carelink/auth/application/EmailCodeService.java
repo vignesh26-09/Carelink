@@ -2,13 +2,12 @@ package com.learning.carelink.auth.application;
 
 import com.learning.carelink.notification.application.AccountMailService;
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail;
 
 import com.learning.carelink.auth.api.AuthResponseDto;
 import com.learning.carelink.account.domain.Account;
 import com.learning.carelink.auth.domain.AccountEmailCode;
 import com.learning.carelink.auth.domain.AccountEmailCode.Purpose;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import com.learning.carelink.auth.domain.AccountEmailCodeRepository;
 import com.learning.carelink.account.application.AccountAccessService;
 import com.learning.carelink.common.security.AccountUserDetails;
@@ -124,7 +123,7 @@ public class EmailCodeService {
 
         account.resetPassword(passwords.encode(password));
         codes.findByAccountIdAndPurpose(account.getId(), Purpose.LOGIN).ifPresent(AccountEmailCode::invalidate);
-        notifications.enqueue(account, Event.PASSWORD_RESET);
+        notifications.enqueue(account, NotificationTemplate.PASSWORD_RESET);
         return true;
     }
 

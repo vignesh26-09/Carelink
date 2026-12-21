@@ -58,7 +58,7 @@ public class AccountMailService {
                 + "\n\nOpen CareLink to view your appointments and care team."
                 + "\nIf you did not perform this action, contact your clinic administrator."
                 + "\n\nCareLink will never ask you to send your password by email.";
-        return send(email, welcome ? "Welcome to CareLink" : "New sign-in to your CareLink account", message);
+        return send(email,welcome ? "Welcome to CareLink" : "New sign-in to your CareLink account",message,html(message));
     }
 
     public void sendCode(String email, com.learning.carelink.auth.domain.AccountEmailCode.Purpose purpose, String code, String linkToken) {
@@ -71,27 +71,38 @@ public class AccountMailService {
                     + URLEncoder.encode(email, StandardCharsets.UTF_8)).toASCIIString();
             message = "Sign in to CareLink using this link:\n" + link + "\n\n" + message;
         }
-        if ("FAILED".equals(send(email, "Your CareLink " + action, message))) {
+        if ("FAILED".equals(send(email, "Your CareLink " + action, message,html(message)))) {
             log.warn("The email provider did not accept a CareLink account code.");
         }
     }
 
-    private String send(String email, String subject, String message) {
+    private static String html(String message) {
+        return "<html><body><p>"+org.springframework.web.util.HtmlUtils.htmlEscape(message).replace("\n","<br>")+"</p></body></html>";
+    }
+
+    public boolean sendMultipartNotice(String email,String subject,String text,String html) {
+        return "ACCEPTED".equals(send(email,subject,text,html));
+    }
+
+    private String send(String email,String subject,String message) { return send(email,subject,message,null); }
+
+    private String send(String email, String subject, String message,String html) {
         if (gmail.isConfigured()) {
             try {
-                gmail.sendNotice(email, subject, message);
+                if(html==null) gmail.sendNotice(email,subject,message);
+                else gmail.sendMultipartNotice(email,subject,message,html);
                 return "ACCEPTED";
             } catch (org.springframework.web.server.ResponseStatusException ex) {
                 return "FAILED";
             }
         }
         try (HttpClient client = createClient()) {
+            Map<String,Object> body=new java.util.HashMap<>(Map.of("from",settings.from(),"to",List.of(email),"subject",subject,"text",message));
+            if(html!=null) body.put("html",html);
             HttpRequest request = HttpRequest.newBuilder(URI.create("https://api.resend.com/emails"))
                 .timeout(Duration.ofSeconds(10)).header("Authorization", "Bearer " + settings.apiKey())
                 .header("Content-Type", "application/json")
-                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(Map.of(
-                    "from", settings.from(), "to", List.of(email),
-                    "subject", subject, "text", message))))
+                .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
                 .build();
             HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
             return response.statusCode() >= 200 && response.statusCode() < 300 ? "ACCEPTED" : "FAILED";

@@ -2,7 +2,6 @@ package com.learning.carelink.scheduling.application;
 
 import com.learning.carelink.account.application.AccountAccessService;
 import com.learning.carelink.doctor.application.DoctorProfileService;
-import com.learning.carelink.notification.domain.PendingEmail;
 import com.learning.carelink.scheduling.domain.AvailabilitySlotRepository;
 import java.time.LocalDateTime;
 
@@ -10,7 +9,7 @@ import org.springframework.stereotype.Service;
 import com.learning.carelink.account.domain.Account;
 import com.learning.carelink.scheduling.domain.AvailabilitySlot;
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +41,7 @@ public class ScheduleService {
         var withdrawn = availabilitySlotRepository.findFirstByDoctorIdAndStartTimeAndEndTimeAndWithdrawnTrueOrderByIdAsc(doctor.getId(),start,end);
         if (withdrawn.isPresent()) {
             withdrawn.get().setWithdrawn(false);
-            notifications.enqueue(account, Event.AVAILABILITY_CHANGED);
+            notifications.enqueue(account, NotificationTemplate.AVAILABILITY_CHANGED);
             return;
         }
 
@@ -54,7 +53,7 @@ public class ScheduleService {
                 .build();
 
         availabilitySlotRepository.save(slot);
-        notifications.enqueue(account, Event.AVAILABILITY_CHANGED);
+        notifications.enqueue(account, NotificationTemplate.AVAILABILITY_CHANGED);
     }
 
     public List<AvailabilitySlot> getAvailableSlots(Long doctorId,int page,int size) {
@@ -79,7 +78,7 @@ public class ScheduleService {
         if (slot.isBooked()) throw new IllegalArgumentException("Cancel the appointment before removing its slot.");
         if (!slot.getStartTime().isAfter(LocalDateTime.now())) throw new IllegalArgumentException("Past slots are retained as history.");
         slot.setWithdrawn(true);
-        notifications.enqueue(account, Event.AVAILABILITY_CHANGED);
+        notifications.enqueue(account, NotificationTemplate.AVAILABILITY_CHANGED);
     }
 
     private static org.springframework.data.domain.PageRequest page(int page,int size) {

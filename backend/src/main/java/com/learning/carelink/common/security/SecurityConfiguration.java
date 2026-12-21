@@ -50,6 +50,7 @@ public class SecurityConfiguration {
                     .permissionsPolicyHeader(policy -> policy.policy("camera=(), microphone=(), geolocation=()")))
                 .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Binds CORS bean
                 .authorizeHttpRequests(auth -> auth
+                        .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC).permitAll()
                         .requestMatchers(PublicEndpoints::matches).permitAll()
                         .requestMatchers(HttpMethod.GET, "/oauth2/authorization/google", "/login/oauth2/code/google").permitAll()
                         .requestMatchers("/actuator/prometheus", "/actuator/info").denyAll()
@@ -63,7 +64,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/v1/doctor/profile").hasAnyRole("DOCTOR","PENDING_DOCTOR")
                         .requestMatchers(HttpMethod.POST,"/api/v1/doctor/memberships").hasAnyRole("DOCTOR","PENDING_DOCTOR")
                         .requestMatchers(HttpMethod.GET,"/api/v1/doctor/memberships").hasAnyRole("DOCTOR","PENDING_DOCTOR")
-                        .requestMatchers("/api/v1/auth/**").authenticated()
+                        .requestMatchers("/api/v1/auth/**", "/api/v1/notifications/**", "/api/v1/events").authenticated()
                         .requestMatchers("/api/**").hasAnyRole("PATIENT", "DOCTOR", "CLINIC_ADMIN", "HOSPITAL_ADMIN", "STAFF")
                         .anyRequest().authenticated())
                 .exceptionHandling(errors -> errors
@@ -117,7 +118,7 @@ public class SecurityConfiguration {
         configuration
                 .setAllowedOrigins(properties.security().cors().allowedOrigins());
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept", "X-CareLink-CSRF", "Idempotency-Key", "If-None-Match"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-Requested-With", "Accept", "X-CareLink-CSRF", "Idempotency-Key", "If-None-Match", "Last-Event-ID"));
         configuration.setAllowCredentials(true);
         configuration.setExposedHeaders(List.of("ETag","X-Request-Id"));
 

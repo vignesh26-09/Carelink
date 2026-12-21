@@ -3,7 +3,6 @@ package com.learning.carelink.appointment.application;
 import com.learning.carelink.appointment.domain.AppointmentTransitions;
 import com.learning.carelink.common.config.CarelinkProperties;
 import com.learning.carelink.common.security.ClinicalScope;
-import com.learning.carelink.notification.domain.PendingEmail;
 import com.learning.carelink.common.error.ResourceNotFoundException;
 import com.learning.carelink.patient.domain.PatientProfile;
 import com.learning.carelink.appointment.domain.AppointmentStatus;
@@ -22,7 +21,7 @@ import com.learning.carelink.scheduling.application.SlotAccessService;
 import com.learning.carelink.doctor.domain.DoctorProfile;
 import com.learning.carelink.doctor.application.DoctorProfileService;
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import java.util.List;
 @Service
 @RequiredArgsConstructor
@@ -86,7 +85,7 @@ public class AppointmentService {
         slot.setBooked(true);
         availabilitySlotRepository.save(slot);
         Appointment saved = appointmentRepository.save(appointment);
-        notifications.appointmentChanged(saved, Event.APPOINTMENT_BOOKED);
+        notifications.appointmentChanged(saved, NotificationTemplate.APPOINTMENT_BOOKED);
         return saved;
     }
 
@@ -122,7 +121,7 @@ public class AppointmentService {
         availabilitySlotRepository.save(slot);
 
         appointmentRepository.save(appointment);
-        notifications.appointmentChanged(appointment,doctorCancelled?Event.DOCTOR_CANCELLED_REBOOK:Event.APPOINTMENT_CANCELLED);
+        notifications.appointmentChanged(appointment,doctorCancelled?NotificationTemplate.DOCTOR_CANCELLED_REBOOK:NotificationTemplate.APPOINTMENT_CANCELLED);
     }
 
     @Transactional
@@ -139,7 +138,7 @@ public class AppointmentService {
         old.setCancellationPolicy(Appointment.CancellationPolicy.RESCHEDULED);
         AvailabilitySlot prior=availabilitySlotRepository.findByIdForUpdate(old.getSlot().getId()).orElseThrow();
         prior.setBooked(false);
-        notifications.appointmentChanged(old,Event.APPOINTMENT_RESCHEDULED);
+        notifications.appointmentChanged(old,NotificationTemplate.APPOINTMENT_RESCHEDULED);
         return bookAppointment(email,new BookingRequestDto(newSlotId,old.getReasonForVisit()==null?reason:old.getReasonForVisit()),old.getDependentId(),old.getMode());
     }
 

@@ -2,13 +2,12 @@ package com.learning.carelink;
 
 import com.learning.carelink.appointment.domain.Appointment;
 import com.learning.carelink.auth.domain.AccountEmailCode;
-import com.learning.carelink.notification.domain.PendingEmail;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.learning.carelink.account.domain.Account;
 import com.learning.carelink.hospital.domain.Hospital;
 import com.learning.carelink.auth.domain.AccountEmailCode.Purpose;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import com.learning.carelink.account.domain.Role;
 import com.learning.carelink.account.domain.AccountRepository;
 import com.learning.carelink.hospital.domain.HospitalRepository;
@@ -65,6 +64,12 @@ class RegistrationVerificationTest {
     @Autowired com.learning.carelink.auth.application.SessionService sessions;
     @Autowired AccountMailService mail;
     @MockitoBean JavaMailSender sender;
+
+    @Autowired com.learning.carelink.notification.application.EmailNotifications notifications;
+    @Autowired com.learning.carelink.notification.application.NotificationOutboxWorker outbox;
+    @Autowired com.learning.carelink.notification.application.RealtimeEvents realtime;
+    @Autowired com.learning.carelink.notification.application.EventStreams streams;
+    @Autowired org.springframework.transaction.support.TransactionTemplate transactions;
 
     private final Queue<MimeMessage> sent = new ArrayDeque<>();
 
@@ -197,15 +202,45 @@ class RegistrationVerificationTest {
         mvc.perform(post(approval).header("Authorization", reviewer)).andExpect(status().isNoContent());
         mvc.perform(get("/api/dashboard").header("Authorization", doctor)).andExpect(status().isOk());
         mvc.perform(get("/api/doctors")).andExpect(jsonPath("$[?(@.id == " + profile + ")]").isNotEmpty());
-        assertThat(jdbc.queryForList("select event from pending_emails where recipient = ?", String.class, email))
+        assertThat(jdbc.queryForList("select o.template from outbox_events o join accounts a on a.id=o.recipient_id where a.email = ?", String.class, email))
                 .containsExactlyInAnyOrder("EMAIL_VERIFIED", "SIGN_IN", "DOCTOR_APPROVED");
-        assertThat(jdbc.queryForList("select event from pending_emails where recipient = ?", String.class, admin.getEmail()))
+        assertThat(jdbc.queryForList("select o.template from outbox_events o join accounts a on a.id=o.recipient_id where a.email = ?", String.class, admin.getEmail()))
                 .containsExactlyInAnyOrder("DOCTOR_APPLIED", "SIGN_IN");
+    }
+
+    @Test void outboxRetriesAndRecordsDelivery() throws Exception {
+        Account recipient=accounts.save(Account.builder().email("outbox@example.invalid").password(passwords.encode(INITIAL_PASSWORD)).verified(true).role(Role.PATIENT).build());
+        notifications.enqueue(recipient,NotificationTemplate.APPOINTMENT_BOOKED);
+        long id=jdbc.queryForObject("SELECT id FROM outbox_events WHERE recipient_id=?",Long.class,recipient.getId());
+        jdbc.update("UPDATE outbox_events SET next_attempt_at=now()-interval '1 day' WHERE id=?",id);
+        doThrow(new MailSendException("Synthetic failure")).when(sender).send(any(MimeMessage.class));
+        transactions.executeWithoutResult(tx->outbox.deliverOne());
+        assertThat(jdbc.queryForObject("SELECT status FROM outbox_events WHERE id=?",String.class,id)).isEqualTo("FAILED");
+        assertThat(jdbc.queryForObject("SELECT attempts FROM outbox_events WHERE id=?",Integer.class,id)).isEqualTo(1);
+        captureMail();
+        jdbc.update("UPDATE outbox_events SET next_attempt_at=now()-interval '1 day' WHERE id=?",id);
+        transactions.executeWithoutResult(tx->outbox.deliverOne());
+        assertThat(jdbc.queryForObject("SELECT status FROM outbox_events WHERE id=?",String.class,id)).isEqualTo("SENT");
+        assertThat(sent.remove().getSubject()).isEqualTo(NotificationTemplate.APPOINTMENT_BOOKED.subject());
+    }
+
+    @Test void eventStreamRoutesOnlyToItsRecipient() throws Exception {
+        Account recipient=accounts.save(Account.builder().email("stream@example.test").password(passwords.encode(INITIAL_PASSWORD)).verified(true).role(Role.PATIENT).build());
+        Account outsider=accounts.save(Account.builder().email("stream-other@example.test").password(passwords.encode(INITIAL_PASSWORD)).verified(true).role(Role.PATIENT).build());
+        String token=sessionToken(recipient);
+        var result=mvc.perform(get("/api/v1/events").header("Authorization","Bearer "+token)).andExpect(request().asyncStarted()).andReturn();
+        realtime.user(outsider.getId(),"private.other");
+        realtime.user(recipient.getId(),"appointment.updated");
+        streams.dispatch();
+        assertThat(result.getResponse().getContentAsString()).contains("appointment.updated").doesNotContain("private.other");
+        sessions.logoutAll(new AccountUserDetails(recipient));
+        streams.dispatch();
+        mvc.perform(asyncDispatch(result)).andExpect(status().isOk());
     }
 
     @Test void gmailSendsTheAppointmentNoticeAsPlainText() throws Exception {
         String recipient = "booking-notice@example.invalid";
-        Event event = Event.APPOINTMENT_BOOKED;
+        NotificationTemplate event = NotificationTemplate.APPOINTMENT_BOOKED;
         assertThat(mail.sendNotice(recipient, event.subject(), event.message())).isTrue();
         MimeMessage message = sent.remove();
         assertThat(message.getAllRecipients()[0].toString()).isEqualTo(recipient);

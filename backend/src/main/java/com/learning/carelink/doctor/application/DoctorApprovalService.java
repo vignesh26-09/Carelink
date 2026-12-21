@@ -8,7 +8,7 @@ import com.learning.carelink.common.error.ResourceNotFoundException;
 import com.learning.carelink.common.security.AccountUserDetails;
 import com.learning.carelink.common.security.ClinicalScope;
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import com.learning.carelink.storage.application.CertificateService;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -52,7 +52,7 @@ public class DoctorApprovalService {
         if(members.isEmpty()) throw new IllegalArgumentException("A membership already exists for this hospital.");
         accounts.findByRoleAndActiveTrue(com.learning.carelink.account.domain.Role.CLINIC_ADMIN).stream()
             .filter(a->a.isVerified()&&!a.isMasterAdmin()&&hospital.equals(a.getHospitalId()))
-            .forEach(a->notifications.enqueue(a,Event.DOCTOR_APPLIED));
+            .forEach(a->notifications.enqueue(a,NotificationTemplate.DOCTOR_APPLIED));
         return members.getFirst();
     }
 
@@ -90,7 +90,7 @@ public class DoctorApprovalService {
         jdbc.update("UPDATE doctor_hospital_memberships SET status='APPROVED',approved_by=?,approved_at=now(),rejection_reason=NULL WHERE public_id=?",
             reviewer.getAccount().getId(),id);
         refreshGate(doctor,review.doctorId());
-        notifications.enqueue(doctor,Event.DOCTOR_APPROVED);
+        notifications.enqueue(doctor,NotificationTemplate.DOCTOR_APPROVED);
     }
 
     @Transactional
@@ -101,7 +101,7 @@ public class DoctorApprovalService {
         jdbc.update("UPDATE doctor_hospital_memberships SET status='REJECTED',rejection_reason=? WHERE public_id=?",
                 reason.strip(),id);
         refreshGate(doctor,review.doctorId());
-        notifications.enqueue(doctor,Event.DOCTOR_REJECTED);
+        notifications.enqueue(doctor,NotificationTemplate.DOCTOR_REJECTED);
     }
 
     @Transactional
@@ -111,7 +111,7 @@ public class DoctorApprovalService {
         Account doctor=accounts.findByIdForUpdate(review.accountId()).orElseThrow();
         jdbc.update("UPDATE doctor_hospital_memberships SET status='SUSPENDED',rejection_reason=? WHERE public_id=?",reason.strip(),id);
         refreshGate(doctor,review.doctorId());
-        notifications.enqueue(doctor,Event.DOCTOR_SUSPENDED);
+        notifications.enqueue(doctor,NotificationTemplate.DOCTOR_SUSPENDED);
     }
 
     @Transactional
@@ -121,7 +121,7 @@ public class DoctorApprovalService {
         Account doctor=accounts.findByIdForUpdate(review.accountId()).orElseThrow();
         jdbc.update("UPDATE doctor_hospital_memberships SET status='APPROVED',rejection_reason=NULL WHERE public_id=?",id);
         refreshGate(doctor,review.doctorId());
-        notifications.enqueue(doctor,Event.DOCTOR_APPROVED);
+        notifications.enqueue(doctor,NotificationTemplate.DOCTOR_APPROVED);
     }
 
     public org.springframework.http.ResponseEntity<byte[]> certificate(AccountUserDetails reviewer,UUID id) {

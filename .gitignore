@@ -14,3 +14,5 @@
 **/.npmrc
 **/*.pid
 /.local-legacy-artifacts/
+
+**/data/uploads/

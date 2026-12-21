@@ -15,4 +15,5 @@ carelink:
     cors.allowed-origins: http://localhost:5173
   mail.sign-in-url: http://localhost:5173/
   payments.demo-enabled: true
+  storage.path: target/test-uploads
   notifications.delivery-enabled: false

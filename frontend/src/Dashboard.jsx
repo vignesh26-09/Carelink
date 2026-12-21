@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useLiveQuery } from "./live";
+import NotificationBell from "./components/NotificationBell.jsx";
 import AccountProfile from "./components/AccountProfile.jsx";
 import PrescriptionTable, { prescriptionInstructions } from "./components/PrescriptionTable.jsx";
 import careGarden from "./assets/care-garden.jpg";
@@ -66,6 +67,7 @@ export default function Dashboard({session,initialTab,doctors,doctorError,loadDo
         </button>}
       </div>
       <nav aria-label="Dashboard sections">{tabs.map(([key,label]) => <button key={key} aria-current={tab === key ? "page" : undefined} onClick={() => open(key)}>{label}</button>)}</nav>
+      <NotificationBell api={api}/>
       <button type="button" className="dashboard-user" aria-label={`View profile for ${accountName}`} onClick={() => open("profile")}>
         <span className="dashboard-user-avatar" aria-hidden="true">{accountName.slice(0, 1)}</span>
         <span><strong>{accountName}</strong><small>{roleLabel}</small></span>

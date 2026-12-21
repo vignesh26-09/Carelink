@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 6 - Notifications, billing, private files and realtime
+
+- Replaced the legacy email queue worker with a PostgreSQL outbox, in-app inbox, retry/dead-letter state and appointment reminders.
+- Added per-hospital/year invoice numbering, configurable line tax, simulated gateway and hospital-scoped full refunds.
+- Added server-generated invoice, receipt and prescription PDFs, private local/S3/database storage, image thumbnails and orphan cleanup.
+- Added authenticated SSE invalidation, browser notification centre, scoped audit filters/export and retention.
+
 ## Phase 5 - Authentication and security
 
 - Added rotating refresh-token families, logout/revoke endpoints, session-aware JWTs and browser memory access tokens.

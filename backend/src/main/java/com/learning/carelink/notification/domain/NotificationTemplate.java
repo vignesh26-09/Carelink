@@ -1,21 +1,8 @@
 package com.learning.carelink.notification.domain;
 
-import com.learning.carelink.account.domain.Account;
-import com.learning.carelink.appointment.domain.Appointment;
-
-import jakarta.persistence.*;
-import java.time.Instant;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-
-@Entity
-@Table(name = "pending_emails", indexes = @Index(columnList = "send_after,id"))
-@Getter
-@NoArgsConstructor(access = lombok.AccessLevel.PROTECTED)
-public class PendingEmail {
-    public enum Event {
+public enum NotificationTemplate {
         SIGN_IN("New sign-in", "A new sign-in to your CareLink account was recorded. If you did not sign in, change your password."),
-        EMAIL_VERIFIED("Email verified", "Your CareLink email is verified."),
+        EMAIL_VERIFIED("Email verified", "Welcome to CareLink. Your email is verified and you can now sign in."),
         APPOINTMENT_BOOKED("Appointment booked", "An appointment was booked."),
         APPOINTMENT_CONFIRMED("Appointment confirmed", "An appointment was confirmed."),
         APPOINTMENT_CANCELLED("Appointment cancelled", "An appointment was cancelled."),
@@ -35,12 +22,16 @@ public class PendingEmail {
         ACCOUNT_CREATED("Account created", "Your CareLink account was created. Contact your clinic for access details."),
         ACCOUNT_DISABLED("Account deactivated", "Your CareLink account was deactivated."),
         ACCOUNT_ENABLED("Account reactivated", "Your CareLink account was reactivated."),
+        APPOINTMENT_REMINDER_24H("Appointment reminder", "Your appointment is coming up within 24 hours."),
+        APPOINTMENT_REMINDER_1H("Appointment reminder", "Your appointment is coming up within one hour."),
+        INVOICE_ISSUED("Invoice available", "Your invoice is ready for review."),
+        PAYMENT_REFUNDED("Payment refunded", "A payment refund has been recorded. Open CareLink for details."),
         AVAILABILITY_CHANGED("Availability updated", "Your appointment availability was updated.");
 
         private final String subject;
         private final String text;
 
-        Event(String subject, String text) {
+        NotificationTemplate(String subject, String text) {
             this.subject = subject;
             this.text = text;
         }
@@ -48,27 +39,3 @@ public class PendingEmail {
         public String subject() { return "CareLink: " + subject; }
         public String message() { return text + "\n\nSign in to CareLink for details."; }
     }
-
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-    @Column(nullable = false, length = 254)
-    private String recipient;
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private Event event;
-    @Column(name = "send_after", nullable = false)
-    private Instant sendAfter;
-    @Column(nullable = false)
-    private int attempts;
-
-    public PendingEmail(String recipient, Event event) {
-        this.recipient = recipient;
-        this.event = event;
-        sendAfter = Instant.now();
-    }
-
-    public void retry() {
-        attempts++;
-        sendAfter = Instant.now().plusSeconds(60L * (1L << Math.min(attempts - 1, 6)));
-    }
-}

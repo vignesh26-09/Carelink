@@ -50,6 +50,8 @@ public class GmailRegistrationMailer {
         send(recipient, subject, text, null);
     }
 
+    public void sendMultipartNotice(String recipient,String subject,String text,String html) { send(recipient,subject,text,html); }
+
     private void send(String recipient, String subject, String text, String html) {
         try {
             var message = sender.createMimeMessage();

@@ -5,7 +5,7 @@ import com.learning.carelink.common.api.PageResponse;
 import com.learning.carelink.common.error.ResourceNotFoundException;
 import com.learning.carelink.common.security.ClinicalScope;
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.UUID;
@@ -49,7 +49,7 @@ public class StaffService {
         account=accounts.save(account);
         jdbc.update("INSERT INTO staff_profiles(account_id,hospital_id,full_name,phone,qualification) VALUES(?,?,?,?,?)",
             account.getId(),hospital,name.strip(),phone,qualification);
-        notifications.enqueue(account,Event.ACCOUNT_CREATED);
+        notifications.enqueue(account,NotificationTemplate.ACCOUNT_CREATED);
         return byAccount(account.getId());
     }
 
@@ -62,7 +62,7 @@ public class StaffService {
         if(account.isActive()!=active) {
             account.setActive(active);
             account.invalidateSessions();
-            notifications.enqueue(account,active?Event.ACCOUNT_ENABLED:Event.ACCOUNT_DISABLED);
+            notifications.enqueue(account,active?NotificationTemplate.ACCOUNT_ENABLED:NotificationTemplate.ACCOUNT_DISABLED);
         }
         Staff staff=byAccount(accountId);
         return new Staff(staff.id(),staff.name(),staff.email(),staff.phone(),active);

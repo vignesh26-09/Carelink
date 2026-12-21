@@ -149,7 +149,7 @@ public class SessionService {
         String notice=null;
         if (newSession) {
             jdbc.update("UPDATE accounts SET last_login_at=now() WHERE id=?",account.getId());
-            notice=notifications.enqueue(account,com.learning.carelink.notification.domain.PendingEmail.Event.SIGN_IN);
+            notice=notifications.enqueue(account,com.learning.carelink.notification.domain.NotificationTemplate.SIGN_IN);
         }
         String access = jwt.generateToken(Map.of("sid",family.toString()),new AccountUserDetails(account));
         return new Issued(AuthResponseDto.builder().token(access).email(account.getEmail()).role(account.getRole()).emailNotification(notice).build(),token);
@@ -188,7 +188,7 @@ public class SessionService {
         accounts.save(account);
         jdbc.update("UPDATE refresh_tokens SET revoked_at=now() WHERE account_id=? AND revoked_at IS NULL",account.getId());
         jdbc.update("DELETE FROM mfa_challenges WHERE account_id=?",account.getId());
-        notifications.enqueue(account,com.learning.carelink.notification.domain.PendingEmail.Event.PASSWORD_RESET);
+        notifications.enqueue(account,com.learning.carelink.notification.domain.NotificationTemplate.PASSWORD_RESET);
         return true;
     }
 

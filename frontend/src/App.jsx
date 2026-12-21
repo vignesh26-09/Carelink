@@ -4,6 +4,7 @@ import { announceChange, useLiveQuery } from "./live";
 import FlipCard from "./components/FlipCard.jsx";
 import LandingPage from "./components/LandingPage.jsx";
 import PatientDetailsFields from "./components/PatientDetailsFields.jsx";
+import NotificationBell from "./components/NotificationBell.jsx";
 import AccountProfile from "./components/AccountProfile.jsx";
 import { hospitals } from "./hospitals.js";
 const SignIn = lazy(() => import("./components/SignIn.jsx"));
@@ -98,6 +99,45 @@ export default function App() {
     if (options.method && options.method !== "GET") announceChange();
     return data;
   }, [refreshAccess]);
+  useEffect(() => {
+    if (!session?.email) return undefined;
+    const controller = new AbortController();
+    let lastId = "";
+    let retry;
+    async function connect() {
+      try {
+        const headers = { Authorization: `Bearer ${accessToken.current}` };
+        if (lastId) headers["Last-Event-ID"] = lastId;
+        const response = await fetch("/api/v1/events", { headers, signal: controller.signal });
+        if (response.status === 401) { if (!(await refreshAccess())) return; }
+        else if (response.ok && response.body) {
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          try {
+            while (!controller.signal.aborted) {
+              const chunk = await reader.read();
+              if (chunk.done) break;
+              buffer += decoder.decode(chunk.value, { stream: true });
+              const frames = buffer.split(/\r?\n\r?\n/);
+              buffer = frames.pop() || "";
+              for (const frame of frames) {
+                const event = frame.match(/^event:\s*(.+)$/m)?.[1];
+                const id = frame.match(/^id:\s*(.+)$/m)?.[1];
+                if (id) lastId = id;
+                if (event && event !== "ready") window.dispatchEvent(new Event("carelink:changed"));
+              }
+            }
+          } finally { reader.releaseLock(); }
+        }
+      } catch (error) {
+        if (error.name === "AbortError") return;
+      }
+      if (!controller.signal.aborted) retry = window.setTimeout(connect, 5000);
+    }
+    void connect();
+    return () => { controller.abort(); clearTimeout(retry); };
+  }, [session?.email, refreshAccess]);
   const hospitalQuery = useLiveQuery(signal => api("/api/hospitals", { signal }), [api]);
   const hospitalNetwork = hospitalQuery.data?.length ? hospitalQuery.data : hospitals;
   const selectedHospital = hospitalNetwork.find(h => h.id === (session?.hospitalId || hospitalId)) || hospitalNetwork[0];
@@ -232,7 +272,7 @@ export default function App() {
       <div className="brand-area"><button className="brand" onClick={() => setPage(session ? workspacePage(session) : "home")}><span className="brand-mark">✦</span>CareLink</button>{session?.role === "PATIENT" && <button className="hospital-chip" onClick={() => setPage("hospitals")} aria-label="Choose hospital"><span className="hospital-chip-dot"/> {selectedHospital.name}<span>⌄</span></button>}</div>
       <nav aria-label="Main navigation">
         {session && !pendingDoctor(session) && !hospitalAdmin && <button onClick={() => setPage("doctors")}>Doctors</button>}
-        {session ? <><button type="button" className="account-chip" aria-label={`View profile for ${session.fullName}`} onClick={openProfile}>{session.fullName} · {hospitalAdmin ? "Hospital administrator" : roles[session.role]}</button><button onClick={signOut}>Sign out</button></>
+        {session ? <><NotificationBell api={api}/><button type="button" className="account-chip" aria-label={`View profile for ${session.fullName}`} onClick={openProfile}>{session.fullName} · {hospitalAdmin ? "Hospital administrator" : roles[session.role]}</button><button onClick={signOut}>Sign out</button></>
           : <><button className="button small" onClick={() => setPage("login")}>Sign in</button><button className="quiet" onClick={() => setPage("register")}>Create account</button></>}
       </nav>
     </header>}

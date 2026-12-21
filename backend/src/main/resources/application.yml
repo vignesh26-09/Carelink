@@ -85,8 +85,16 @@ carelink:
     provider: smtp
     api-key: ${RESEND_API_KEY:}
     sign-in-url: ${APP_BASE_URL}
-  payments: { provider: simulated, demo-enabled: false, currency: INR }
-  storage: { type: local, path: "${STORAGE_PATH:./data/uploads}", max-size: 5MB, allowed-types: application/pdf,image/jpeg,image/png }
+  payments: { provider: "${PAYMENT_PROVIDER:simulated}", demo-enabled: false, currency: INR, tax-rate: "${PAYMENT_TAX_RATE:0}", webhook-secret: "${RAZORPAY_WEBHOOK_SECRET:}" }
+  storage:
+    type: ${STORAGE_TYPE:local}
+    path: ${STORAGE_PATH:./data/uploads}
+    max-size: 5MB
+    allowed-types: application/pdf,image/jpeg,image/png
+    endpoint: ${S3_ENDPOINT:}
+    bucket: ${S3_BUCKET:}
+    access-key: ${S3_ACCESS_KEY:}
+    secret-key: ${S3_SECRET_KEY:}
   notifications: { reminder-hours: "24,1", outbox-poll-seconds: 15, max-attempts: 5, delivery-enabled: true }
   audit: { retention-days: 2555 }
   migration.adopt-legacy-schema: ${CARELINK_ADOPT_LEGACY_SCHEMA:false}

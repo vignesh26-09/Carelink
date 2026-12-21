@@ -202,3 +202,13 @@
   .workspace .dashboard-user { max-width: 45%; }
   .workspace-visit { padding: 14px; }
 }
+
+.notification-center { position:relative; display:inline-flex; align-items:center; }
+.notification-count { background:#0e5f5b; color:white; border-radius:99px; padding:2px 7px; font-size:.8rem; }
+.notification-panel { position:absolute; right:0; top:calc(100% + 10px); width:min(360px, 90vw); z-index:80; background:#fff; color:#183835; border:1px solid #b9d1ca; border-radius:16px; padding:16px; box-shadow:0 12px 35px #0e5f5b25; max-height:70vh; overflow:auto; }
+.notification-panel h2 { font-size:1rem; margin:0; }
+.notification-panel ul { list-style:none; padding:0; margin:12px 0 0; }
+.notification-panel li { border-top:1px solid #d9e5e1; padding:12px 0; }
+.notification-panel li p { font-size:.88rem; margin:5px 0; }
+.notification-panel li button { margin-left:8px; }
+@media(max-width:600px) { .notification-panel { position:fixed; right:12px; top:80px; width:calc(100vw - 24px); } }

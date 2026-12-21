@@ -2,7 +2,6 @@ package com.learning.carelink.auth.application;
 
 import com.learning.carelink.auth.domain.AccountEmailCode;
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail;
 import com.learning.carelink.notification.infra.GmailRegistrationMailer;
 
 import com.learning.carelink.patient.api.RegisterPatientDto;
@@ -11,7 +10,7 @@ import com.learning.carelink.account.domain.Account;
 import com.learning.carelink.auth.domain.AccountEmailCode.Purpose;
 import com.learning.carelink.patient.domain.PatientProfile;
 import com.learning.carelink.doctor.domain.DoctorProfile;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import com.learning.carelink.account.domain.Role;
 import com.learning.carelink.account.application.AccountAccessService;
 import com.learning.carelink.patient.application.PatientProfileService;
@@ -134,11 +133,11 @@ public class RegistrationService {
             return false;
         }
         account.verifyEmail();
-        notifications.enqueue(account, Event.EMAIL_VERIFIED);
+        notifications.enqueue(account, NotificationTemplate.EMAIL_VERIFIED);
         if (account.getRole() == Role.DOCTOR && !account.isDoctorApproved()) {
             accounts.findByRoleAndActiveTrue(Role.CLINIC_ADMIN).stream().filter(Account::isVerified)
                     .filter(admin -> !admin.isMasterAdmin() && java.util.Objects.equals(admin.getHospitalId(), account.getHospitalId()))
-                    .forEach(admin -> notifications.enqueue(admin, Event.DOCTOR_APPLIED));
+                    .forEach(admin -> notifications.enqueue(admin, NotificationTemplate.DOCTOR_APPLIED));
         }
         return true;
     }

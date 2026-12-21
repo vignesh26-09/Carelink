@@ -1,10 +1,9 @@
 package com.learning.carelink.patient.application;
 
-import com.learning.carelink.notification.domain.PendingEmail;
 import com.learning.carelink.patient.domain.PatientProfileRepository;
 import java.util.List;
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import com.learning.carelink.patient.domain.PatientProfile;
 import com.learning.carelink.account.domain.Account;
 import com.learning.carelink.common.security.ClinicalScope;
@@ -36,7 +35,7 @@ public class PatientService {
         if (account.isActive()) {
             account.setActive(false);
             account.invalidateSessions();
-            notifications.enqueue(account, Event.ACCOUNT_DISABLED);
+            notifications.enqueue(account, NotificationTemplate.ACCOUNT_DISABLED);
         }
     }
 }

@@ -3,7 +3,7 @@ package com.learning.carelink.appointment.application;
 import com.learning.carelink.appointment.domain.*;
 import com.learning.carelink.common.config.CarelinkProperties;
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import com.learning.carelink.scheduling.application.SlotAccessService;
 import java.time.Instant;
 import java.time.LocalDateTime;
@@ -37,7 +37,7 @@ public class BookingMaintenance {
                         && appointment.getRequestedAt()!=null && appointment.getRequestedAt().isBefore(deadline)) {
                     AppointmentTransitions.transition(appointment,AppointmentStatus.EXPIRED);
                     slots.findByIdForUpdate(appointment.getSlot().getId()).ifPresent(slot->slot.setBooked(false));
-                    notifications.appointmentChanged(appointment,Event.APPOINTMENT_EXPIRED);
+                    notifications.appointmentChanged(appointment,NotificationTemplate.APPOINTMENT_EXPIRED);
                 }
             }));
         }
@@ -45,7 +45,7 @@ public class BookingMaintenance {
             transactions.executeWithoutResult(status->appointments.findByIdForUpdate(id).ifPresent(appointment->{
                 if (appointment.getStatus()==AppointmentStatus.CONFIRMED && appointment.getSlot().getStartTime().isBefore(grace)) {
                     AppointmentTransitions.transition(appointment,AppointmentStatus.NO_SHOW);
-                    notifications.appointmentChanged(appointment,Event.APPOINTMENT_NO_SHOW);
+                    notifications.appointmentChanged(appointment,NotificationTemplate.APPOINTMENT_NO_SHOW);
                 }
             }));
         }

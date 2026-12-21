@@ -178,3 +178,24 @@ All successful password, email-code and Google sign-in responses either contain 
 | POST | `/api/v1/auth/change-password` | Verify `currentPassword`, set `newPassword`, revoke sessions |
 
 Rate-limited requests return 429. Invalid, expired or revoked sessions return 401; unauthorized scope returns 403. Cookie endpoints reject unapproved origins and missing CSRF headers. The production refresh cookie is Secure, HttpOnly, SameSite=Strict. Existing sign-in and password reset URLs remain supported.
+
+## Phase 6 notifications, billing and storage
+
+| Method | Path | Scope and purpose |
+| --- | --- | --- |
+| GET | `/api/v1/notifications` | Own paginated inbox; optional `unread=true` |
+| GET | `/api/v1/notifications/unread-count` | Own unread count |
+| PATCH | `/api/v1/notifications/{id}/read` | Mark owned notice read |
+| POST | `/api/v1/notifications/read-all` | Mark all owned notices read |
+| GET | `/api/v1/events` | Bearer-authenticated SSE; optional `Last-Event-ID` |
+| GET | `/api/v1/appointments/{id}/invoice.pdf` | Patient/doctor owner, PDF invoice |
+| GET | `/api/v1/appointments/{id}/receipt.pdf` | Patient/doctor owner, paid receipt |
+| GET | `/api/v1/appointments/{id}/prescription.pdf` | Patient/doctor owner, completed consultation prescription |
+| POST | `/api/v1/admin/invoices/{id}/refund` | Assigned hospital administrator; full simulated refund with reason |
+| POST | `/api/v1/payments/razorpay/webhook` | Disabled unless configured; raw-body signature verification and event-ID deduplication |
+| GET | `/api/v1/patient/documents/{id}/thumbnail` | Private image thumbnail, owner only |
+| GET | `/api/v1/admin/audit/export` | Hospital-scoped CSV export with `from` and `to` UTC instants, at most 31 days and 10,000 rows |
+
+Audit list endpoints also accept `actorId`, `entityId`, `from` and `to`. Existing patient document methods stream private content. New uploads use the configured storage adapter. Older database-backed files remain readable.
+
+SSE sends invalidation names including `notification.created`, `notification.updated`, `appointment.updated`, `slot.changed` and `invoice.updated`, with opaque event IDs and no clinical payload. Connections follow the access-token lifetime and current session state. The browser reconnects and retains a 30-second refresh fallback.

@@ -12,7 +12,7 @@
 
 ## Scoped access and auditing
 
-Hospital context is derived from the current account, never from a client-supplied tenant header. Existing service-level checks constrain appointments, patient documents, doctor memberships and approval decisions. A method-security access evaluator checks ownership before clinical consultation reads. Platform administrators do not have routine access to clinical records. The API writes request-attempt and outcome audit rows around authenticated API handlers, including actor, effective role, resource type, UUID when available, hospital, IP and request ID. No request bodies, clinical field values, credentials or email codes are recorded. Audit coverage of scheduled/background PHI operations and domain-specific records remains part of Phase 6.
+Hospital context is derived from the current account, never from a client-supplied tenant header. Existing service-level checks constrain appointments, patient documents, doctor memberships and approval decisions. A method-security access evaluator checks ownership before clinical consultation reads. Platform administrators do not have routine access to clinical records. The API writes request-attempt and outcome audit rows around authenticated API handlers, including actor, effective role, resource type, UUID when available, hospital, IP and request ID. No request bodies, clinical field values, credentials or email codes are recorded. Audit records can be searched by action, entity, actor and date, and exported by the assigned hospital administrator. Retention deletes expired rows in bounded batches. Background PHI access and domain-specific audit events still require fuller coverage.
 
 Certificate and patient document uploads use size limits, content signatures and scoped downloads. Public doctor DTOs exclude account properties. Security headers include CSP, frame restrictions, HSTS on HTTPS, content-type protection, referrer and permissions policy. The existing frontend requires inline CSS and Google font sources until Phase 9, and permits external HTTPS image sources.
 
@@ -49,3 +49,11 @@ For key rotation, stop application writers, take an encrypted backup and verify 
 - Investigate suspected unauthorized PHI access using request and audit identifiers. Restrict affected access, preserve evidence, and coordinate notification decisions with the responsible organization. Do not place PHI or authentication secrets in incident tickets.
 
 CareLink remains under development. Independent security review, operational recovery exercises, exhaustive role and tenant testing, audit retention and additional PHI encryption are required before production use with real patient records.
+
+## Phase 6 processing and file protection
+
+Notification outbox payloads contain generic event names and recipient references rather than clinical content. Authentication codes and magic-link proofs are sent directly and are never persisted in an outbox as plaintext. The worker locks due rows with SKIP LOCKED and bounds retries; external email delivery is at least once if the provider accepts a message before a database failure. SSE invalidations are restricted to the current account or assigned hospital and include no PHI.
+
+Private files use server-generated keys, signature and size checks, bounded image decoding, checksums and an authorized download endpoint. Local files require a persistent private directory; use encrypted disks in deployment. S3 requires a private bucket and HTTPS in prod. The database adapter preserves persistence on ephemeral deployments. Uploads made under a different storage type require controlled object migration before switching adapters. Delete operations remove authorization metadata immediately; an orphan cleanup job removes unreferenced objects older than one day.
+
+Razorpay webhook signatures are validated against the original request bytes and duplicate event IDs are stored only once. The foundation does not create external payment orders or move real money. Simulated payment and refund operations are forbidden under the production profile. See [Razorpay webhook guidance](https://razorpay.com/docs/webhooks).

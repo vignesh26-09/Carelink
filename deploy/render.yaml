@@ -33,6 +33,8 @@ services:
           property: password
       - key: APP_BASE_URL
         value: "https://carelink-demo.onrender.com/"
+      - key: STORAGE_TYPE
+        value: database
       - key: MAIL_ENABLED
         value: "false"
       - key: CORS_ALLOWED_ORIGINS

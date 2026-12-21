@@ -2,7 +2,6 @@ package com.learning.carelink.doctor.application;
 
 import com.learning.carelink.account.domain.Role;
 import com.learning.carelink.doctor.api.RegisterDoctorDto;
-import com.learning.carelink.notification.domain.PendingEmail;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
@@ -15,7 +14,7 @@ import org.springframework.data.domain.Pageable;
 import com.learning.carelink.doctor.domain.DoctorProfileRepository;
 import com.learning.carelink.account.application.AccountAccessService;
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import lombok.*;
 @Service
 @RequiredArgsConstructor
@@ -45,7 +44,7 @@ public class DoctorService {
         DoctorProfile doctor = doctorProfileRepository.save(DoctorProfile.builder().account(account)
                 .fullName(dto.getFullName().strip()).specialization(dto.getSpecialization().strip())
                 .consultationFee(dto.getConsultationFee()).yearsOfExperience(dto.getYearsOfExperience()).build());
-        notifications.enqueue(account, Event.ACCOUNT_CREATED);
+        notifications.enqueue(account, NotificationTemplate.ACCOUNT_CREATED);
         return doctor;
     }
 
@@ -59,7 +58,7 @@ public class DoctorService {
         if (account.isActive()) {
             account.setActive(false);
             account.invalidateSessions();
-            notifications.enqueue(account, Event.ACCOUNT_DISABLED);
+            notifications.enqueue(account, NotificationTemplate.ACCOUNT_DISABLED);
         }
     }
 }

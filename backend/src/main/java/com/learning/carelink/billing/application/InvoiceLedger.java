@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class InvoiceLedger {
     private final JdbcTemplate jdbc;
+    private final com.learning.carelink.common.config.CarelinkProperties properties;
+    private final PaymentGateway gateway;
 
     public record InvoiceLine(String description,String quantity,String unitPrice,String tax) {}
     public record InvoiceSummary(java.util.UUID id,java.util.UUID appointmentId,String number,String status,String currency,String total) {}
@@ -45,22 +47,26 @@ public class InvoiceLedger {
     }
 
     @Transactional
-    public void issued(CareInvoice invoice,CarePlanDto plan) {
+    public void issued(CareInvoice invoice,CarePlanDto plan,InvoiceTotals totals) {
+        String hospitalKey=jdbc.queryForObject("SELECT coalesce(h.public_id::text,'UNASSIGNED') FROM appointments a LEFT JOIN hospitals h ON h.id=a.hospital_id WHERE a.id=?",String.class,invoice.getAppointment().getId());
+        int year=jdbc.queryForObject("SELECT extract(year FROM now() AT TIME ZONE coalesce(h.timezone,'Asia/Kolkata'))::int FROM appointments a LEFT JOIN hospitals h ON h.id=a.hospital_id WHERE a.id=?",Integer.class,invoice.getAppointment().getId());
+        long number=jdbc.queryForObject("INSERT INTO invoice_sequences(hospital_key,invoice_year,last_number) VALUES (?,?,1) ON CONFLICT(hospital_key,invoice_year) DO UPDATE SET last_number=invoice_sequences.last_number+1 RETURNING last_number",Long.class,hospitalKey,year);
+        String invoiceNumber="CL-"+hospitalKey+"-"+year+"-"+String.format(java.util.Locale.ROOT,"%06d",number);
         Long id=jdbc.queryForObject("""
-            INSERT INTO invoices(appointment_id,hospital_id,number,status,subtotal,tax,total,issued_at,legacy_invoice_id)
-            SELECT a.id,a.hospital_id,?,'ISSUED',?,0,?,now(),? FROM appointments a WHERE a.id=?
+            INSERT INTO invoices(appointment_id,hospital_id,number,status,subtotal,tax,total,currency,issued_at,legacy_invoice_id)
+            SELECT a.id,a.hospital_id,?,'ISSUED',?,?,?,?,now(),? FROM appointments a WHERE a.id=?
             RETURNING id
-            """,Long.class,"LEGACY-"+invoice.getId(),invoice.getTotal(),invoice.getTotal(),invoice.getId(),invoice.getAppointment().getId());
+            """,Long.class,invoiceNumber,totals.subtotal(),totals.tax(),totals.total(),properties.payments().currency(),invoice.getId(),invoice.getAppointment().getId());
         jdbc.update("""
-            INSERT INTO invoice_lines(invoice_id,hospital_id,description,quantity,unit_price,legacy_position)
-            SELECT id,hospital_id,'Consultation',1,?,0 FROM invoices WHERE id=?
-            """,invoice.getDoctorFee(),id);
+            INSERT INTO invoice_lines(invoice_id,hospital_id,description,quantity,unit_price,tax,legacy_position)
+            SELECT id,hospital_id,'Consultation',1,?,?,0 FROM invoices WHERE id=?
+            """,invoice.getDoctorFee(),totals.lineTaxes().getFirst(),id);
         for(int position=0;position<plan.medicines().size();position++) {
             var medicine=plan.medicines().get(position);
             jdbc.update("""
-                INSERT INTO invoice_lines(invoice_id,hospital_id,description,quantity,unit_price,legacy_position)
-                SELECT id,hospital_id,?,?,?,? FROM invoices WHERE id=?
-                """,medicine.name(),medicine.quantity(),medicine.unitPrice(),position+1,id);
+                INSERT INTO invoice_lines(invoice_id,hospital_id,description,quantity,unit_price,tax,legacy_position)
+                SELECT id,hospital_id,?,?,?,?,? FROM invoices WHERE id=?
+                """,medicine.name(),medicine.quantity(),medicine.unitPrice(),totals.lineTaxes().get(position+1),position+1,id);
         }
     }
 
@@ -71,11 +77,13 @@ public class InvoiceLedger {
 
     @Transactional
     public void paid(CareInvoice invoice) {
+        String key="legacy-demo-"+invoice.getId();
+        var result=gateway.capture(key,invoice.getTotal(),properties.payments().currency());
         jdbc.update("UPDATE invoices SET status='PAID',paid_at=now(),version=version+1 WHERE legacy_invoice_id=? AND status='ACCEPTED'",invoice.getId());
         jdbc.update("""
-            INSERT INTO payments(invoice_id,hospital_id,status,amount,gateway,idempotency_key,created_at)
-            SELECT id,hospital_id,'SUCCEEDED',total,'simulated',?,now() FROM invoices WHERE legacy_invoice_id=?
+            INSERT INTO payments(invoice_id,hospital_id,status,amount,currency,gateway,gateway_ref,idempotency_key,created_at)
+            SELECT id,hospital_id,'SUCCEEDED',total,currency,?,?,?,now() FROM invoices WHERE legacy_invoice_id=?
             ON CONFLICT(idempotency_key) DO NOTHING
-            ""","legacy-demo-"+invoice.getId(),invoice.getId());
+            """,result.gateway(),result.reference(),key,invoice.getId());
     }
 }

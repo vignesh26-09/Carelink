@@ -8,10 +8,9 @@ import com.learning.carelink.billing.domain.CareInvoice;
 import com.learning.carelink.billing.domain.CareInvoiceRepository;
 import com.learning.carelink.billing.domain.InvoiceStatus;
 import com.learning.carelink.notification.application.EmailNotifications;
-import com.learning.carelink.notification.domain.PendingEmail;
 
 import com.learning.carelink.consultation.api.CarePlanDto;
-import com.learning.carelink.notification.domain.PendingEmail.Event;
+import com.learning.carelink.notification.domain.NotificationTemplate;
 import com.learning.carelink.common.error.ResourceNotFoundException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
@@ -52,20 +51,22 @@ public class CarePlanService {
             .map(m -> m.unitPrice().multiply(BigDecimal.valueOf(m.quantity())))
             .reduce(BigDecimal.ZERO, BigDecimal::add).setScale(2, RoundingMode.UNNECESSARY);
         BigDecimal fee = a.getConsultationFeeSnapshot() != null ? a.getConsultationFeeSnapshot() : a.getDoctor().getConsultationFee();
+        InvoiceTotals totals=InvoiceTotals.calculate(fee,dto.medicines(),properties.payments().taxRate());
         String items;
         try { items = json.writeValueAsString(dto.medicines()); }
         catch (com.fasterxml.jackson.core.JsonProcessingException ex) { throw new IllegalArgumentException("Invalid medicine details."); }
         CareInvoice invoice = invoices.save(CareInvoice.builder().appointment(a).doctorFee(fee)
-            .medicineTotal(medicineTotal).total(fee.add(medicineTotal)).itemsJson(items)
+            .medicineTotal(medicineTotal).total(totals.total()).itemsJson(items)
             .status(InvoiceStatus.ISSUED).inPersonRequired(dto.inPersonRequired()).referralNote(dto.referralNote())
             .outcome(dto.outcome().name()).issuedAt(LocalDateTime.now()).deliveryStatus("NOT_REQUESTED").build());
-        ledger.issued(invoice,dto);
+        ledger.issued(invoice,dto,totals);
         records.completeCarePlan(id,dto);
         a.setInvoice(invoice);
         a.setDiagnosis(dto.diagnosis().strip());
         a.setMedications(dto.medicines().stream().map(CarePlanDto.Medicine::name).collect(java.util.stream.Collectors.joining(", ")));
         AppointmentTransitions.transition(a,AppointmentStatus.COMPLETED);
-        notifications.appointmentChanged(a, Event.CONSULTATION_COMPLETED);
+        notifications.appointmentChanged(a, NotificationTemplate.CONSULTATION_COMPLETED);
+        notifications.enqueue(a.getPatient().getAccount(),NotificationTemplate.INVOICE_ISSUED);
         return invoice;
     }
     private CareInvoice patientInvoice(String email, Appointment a) {
@@ -79,7 +80,7 @@ public class CarePlanService {
         if (invoice.getStatus() == InvoiceStatus.ISSUED) {
             invoice.setAcceptedAt(LocalDateTime.now()); invoice.setStatus(InvoiceStatus.ACCEPTED);
             ledger.accepted(invoice);
-            notifications.appointmentChanged(invoice.getAppointment(), Event.INVOICE_ACCEPTED);
+            notifications.appointmentChanged(invoice.getAppointment(), NotificationTemplate.INVOICE_ACCEPTED);
         }
         return invoice;
     }
@@ -92,7 +93,7 @@ public class CarePlanService {
         invoice.setStatus(InvoiceStatus.DEMO_PAID);
         ledger.paid(invoice); invoice.setPaidAt(LocalDateTime.now());
         invoice.setDeliveryStatus(!invoice.isInPersonRequired() && !invoice.getItemsJson().equals("[]") ? "DEMO_QUEUED" : "NOT_REQUIRED");
-        notifications.appointmentChanged(invoice.getAppointment(), Event.DEMO_PAYMENT);
+        notifications.appointmentChanged(invoice.getAppointment(), NotificationTemplate.DEMO_PAYMENT);
         return invoice;
     }
 }

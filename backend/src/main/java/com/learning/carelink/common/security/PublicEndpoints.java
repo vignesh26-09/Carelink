@@ -9,7 +9,7 @@ public final class PublicEndpoints {
             "/api/auth/verify-otp","/api/auth/resend-otp","/api/auth/google/exchange","/api/auth/google/complete-profile",
             "/api/auth/email-code/login/request","/api/auth/email-code/login/verify","/api/auth/email-code/login/link",
             "/api/auth/email-code/reset/request","/api/auth/email-code/reset/verify");
-    private static final Set<String> V1_POSTS = Set.of("/api/v1/auth/refresh","/api/v1/auth/logout","/api/v1/auth/mfa/verify");
+    private static final Set<String> V1_POSTS = Set.of("/api/v1/payments/razorpay/webhook","/api/v1/auth/refresh","/api/v1/auth/logout","/api/v1/auth/mfa/verify");
 
     public static boolean matches(String method,String path) {
         if (method.equals("POST") && V1_POSTS.contains(path)) return true;

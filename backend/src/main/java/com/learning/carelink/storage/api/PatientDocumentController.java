@@ -34,7 +34,7 @@ public class PatientDocumentController {
     }
     @GetMapping("/{id}")
     @io.swagger.v3.oas.annotations.Operation(summary="Download")
-    public ResponseEntity<byte[]> download(@AuthenticationPrincipal AccountUserDetails user,@PathVariable UUID id) {
+    public ResponseEntity<org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody> download(@AuthenticationPrincipal AccountUserDetails user,@PathVariable UUID id) {
         var document=documents.download(user.getAccount().getId(),id);
         String extension=switch(document.contentType()) {
             case "application/pdf" -> ".pdf";
@@ -44,7 +44,13 @@ public class PatientDocumentController {
         };
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.parseMediaType(document.contentType()))
             .header(HttpHeaders.CONTENT_DISPOSITION,ContentDisposition.attachment().filename("carelink-document"+extension).build().toString())
-            .body(document.bytes());
+            .contentLength(document.size()).body(output->{try(var input=document.stream()){input.transferTo(output);}});
+    }
+    @GetMapping(value="/{id}/thumbnail",produces=MediaType.IMAGE_JPEG_VALUE)
+    public ResponseEntity<org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody> thumbnail(@AuthenticationPrincipal AccountUserDetails user,@PathVariable UUID id) {
+        var document=documents.thumbnail(user.getAccount().getId(),id);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).contentType(MediaType.IMAGE_JPEG).contentLength(document.size())
+            .body(output->{try(var input=document.stream()){input.transferTo(output);}});
     }
     @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
     @io.swagger.v3.oas.annotations.Operation(summary="Delete")

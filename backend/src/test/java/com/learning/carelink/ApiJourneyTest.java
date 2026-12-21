@@ -207,8 +207,8 @@ class ApiJourneyTest {
         var upload=new org.springframework.mock.web.MockMultipartFile("file","synthetic.pdf","application/pdf",file);
         String document=result(mvc.perform(multipart("/api/v1/patient/documents").file(upload).param("kind","LAB_REPORT")
             .header("Authorization",own)).andExpect(status().isCreated())).get("id").asText();
-        mvc.perform(get("/api/v1/patient/documents/"+document).header("Authorization",own)).andExpect(status().isOk())
-            .andExpect(content().bytes(file));
+        var download=mvc.perform(get("/api/v1/patient/documents/"+document).header("Authorization",own)).andExpect(request().asyncStarted()).andReturn();
+        mvc.perform(asyncDispatch(download)).andExpect(status().isOk()).andExpect(content().bytes(file));
         mvc.perform(get("/api/v1/patient/documents/"+document).header("Authorization",other)).andExpect(status().isNotFound());
         mvc.perform(delete("/api/v1/patient/documents/"+document).header("Authorization",own)).andExpect(status().isNoContent());
     }
@@ -299,6 +299,16 @@ class ApiJourneyTest {
         mvc.perform(get("/api/v1/appointments/"+visit+"/invoice").header("Authorization",staff)).andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/appointments/"+visit+"/start").header("Authorization",doctorAuth))
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("IN_PROGRESS"));
+        mvc.perform(post("/api/v1/appointments/"+visit+"/complete").header("Authorization",doctorAuth).contentType("application/json").content(plan(false))).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/appointments/"+visit+"/accept").header("Authorization","Bearer "+patientToken)).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/appointments/"+visit+"/demo-pay").header("Authorization","Bearer "+patientToken)).andExpect(status().isOk());
+        String invoice=result(mvc.perform(get("/api/v1/appointments/"+visit+"/invoice").header("Authorization","Bearer "+patientToken)).andExpect(status().isOk())).get("invoice").get("id").asText();
+        String refundPath="/api/v1/admin/invoices/"+invoice+"/refund";
+        String refundRequest="{\"reason\":\"Synthetic refund\"}";
+        mvc.perform(post(refundPath).header("Authorization",staff).contentType("application/json").content(refundRequest)).andExpect(status().isForbidden());
+        for(int retry=0;retry<2;retry++) mvc.perform(post(refundPath).header("Authorization",admin).contentType("application/json").content(refundRequest)).andExpect(status().isOk()).andExpect(jsonPath("$.amount").value("551.00"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM refunds",Long.class)).isEqualTo(1L);
+        mvc.perform(get("/api/v1/appointments/"+visit+"/invoice").header("Authorization","Bearer "+patientToken)).andExpect(status().isOk()).andExpect(jsonPath("$.invoice.status").value("REFUNDED"));
     }
 
     @Test void familyMemberBookingRequiresOwnership() throws Exception {
@@ -399,6 +409,16 @@ class ApiJourneyTest {
                 .andExpect(jsonPath("$.completedConsultations").value(2));
     }
 
+    @Test void notificationInboxIsPrivateAndReadStatePersists() throws Exception {
+        String owner="Bearer "+patientToken;
+        var inbox=result(mvc.perform(get("/api/v1/notifications?unread=true").header("Authorization",owner)).andExpect(status().isOk()));
+        String id=inbox.get("content").get(0).get("id").asText();
+        mvc.perform(patch("/api/v1/notifications/"+id+"/read").header("Authorization","Bearer "+docToken)).andExpect(status().isNotFound());
+        mvc.perform(patch("/api/v1/notifications/"+id+"/read").header("Authorization",owner)).andExpect(status().isNoContent());
+        mvc.perform(post("/api/v1/notifications/read-all").header("Authorization",owner)).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/notifications/unread-count").header("Authorization",owner)).andExpect(status().isOk()).andExpect(jsonPath("$.unread").value(0));
+    }
+
     @Test void appointmentQueuesAMessageForBothAccountHolders() throws Exception {
         Account recipient = accounts.save(Account.builder().email("doctor@example.invalid")
                 .password(fixturePasswordHash).role(Role.DOCTOR).verified(true).build());
@@ -406,7 +426,7 @@ class ApiJourneyTest {
                 .specialization("General medicine").consultationFee(new BigDecimal("800")).yearsOfExperience(10).build());
         docToken = login(recipient.getEmail());
         book(createSlot(9), register("patient@example.invalid"));
-        assertThat(jdbc.queryForList("select recipient from pending_emails where event = 'APPOINTMENT_BOOKED'", String.class))
+        assertThat(jdbc.queryForList("select a.email::text from outbox_events o join accounts a on a.id=o.recipient_id where o.template='APPOINTMENT_BOOKED'", String.class))
                 .containsExactlyInAnyOrder("doctor@example.invalid", "patient@example.invalid");
     }
 
@@ -479,7 +499,14 @@ class ApiJourneyTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.prescription[0].medicine").isNotEmpty());
         mvc.perform(get("/api/v1/appointments/"+visitUuid+"/invoice").header("Authorization","Bearer "+patientToken))
             .andExpect(status().isOk()).andExpect(jsonPath("$.invoice.status").value("PAID"))
+            .andExpect(jsonPath("$.invoice.number").value(org.hamcrest.Matchers.startsWith("CL-")))
             .andExpect(jsonPath("$.invoice.total").value("851.00"));
+        for(String name:java.util.List.of("invoice.pdf","receipt.pdf","prescription.pdf")) {
+            byte[] pdf=mvc.perform(get("/api/v1/appointments/"+visitUuid+"/"+name).header("Authorization","Bearer "+patientToken))
+                .andExpect(status().isOk()).andExpect(content().contentType("application/pdf")).andReturn().getResponse().getContentAsByteArray();
+            assertThat(new String(pdf,0,4,java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF");
+            mvc.perform(get("/api/v1/appointments/"+visitUuid+"/"+name).header("Authorization","Bearer "+other)).andExpect(status().isForbidden());
+        }
         mvc.perform(get("/api/dashboard").header("Authorization","Bearer "+adminToken)).andExpect(status().isOk())
             .andExpect(jsonPath("$.demoGrossRevenue").value(851)).andExpect(jsonPath("$.demoDoctorEarnings").value(800))
             .andExpect(jsonPath("$.patientsConsulted").value(1)).andExpect(jsonPath("$.patientsReportedRecovered").value(0));
