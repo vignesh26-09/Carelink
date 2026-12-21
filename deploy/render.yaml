@@ -13,10 +13,18 @@ services:
     envVars:
       - key: SPRING_PROFILES_ACTIVE
         value: prod
-      - key: DATABASE_URL
+      - key: DB_HOST
         fromDatabase:
           name: carelink-demo-db
-          property: connectionString
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: carelink-demo-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: carelink-demo-db
+          property: database
       - key: JWT_SECRET
         sync: false
       - key: MFA_REQUIRED_ROLES
@@ -33,6 +41,8 @@ services:
           property: password
       - key: APP_BASE_URL
         value: "https://carelink-demo.onrender.com/"
+      - key: METRICS_TOKEN
+        sync: false
       - key: STORAGE_TYPE
         value: database
       - key: MAIL_ENABLED

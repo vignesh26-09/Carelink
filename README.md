@@ -8,14 +8,13 @@ The project is a functional demonstration using React, Java 21, Spring Boot and 
 
 ## Quick start
 
-Install Java 21 and Node.js 22, then run the following commands from the repository root on Windows. Start Docker Desktop before running the local PostgreSQL development stack.
+Start Docker Desktop with its Linux engine. From the repository root on Windows:
 
 ```powershell
-npm --prefix frontend ci
-.\deploy\scripts\start-local.ps1 -Docker
+.\deploy\scripts\start-stack.ps1
 ```
 
-Open [http://localhost:5173](http://localhost:5173). On macOS or Linux, use `bash deploy/scripts/start-local.sh --in-memory`. See the Docker setup below for persistent PostgreSQL data.
+On Linux/macOS, run `make up`. Open [CareLink](http://127.0.0.1:10000) and [Mailpit](http://127.0.0.1:8025). The launcher builds the combined image, generates private gitignored development credentials and starts PostgreSQL 16, Mailpit and the app. See [the runbook](docs/RUNBOOK.md) for backup, restore, metrics and stopping the stack. Existing PostgreSQL 18 data can continue using the legacy launcher.
 
 ## Features by user role
 
@@ -43,7 +42,7 @@ Hospital-specific application approval and certificate access are enforced by th
 | JJWT 0.12.7 | JWT signing and verification |
 | Spring OAuth2 Client | Google OpenID Connect integration with state, nonce and PKCE |
 | Spring Data JPA and Hibernate | Entity mapping, repository queries, transactions and pessimistic locking |
-| PostgreSQL 18 | Persistent relational data, constraints, indexes and transactional updates |
+| PostgreSQL 16+ | Persistent relational data, constraints, indexes and transactional updates |
 | HikariCP | Reuses database connections through Spring Boot's JDBC connection pool |
 | BCrypt | Salted password hashing that deliberately makes password verification computationally expensive |
 | Spring Mail and Gmail SMTP | Registration OTPs, sign-in and reset codes, and event notifications using authenticated STARTTLS |
@@ -247,14 +246,16 @@ See the [complete API reference](docs/API.md) for Java handler names, exact inpu
 | Database indexes and unique constraints | Support account, approval and email queue operations |
 | Asynchronous email-code executor | Delivers sign-in and reset codes off the HTTP request thread with 2 core workers, up to 4 workers and a queue of 32 tasks |
 | Durable notification queue | Defers event notifications and retries failed sends. The scheduled worker handles up to 10 items per cycle |
-| Controlled frontend polling | Each live query waits for the preceding request to complete before polling again, usually after 3 seconds |
+| Real-time invalidation | Server-Sent Events with a 30-second visible-tab fallback and cross-tab refresh |
+| Public directory cache | Caffeine caches public DTOs for up to 60 seconds with PostgreSQL commit-triggered eviction |
+| Operational tooling | Actuator readiness/liveness, protected Prometheus metrics, structured request logs, backup and restore scripts |
 | Lazy-loaded frontend modules | Loads sign-in artwork and PDF generation on demand |
 
 Registration sends its initial verification email synchronously, while BCrypt verification consumes CPU. These paths have different costs from directory and dashboard reads.
 
-### Measured local read performance
+### Historical local read benchmark (pre-Phase 7)
 
-On 20 December 2026, a short read-only benchmark ran against the combined Docker application and PostgreSQL on a Windows laptop with 12 logical processors and 7.7 GiB host memory. Docker reported 12 logical CPUs and approximately 1.92 GiB engine memory. The database contained 7 accounts, 4 doctor profiles, 1 appointment and 3 hospitals.
+Before the Phase 7 cache, query and monitoring improvements, on 20 December 2026, a short read-only benchmark ran against the combined Docker application and PostgreSQL on a Windows laptop with 12 logical processors and 7.7 GiB host memory. Docker reported 12 logical CPUs and approximately 1.92 GiB engine memory. The database contained 7 accounts, 4 doctor profiles, 1 appointment and 3 hospitals.
 
 The workload rotated through five GET endpoints over the local loopback connection. Public reads included `/api/public/impact`, `/api/doctors` and `/api/hospitals`. Authenticated reads included `/api/auth/me` and `/api/dashboard` using a demo administrator JWT.
 
@@ -273,7 +274,7 @@ The four measured stages completed **12,300 successful HTTP requests with zero f
 
 The benchmark demonstrates short-duration read throughput at 40 concurrent request workers on a small dataset. Maximum supported concurrent users, sustained throughput and mixed read/write capacity remain unmeasured.
 
-A clinic-admin dashboard currently performs six recurring requests per polling cycle, including the directory and hospital queries, appointment list, dashboard metrics, profile and application count. At a three-second polling interval, 100 open dashboards could generate approximately 200 reads per second before focus refreshes, user actions and other traffic. This is a workload estimate.
+The historical three-second polling design produced an estimated 200 reads per second for 100 open dashboards with six queries each. Current browsers use SSE and a 30-second fallback. Phase 7 verifies SQL query budgets for five frequent reads, and a warm public doctor list needs no SQL statements. Representative mixed-workload capacity and latency benchmarks remain part of final verification.
 
 Capacity depends on database size, index selectivity, CPU, memory, database connection pool, network latency, email throughput and the workload. Several clinic list and dashboard queries retrieve collections and aggregate results in Java, so larger histories can increase response size and query costs. Pagination and database-side aggregates are relevant scaling work.
 
@@ -289,9 +290,9 @@ The default workload measures public reads. Set `CARELINK_BENCHMARK_TOKEN` in th
 
 ## Security and application limits
 
-- Registration and administrator creation require a password of at least 12 characters. The database stores BCrypt hashes.
+- Registration and administrator creation require a password of at least 12 characters. The database stores BCrypt cost-12 hashes and upgrades older hashes on successful login.
 - Registration, sign-in and password-reset codes expire after 10 minutes. Registration permits five requests per hour and five invalid guesses per challenge. Sign-in and reset requests also enforce a 60-second cooldown and a five-per-hour request limit.
-- JWTs expire after 24 hours. Password reset, administrative deactivation and hospital reassignment revoke earlier sessions through account state and password revision checks.
+- Access JWTs expire after 15 minutes. Rotating opaque refresh tokens have a 14-day lifetime, reuse detection and session revocation. Doctors and administrators must enroll an authenticator by default. Password reset and account scope changes invalidate sessions.
 - Doctor certificate uploads accept PDF, JPEG or PNG content up to 5 MB. Doctors can retrieve their own files, and assigned reviewers can retrieve certificates for eligible pending applications.
 - Patients can hold up to three pending appointments. A care plan can contain up to 30 medicine items.
 - Google sign-in uses a short-lived browser handoff and the Google-verified email to create new patient accounts.

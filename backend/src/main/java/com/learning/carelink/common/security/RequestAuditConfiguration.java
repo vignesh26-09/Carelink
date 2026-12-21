@@ -35,7 +35,8 @@ public class RequestAuditConfiguration implements WebMvcConfigurer {
                         break;
                     }
                 }
-                String requestId=UUID.randomUUID().toString();
+                String requestId=(String)request.getAttribute(com.learning.carelink.common.observability.RequestCorrelationFilter.REQUEST_ID);
+                if(requestId==null) requestId=UUID.randomUUID().toString();
                 response.setHeader("X-Request-Id",requestId);
                 String ip=ClientAddress.literal(request.getRemoteAddr());
                 String hospital=tenant.hospital();

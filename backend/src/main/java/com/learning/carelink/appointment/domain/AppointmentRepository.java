@@ -6,13 +6,18 @@ import com.learning.carelink.appointment.domain.AppointmentStatus;
 import java.util.List;
 public interface AppointmentRepository extends JpaRepository<Appointment ,Long>{
     java.util.Optional<Appointment> findByPublicId(java.util.UUID publicId);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths={"patient","patient.account","doctor","doctor.account","slot","invoice"})
     org.springframework.data.domain.Page<Appointment> findByPatientAccountId(Long accountId, org.springframework.data.domain.Pageable pageable);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths={"patient","patient.account","doctor","doctor.account","slot","invoice"})
     org.springframework.data.domain.Page<Appointment> findByDoctorAccountId(Long accountId, org.springframework.data.domain.Pageable pageable);
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @org.springframework.data.jpa.repository.Query("select a from Appointment a where a.id = :id")
     java.util.Optional<Appointment> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Long id);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths={"patient","patient.account","doctor","doctor.account","slot","invoice"})
     org.springframework.data.domain.Page<Appointment> findByPatientId(Long patientId, org.springframework.data.domain.Pageable pageable);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths={"patient","patient.account","doctor","doctor.account","slot","invoice"})
     org.springframework.data.domain.Page<Appointment> findByDoctorId(Long doctorId, org.springframework.data.domain.Pageable pageable);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths={"patient","patient.account","doctor","doctor.account","slot","invoice"})
     org.springframework.data.domain.Page<Appointment> findByHospitalId(String hospitalId, org.springframework.data.domain.Pageable pageable);
     @org.springframework.data.jpa.repository.Query("""
         select (count(a)>0) from Appointment a where a.patient.id=:patientId and a.hospitalId is null

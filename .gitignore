@@ -16,3 +16,5 @@
 /.local-legacy-artifacts/
 
 **/data/uploads/
+
+/deploy/backups/

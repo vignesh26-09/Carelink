@@ -14,7 +14,7 @@ build:
 	docker build -f deploy/Dockerfile -t carelink:local .
 
 up:
-	bash deploy/scripts/start-docker-app.sh
+	bash deploy/scripts/start-stack.sh
 
 down:
-	bash deploy/scripts/stop-docker-app.sh
+	bash deploy/scripts/stop-stack.sh

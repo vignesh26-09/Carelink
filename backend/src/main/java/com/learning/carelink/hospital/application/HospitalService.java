@@ -17,6 +17,7 @@ public class HospitalService {
     private final HospitalRepository hospitals;
     private final ApiViewMapper mapper;
 
+    @org.springframework.cache.annotation.Cacheable(cacheNames="legacyHospitals",condition="!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()",sync=true)
     public List<HospitalSummary> list(int page,int size) {
         return hospitals.findByStatusOrderByNameAsc("ACTIVE",com.learning.carelink.common.api.PageResponse.request(page,size,org.springframework.data.domain.Sort.by("id"))).map(mapper::hospital).getContent();
     }

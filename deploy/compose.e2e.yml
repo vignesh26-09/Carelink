@@ -1,0 +1,14 @@
+# Apply after compose.yml with a separate project name and generated credentials.
+services:
+  app:
+    environment:
+      CARELINK_SEED_ENABLED: "true"
+      CARELINK_SEED_RESET_PASSWORDS: "false"
+      CARELINK_DEMO_DOCTORS_ENABLED: "true"
+      OUTBOX_POLL_SECONDS: 2
+      SPRINGDOC_API_DOCS_ENABLED: "true"
+    restart: "no"
+  db:
+    restart: "no"
+  mailpit:
+    restart: "no"

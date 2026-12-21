@@ -69,7 +69,8 @@ public class GlobalExceptionHandler {
         var problem = ProblemDetail.forStatusAndDetail(HttpStatusCode.valueOf(status),detail);
         problem.setType(URI.create("urn:carelink:problem:"+code.toLowerCase(java.util.Locale.ROOT)));
         problem.setProperty("code",code);
-        problem.setProperty("traceId",UUID.randomUUID().toString());
+        String trace=org.slf4j.MDC.get("traceId");
+        problem.setProperty("traceId",trace==null?UUID.randomUUID().toString():trace);
         // Existing clients read the error property.
         problem.setProperty("error",detail);
         return problem;

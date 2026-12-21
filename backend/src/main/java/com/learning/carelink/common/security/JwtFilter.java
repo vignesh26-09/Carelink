@@ -25,7 +25,7 @@ public class JwtFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return PublicEndpoints.matches(request);
+        return PublicEndpoints.matches(request) || request.getRequestURI().substring(request.getContextPath().length()).equals("/actuator/prometheus");
     }
 
     @Override
@@ -52,6 +52,9 @@ public class JwtFilter extends OncePerRequestFilter {
                 );
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authToken);
+                String hash=jwtService.emailCodeDigest(0,com.learning.carelink.auth.domain.AccountEmailCode.Purpose.LOGIN,"log-user:"+account.getAccount().getId());
+                request.setAttribute(com.learning.carelink.common.observability.RequestCorrelationFilter.USER_HASH,hash);
+                org.slf4j.MDC.put("userIdHash",hash);
             }
         }
         } catch (io.jsonwebtoken.JwtException | IllegalArgumentException | org.springframework.security.core.userdetails.UsernameNotFoundException ex) {

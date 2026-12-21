@@ -1,5 +1,9 @@
 # Running CareLink locally
 
+## New isolated Compose stack
+
+From the repository root use `./deploy/scripts/start-stack.ps1` (Windows) or `make up` (Linux/macOS). The combined image uses PostgreSQL 16, Mailpit and persistent private uploads. The launcher generates gitignored local keys and seed passwords; Mailpit is available on port 8025 and CareLink on port 10000. Stop with `./deploy/scripts/stop-stack.ps1` or `make down`. The older PostgreSQL 18 stack below remains available for existing local data. See [RUNBOOK.md](RUNBOOK.md) for backup, isolated E2E startup and metrics.
+
 ## Configuration
 
 Use the local profile with PostgreSQL. Docker Desktop provides PostgreSQL without a native installation. Copy the root .env.example to .env.local and fill private settings for manual launches. Generate two independent 32-byte cryptographic keys. The Windows launchers manage these in their encrypted local credential store. Tests use disposable PostgreSQL containers.

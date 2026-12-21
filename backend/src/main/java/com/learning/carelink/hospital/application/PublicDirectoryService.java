@@ -37,6 +37,7 @@ public class PublicDirectoryService {
             d.years_of_experience,d.photo,availability.next_date
         """;
 
+    @org.springframework.cache.annotation.Cacheable(cacheNames="publicDoctors",condition="!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()",sync=true)
     public PageResponse<PublicDoctorSummary> doctors(String specialty, String hospital, String language,
             BigDecimal minFee, BigDecimal maxFee, String mode, LocalDate availableBy, String sort, int page, int size) {
         var request = PageResponse.request(page,size,Sort.unsorted());
@@ -72,6 +73,7 @@ public class PublicDirectoryService {
         return new PageResponse<>(content,page,size,total,(int)Math.ceil((double)total/size));
     }
 
+    @org.springframework.cache.annotation.Cacheable(cacheNames="publicDoctor",condition="!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()",sync=true)
     public PublicDoctorSummary doctor(UUID id,UUID membershipId) {
         return jdbc.query(DOCTOR_FIELDS+DOCTOR_FROM+" AND d.public_id=:id AND (:membershipId::uuid IS NULL OR m.public_id=:membershipId) ORDER BY m.id NULLS LAST LIMIT 1",new MapSqlParameterSource("id",id).addValue("membershipId",membershipId),
                 (rs,i)->doctor(rs)).stream().findFirst().orElseThrow(()->new ResourceNotFoundException("Doctor not found."));
@@ -90,6 +92,7 @@ public class PublicDirectoryService {
     public record DepartmentSummary(UUID id,String name,String description) {}
     public record HospitalDetail(HospitalSummary hospital,List<DepartmentSummary> departments) {}
 
+    @org.springframework.cache.annotation.Cacheable(cacheNames="publicHospitals",condition="!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()",sync=true)
     public PageResponse<HospitalSummary> hospitals(int page,int size) {
         var request = PageResponse.request(page,size,Sort.unsorted());
         var params=new MapSqlParameterSource().addValue("size",size).addValue("offset",request.getOffset());
@@ -101,6 +104,7 @@ public class PublicDirectoryService {
         return new PageResponse<>(content,page,size,total,(int)Math.ceil((double)total/size));
     }
 
+    @org.springframework.cache.annotation.Cacheable(cacheNames="publicHospital",condition="!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()",sync=true)
     public HospitalDetail hospital(UUID id) {
         var params=new MapSqlParameterSource("id",id);
         var summary=jdbc.query("""

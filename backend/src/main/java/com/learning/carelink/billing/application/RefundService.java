@@ -19,6 +19,7 @@ public class RefundService {
     private final JdbcTemplate jdbc;
     private final PaymentGateway gateway;
     private final EmailNotifications notifications;
+    private final com.learning.carelink.common.observability.OperationalMetrics metrics;
     public record Refund(UUID id,String amount,String currency) {}
     private record Payment(long id,long invoice,String hospital,String status,String gateway,String reference,BigDecimal amount,String currency,long patient,String email) {}
 
@@ -46,6 +47,7 @@ public class RefundService {
         jdbc.update("UPDATE invoices SET status='REFUNDED',version=version+1 WHERE id=?",payment.invoice());
         jdbc.update("UPDATE care_invoices SET status='REFUNDED',version=version+1 WHERE id=(SELECT legacy_invoice_id FROM invoices WHERE id=?)",payment.invoice());
         notifications.enqueue(payment.patient(),payment.email(),hospital,NotificationTemplate.PAYMENT_REFUNDED);
+        metrics.paymentRefunded();
         return refund;
     }
 }

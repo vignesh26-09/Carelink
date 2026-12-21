@@ -31,7 +31,7 @@ public class DoctorController {
     @io.swagger.v3.oas.annotations.Operation(summary="Get all doctors")
     public ResponseEntity<List<DoctorDirectoryEntry>> getAllDoctors(
             @RequestParam(defaultValue="0") int page, @RequestParam(defaultValue="100") int size) {
-        return ResponseEntity.ok(doctorService.directory(PageResponse.request(page,size,Sort.by("id"))).map(mapper::directory).getContent());
+        return ResponseEntity.ok(doctorService.directory(page,size));
     }
 
     @PostMapping

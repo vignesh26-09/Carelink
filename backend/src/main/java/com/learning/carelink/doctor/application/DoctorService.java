@@ -23,9 +23,12 @@ public class DoctorService {
     private final AccountAccessService accounts;
     private final EmailNotifications notifications;
     private final org.springframework.security.crypto.password.PasswordEncoder passwords;
+    private final com.learning.carelink.common.api.ApiViewMapper mapper;
 
-    public Page<DoctorProfile> directory(Pageable pageable) {
-        return doctorProfileRepository.findDirectory(pageable);
+    @org.springframework.cache.annotation.Cacheable(cacheNames="legacyDoctors",condition="!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()",sync=true)
+    public List<com.learning.carelink.common.api.ApiViews.DoctorDirectoryEntry> directory(int page,int size) {
+        var request=com.learning.carelink.common.api.PageResponse.request(page,size,org.springframework.data.domain.Sort.by("id"));
+        return doctorProfileRepository.findDirectory(request).map(mapper::directory).getContent();
     }
 
     public Page<DoctorProfile> administratorsDirectory(Account administrator, Pageable pageable) {

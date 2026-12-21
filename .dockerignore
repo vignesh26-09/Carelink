@@ -15,3 +15,9 @@
 **/.npmrc
 *.log
 *.zip
+
+**/data/uploads/
+
+deploy/backups/
+**/*.dump
+**/*.sha256

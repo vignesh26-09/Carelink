@@ -102,7 +102,7 @@ try {
         }
     }
 
-    docker run --detach --name $application --label "local.carelink.launch=$launchId" --network carelink-local_default @publishPorts `
+    docker run --detach --name $application --label "local.carelink.launch=$launchId" --network carelink-local_default @publishPorts --mount type=volume,source=carelink-local_carelink_uploads,target=/app/data/uploads `
         --env SPRING_PROFILES_ACTIVE=local --env CARELINK_ADOPT_LEGACY_SCHEMA --env DATA_ENCRYPTION_KEY --env DB_URL=jdbc:postgresql://db:5432/carelink_database --env DB_USERNAME=carelink --env DB_PASSWORD --env JWT_SECRET `
         --env GMAIL_USER --env GMAIL_APP_PASSWORD --env CARELINK_MASTER_ADMIN_EMAIL --env CARELINK_DEMO_DOCTORS_ENABLED `
         --env GOOGLE_CLIENT_ID --env GOOGLE_CLIENT_SECRET `

@@ -32,6 +32,7 @@ public class CarePlanService {
     private final com.learning.carelink.doctor.application.DoctorProfileService doctorProfiles;
     private final com.learning.carelink.consultation.application.ClinicalRecordService records;
     private final CarelinkProperties properties;
+    private final com.learning.carelink.common.observability.OperationalMetrics metrics;
 
     private Appointment lock(Long id) {
         return appointments.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Appointment not found."));
@@ -94,6 +95,7 @@ public class CarePlanService {
         ledger.paid(invoice); invoice.setPaidAt(LocalDateTime.now());
         invoice.setDeliveryStatus(!invoice.isInPersonRequired() && !invoice.getItemsJson().equals("[]") ? "DEMO_QUEUED" : "NOT_REQUIRED");
         notifications.appointmentChanged(invoice.getAppointment(), NotificationTemplate.DEMO_PAYMENT);
+        metrics.paymentCaptured();
         return invoice;
     }
 }

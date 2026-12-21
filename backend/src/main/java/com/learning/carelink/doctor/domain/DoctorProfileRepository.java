@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import com.learning.carelink.doctor.domain.DoctorProfile;
 public interface DoctorProfileRepository extends JpaRepository<DoctorProfile, Long> {
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths="account")
     @Query("""
         select d from DoctorProfile d join d.account a
         where a.active = true and a.verified = true and a.doctorApproved = true
@@ -16,6 +17,7 @@ public interface DoctorProfileRepository extends JpaRepository<DoctorProfile, Lo
           and (a.hospitalId is null or exists (select h.id from com.learning.carelink.hospital.domain.Hospital h where h.id=a.hospitalId and h.status='ACTIVE' and exists (select m.id from MembershipAccess m where m.doctorId=d.id and m.hospitalId=h.id and m.status='APPROVED')))
         """)
     org.springframework.data.domain.Page<DoctorProfile> findDirectory(org.springframework.data.domain.Pageable pageable);
+    @org.springframework.data.jpa.repository.EntityGraph(attributePaths="account")
     org.springframework.data.domain.Page<DoctorProfile> findByAccountHospitalId(String hospitalId, org.springframework.data.domain.Pageable pageable);
     Optional<DoctorProfile> findByPublicId(java.util.UUID publicId);
     Optional<DoctorProfile> findByAccountId(Long accountId);

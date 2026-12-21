@@ -28,7 +28,7 @@ public class ConditionalReadAdvice implements ResponseBodyAdvice<Object> {
             Class<? extends HttpMessageConverter<?>> converter,ServerHttpRequest request,ServerHttpResponse response) {
         String path=request.getURI().getPath();
         if (request.getMethod()!=HttpMethod.GET || body==null || body instanceof ProblemDetail
-                || !(body instanceof PageResponse<?> || path.equals("/api/dashboard") || path.equals("/api/v1/public/impact"))) return body;
+                || !(body instanceof PageResponse<?> || java.util.Set.of("/api/dashboard","/api/doctors","/api/hospitals","/api/appointments/my","/api/appointments","/api/public/impact","/api/v1/public/impact","/api/v1/platform/metrics","/api/v1/doctor/earnings").contains(path))) return body;
         try {
             String tag='"'+HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(json.writeValueAsBytes(body)))+'"';
             response.getHeaders().setETag(tag);

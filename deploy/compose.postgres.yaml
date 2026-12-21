@@ -2,7 +2,7 @@ name: carelink-local
 
 services:
   db:
-    image: postgres:18
+    image: postgres:18@sha256:5bf055c7e002b432aea71501b03b09c53097f68e4456a87529efb48637fae579
     environment:
       POSTGRES_DB: carelink_database
       POSTGRES_USER: carelink
@@ -20,7 +20,7 @@ services:
       retries: 30
 
   mailpit:
-    image: axllent/mailpit:v1.27.8
+    image: axllent/mailpit:v1.27.8@sha256:6abc8e633df15eaf785cfcf38bae48e66f64beecdc03121e249d0f9ec15f0707
     profiles: ["mailpit"]
     ports:
       - "127.0.0.1:1025:1025"

@@ -39,6 +39,7 @@ public class SecurityConfiguration {
     private final GoogleSignInController google;
 
     private final CarelinkProperties properties;
+    private final com.learning.carelink.common.observability.MetricsAccess metricsAccess;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -53,6 +54,7 @@ public class SecurityConfiguration {
                         .dispatcherTypeMatchers(jakarta.servlet.DispatcherType.ASYNC).permitAll()
                         .requestMatchers(PublicEndpoints::matches).permitAll()
                         .requestMatchers(HttpMethod.GET, "/oauth2/authorization/google", "/login/oauth2/code/google").permitAll()
+                        .requestMatchers(HttpMethod.GET,"/actuator/prometheus").access((authentication,context)->new org.springframework.security.authorization.AuthorizationDecision(metricsAccess.allowed(context.getRequest())))
                         .requestMatchers("/actuator/prometheus", "/actuator/info").denyAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()

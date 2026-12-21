@@ -18,7 +18,7 @@ class DatabaseMigrationTest {
             postgres.start();
             var flyway = flyway(postgres);
             LegacySchemaMigration.migrate(flyway, false);
-            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("19");
+            assertThat(flyway.info().current().getVersion().getVersion()).isEqualTo("20");
             JdbcTemplate sql = jdbc(postgres);
             assertThat(count(sql, "select count(*) from hospitals")).isEqualTo(3);
             assertThat(count(sql, "select count(*) from accounts")).isZero();

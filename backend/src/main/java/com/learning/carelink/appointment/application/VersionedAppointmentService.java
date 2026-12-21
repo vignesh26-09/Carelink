@@ -65,7 +65,9 @@ public class VersionedAppointmentService {
             case CLINIC_ADMIN -> appointments.findByHospitalId(ClinicalScope.hospital(actor),request);
             case STAFF -> appointments.findByHospitalId(ClinicalScope.staffHospital(actor),request);
         };
-        return PageResponse.from(result.map(a->view(a,actor.getRole()==Role.PATIENT || actor.getRole()==Role.DOCTOR)));
+        var ids=result.getContent().stream().map(Appointment::getDependentId).filter(java.util.Objects::nonNull).distinct().toList();
+        var dependents=family.dependentsByInternalIds(ids);
+        return PageResponse.from(result.map(a->view(a,actor.getRole()==Role.PATIENT || actor.getRole()==Role.DOCTOR,a.getDependentId()==null?null:dependents.get(a.getDependentId()))));
     }
 
     @Transactional(readOnly=true)
@@ -176,10 +178,12 @@ public class VersionedAppointmentService {
     }
 
     private VersionedAppointment view(Appointment appointment,boolean clinical) {
+        return view(appointment,clinical,family.dependentByInternalId(appointment.getDependentId()));
+    }
+    private VersionedAppointment view(Appointment appointment,boolean clinical,com.learning.carelink.patient.application.PatientFamilyService.Dependent dependent) {
         AvailabilitySlot slot=appointment.getSlot();
         String status=appointment.getStatus().name().equals("PENDING")?"REQUESTED":appointment.getStatus().name();
         var fee=appointment.getConsultationFeeSnapshot();
-        var dependent=family.dependentByInternalId(appointment.getDependentId());
         return new VersionedAppointment(appointment.getPublicId(),status,appointment.getPatient().getFullName(),
             dependent==null?null:dependent.id(),dependent==null?null:dependent.fullName(),appointment.getDoctor().getFullName(),slot.getPublicId(),utc(slot.getStartTime()),utc(slot.getEndTime()),
             clinical?appointment.getReasonForVisit():null,fee==null?null:fee.toPlainString(),"INR",appointment.getMode().name());

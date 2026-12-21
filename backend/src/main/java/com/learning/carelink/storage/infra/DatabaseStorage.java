@@ -26,4 +26,5 @@ public class DatabaseStorage implements StorageService {
     @Override public List<String> olderThan(Instant cutoff) {
         return jdbc.queryForList("SELECT storage_key FROM stored_objects WHERE created_at<? ORDER BY created_at",String.class,java.sql.Timestamp.from(cutoff));
     }
+    @Override public boolean healthy() {jdbc.queryForList("SELECT storage_key FROM stored_objects LIMIT 1",String.class);return true;}
 }

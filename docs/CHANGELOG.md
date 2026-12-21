@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 7 - Observability, performance and deployment
+
+- Added storage-aware readiness, restricted Prometheus metrics, request correlation and sanitized structured logging.
+- Added Caffeine directory caches, PostgreSQL commit-driven invalidation, fetch graphs and batched dependent queries.
+- Added digest-pinned layered Docker image, persistent Compose development and E2E stacks, and checked PostgreSQL backup/restore scripts.
+
 ## Phase 6 - Notifications, billing, private files and realtime
 
 - Replaced the legacy email queue worker with a PostgreSQL outbox, in-app inbox, retry/dead-letter state and appointment reminders.

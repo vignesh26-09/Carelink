@@ -40,6 +40,12 @@ public class LocalStorage implements StorageService {
         try{return Files.getLastModifiedTime(path,LinkOption.NOFOLLOW_LINKS).toInstant().isBefore(cutoff);}
         catch(IOException ex){return false;}
     }
+    @Override public boolean healthy() {
+        Path probe=null;
+        try {probe=Files.createTempFile(root,".health-",".tmp");Files.writeString(probe,"ok");return Files.readString(probe).equals("ok");}
+        catch(IOException ex){return false;}
+        finally {if(probe!=null) try{Files.deleteIfExists(probe);}catch(IOException ignored){}}
+    }
     private Path resolve(String key) {
         if(!key.matches("local/[a-f0-9-]{36}")) throw new IllegalArgumentException("Invalid local storage key.");
         return root.resolve(key.substring(6));

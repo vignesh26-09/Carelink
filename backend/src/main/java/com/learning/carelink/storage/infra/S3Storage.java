@@ -50,6 +50,10 @@ public class S3Storage implements StorageService {
             return keys;
         } catch(Exception ex) {throw new IllegalStateException("Could not enumerate stored objects.");}
     }
+    @Override public boolean healthy() {
+        try{return client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build());}
+        catch(Exception ex){return false;}
+    }
     private static String object(String key) {
         if(!key.matches("s3/[a-f0-9-]{36}")) throw new IllegalArgumentException("Invalid S3 storage key.");
         return "carelink/"+key.substring(3);

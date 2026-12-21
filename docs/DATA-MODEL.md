@@ -82,3 +82,7 @@ Refresh families retain only token hashes and password revisions. `mfa_credentia
 ## Phase 6 migrations (V16?V19)
 
 V16 imports outstanding legacy email rows into `outbox_events`, adds delivery metadata, deduplicated appointment reminders and recipient/hospital-scoped realtime invalidations. `notifications` contains in-app notices with read timestamps. V17 adds `invoice_sequences` (hospital and year), `refunds` (unique payment and idempotency key) and signed webhook event metadata. V18 adds private thumbnail references. V19 adds `stored_objects` for deployments without a persistent filesystem. Existing certificate and patient document data remains readable from legacy PostgreSQL rows. New file content uses a random storage key and its metadata/checksum in `documents`. The old `reconcile_legacy_domain` procedure is a historical migration tool; it must not be rerun against new storage metadata.
+
+## V20 directory invalidation
+
+Statement triggers on hospital, department, doctor profile, membership, slot, hold and relevant account flag changes issue a PostgreSQL notification on commit. No clinical content is transmitted and no global sequence row is locked. An instance listens for the channel and clears its public directory caches; TTL is the fallback after lost connectivity.

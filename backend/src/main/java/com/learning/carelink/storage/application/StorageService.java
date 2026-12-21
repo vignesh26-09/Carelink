@@ -9,4 +9,5 @@ public interface StorageService {
     InputStream open(String key);
     void delete(String key);
     List<String> olderThan(Instant cutoff);
+    boolean healthy();
 }

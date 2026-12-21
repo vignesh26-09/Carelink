@@ -76,6 +76,16 @@ public class PatientFamilyService {
                 (rs,i)->dependent(rs),id).stream().findFirst().orElse(null);
     }
 
+    public java.util.Map<Long,Dependent> dependentsByInternalIds(java.util.Collection<Long> ids) {
+        if(ids.isEmpty()) return java.util.Map.of();
+        var named=new org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate(jdbc);
+        return named.query("SELECT public_id,full_name,relation,date_of_birth,gender,id FROM dependents WHERE id IN (:ids)",java.util.Map.of("ids",ids),rs->{
+            var result=new java.util.HashMap<Long,Dependent>();
+            while(rs.next()) result.put(rs.getLong(6),dependent(rs));
+            return result;
+        });
+    }
+
     private static Dependent dependent(ResultSet rs) throws SQLException {
         return new Dependent(rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),rs.getObject(4,LocalDate.class),rs.getString(5));
     }

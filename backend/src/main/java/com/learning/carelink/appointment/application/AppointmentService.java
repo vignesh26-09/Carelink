@@ -35,6 +35,7 @@ public class AppointmentService {
     private final EmailNotifications notifications;
     private final com.learning.carelink.scheduling.application.CheckoutHoldService holds;
     private final com.learning.carelink.common.config.CarelinkProperties properties;
+    private final com.learning.carelink.common.observability.OperationalMetrics metrics;
 
     @Transactional
     public Appointment bookAppointment(String email, BookingRequestDto dto) {
@@ -54,6 +55,7 @@ public class AppointmentService {
        PatientProfile patient = patientProfileRepository.findByAccountId(account.getId()).orElseThrow(()-> new ResourceNotFoundException("Patient not found"));
        long pendingCount = appointmentRepository.countByPatientIdAndStatus(patient.getId(), AppointmentStatus.PENDING);
        if(pendingCount >= properties.booking().maxPending()){
+        metrics.bookingConflict();
         throw new AppointmentLimitExceededException("Maximum of " + properties.booking().maxPending() + " pending appointments allowed.");
        }
        AvailabilitySlot slot = availabilitySlotRepository.findByIdForUpdate(dto.getSlotId())
@@ -65,10 +67,12 @@ public class AppointmentService {
             throw new IllegalArgumentException("Choose an appointment within the booking horizon.");
         }
         if(slot.isBooked() || slot.isWithdrawn()){
+            metrics.bookingConflict();
             throw new IllegalArgumentException("Slot is already booked");
         }
         if(!availabilitySlotRepository.supportsMode(slot.getId(),mode.name())) throw new IllegalArgumentException("Appointment mode is unavailable.");
-        holds.consume(account.getId(),slot.getId());
+        try {holds.consume(account.getId(),slot.getId());}
+        catch(org.springframework.web.server.ResponseStatusException ex){if(ex.getStatusCode().value()==409) metrics.bookingConflict();throw ex;}
         DoctorProfile doctor = slot.getDoctor();
         if (!doctor.getAccount().canPractice() || !availabilitySlotRepository.hasBookableMembership(slot.getId())) throw new IllegalArgumentException("This doctor is no longer available.");
         Appointment appointment = Appointment.builder()
@@ -86,6 +90,7 @@ public class AppointmentService {
         availabilitySlotRepository.save(slot);
         Appointment saved = appointmentRepository.save(appointment);
         notifications.appointmentChanged(saved, NotificationTemplate.APPOINTMENT_BOOKED);
+        metrics.bookingCreated();
         return saved;
     }
 
