@@ -22,6 +22,7 @@ import com.learning.carelink.common.error.ResourceNotFoundException;
 @RequiredArgsConstructor
 public class PublicDirectoryService {
     private final NamedParameterJdbcTemplate jdbc;
+    private final com.fasterxml.jackson.databind.ObjectMapper json;
 
     private static final String DOCTOR_FROM = """
         FROM doctor_profiles d JOIN accounts a ON a.id=d.account_id
@@ -88,7 +89,8 @@ public class PublicDirectoryService {
                 rs.getString("photo"),rs.getObject("next_date",LocalDate.class));
     }
 
-    public record HospitalSummary(UUID id,String slug,String name,String address,String phone,String timezone) {}
+    @io.swagger.v3.oas.annotations.media.Schema(name="PublicHospitalSummary")
+    public record HospitalSummary(UUID id,String slug,String name,String address,String phone,String timezone,String focus,String imageUrl,java.util.Map<String,String> hours) {}
     public record DepartmentSummary(UUID id,String name,String description) {}
     public record HospitalDetail(HospitalSummary hospital,List<DepartmentSummary> departments) {}
 
@@ -98,7 +100,7 @@ public class PublicDirectoryService {
         var params=new MapSqlParameterSource().addValue("size",size).addValue("offset",request.getOffset());
         long total=jdbc.queryForObject("SELECT count(*) FROM hospitals WHERE status='ACTIVE'",params,Long.class);
         var content=jdbc.query("""
-            SELECT public_id,slug,name,coalesce(address,place) address,phone,timezone FROM hospitals
+            SELECT public_id,slug,name,coalesce(address,place) address,phone,timezone,focus,images->>0 image_url,hours::text hours FROM hospitals
             WHERE status='ACTIVE' ORDER BY name,id LIMIT :size OFFSET :offset
             """,params,(rs,i)->hospital(rs));
         return new PageResponse<>(content,page,size,total,(int)Math.ceil((double)total/size));
@@ -108,7 +110,7 @@ public class PublicDirectoryService {
     public HospitalDetail hospital(UUID id) {
         var params=new MapSqlParameterSource("id",id);
         var summary=jdbc.query("""
-            SELECT public_id,slug,name,coalesce(address,place) address,phone,timezone
+            SELECT public_id,slug,name,coalesce(address,place) address,phone,timezone,focus,images->>0 image_url,hours::text hours
             FROM hospitals WHERE public_id=:id AND status='ACTIVE'
             """,params,(rs,i)->hospital(rs)).stream().findFirst()
                 .orElseThrow(()->new ResourceNotFoundException("Hospital not found."));
@@ -119,8 +121,13 @@ public class PublicDirectoryService {
         return new HospitalDetail(summary,departments);
     }
 
-    private static HospitalSummary hospital(ResultSet rs) throws SQLException {
+    private HospitalSummary hospital(ResultSet rs) throws SQLException {
+        var hours=new java.util.LinkedHashMap<String,String>();
+        try {
+            var value=json.readTree(rs.getString("hours"));
+            if(value.isObject()) value.fields().forEachRemaining(entry->hours.put(entry.getKey(),entry.getValue().asText(entry.getValue().toString())));
+        } catch(com.fasterxml.jackson.core.JsonProcessingException ex) {throw new SQLException("Invalid hospital hours",ex);}
         return new HospitalSummary(rs.getObject("public_id",UUID.class),rs.getString("slug"),rs.getString("name"),
-                rs.getString("address"),rs.getString("phone"),rs.getString("timezone"));
+            rs.getString("address"),rs.getString("phone"),rs.getString("timezone"),rs.getString("focus"),rs.getString("image_url"),java.util.Map.copyOf(hours));
     }
 }

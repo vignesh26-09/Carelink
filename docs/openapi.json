@@ -90,33 +90,6 @@
         "required" : [ "fullName" ],
         "type" : "object"
       },
-      "Application" : {
-        "properties" : {
-          "departmentId" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "fee" : {
-            "maximum" : 100000.0,
-            "type" : "number"
-          },
-          "hospitalId" : {
-            "format" : "uuid",
-            "type" : "string"
-          },
-          "modes" : {
-            "items" : {
-              "minLength" : 1,
-              "type" : "string"
-            },
-            "maxItems" : 2,
-            "minItems" : 0,
-            "type" : "array"
-          }
-        },
-        "required" : [ "fee", "hospitalId", "modes" ],
-        "type" : "object"
-      },
       "Applied" : {
         "properties" : {
           "id" : {
@@ -152,6 +125,10 @@
           },
           "patient" : {
             "$ref" : "#/components/schemas/VisitPatient"
+          },
+          "publicId" : {
+            "format" : "uuid",
+            "type" : "string"
           },
           "reasonForVisit" : {
             "type" : "string"
@@ -687,6 +664,90 @@
         },
         "type" : "object"
       },
+      "DoctorMembershipApplication" : {
+        "properties" : {
+          "certificateUploaded" : {
+            "type" : "boolean"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "specialty" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "verified" : {
+            "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "DoctorProfileRequest" : {
+        "properties" : {
+          "bio" : {
+            "maxLength" : 3000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "experience" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fee" : {
+            "maximum" : 100000.0,
+            "type" : "number"
+          },
+          "languages" : {
+            "items" : {
+              "maxLength" : 40,
+              "minLength" : 0,
+              "pattern" : "[^,]+",
+              "type" : "string"
+            },
+            "maxItems" : 20,
+            "minItems" : 0,
+            "type" : "array"
+          },
+          "name" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "maxLength" : 32,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "photo" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "qualifications" : {
+            "maxLength" : 1000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "registrationNumber" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "specialty" : {
+            "maxLength" : 120,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "experience", "fee", "languages", "name", "specialty" ],
+        "type" : "object"
+      },
       "DoctorSummary" : {
         "properties" : {
           "account" : {
@@ -939,7 +1000,7 @@
             "type" : "array"
           },
           "hospital" : {
-            "$ref" : "#/components/schemas/HospitalSummary"
+            "$ref" : "#/components/schemas/PublicHospitalSummary"
           }
         },
         "type" : "object"
@@ -995,7 +1056,7 @@
       "InvoiceDetails" : {
         "properties" : {
           "invoice" : {
-            "$ref" : "#/components/schemas/InvoiceSummary"
+            "$ref" : "#/components/schemas/LedgerInvoiceSummary"
           },
           "lines" : {
             "items" : {
@@ -1096,6 +1157,66 @@
           },
           "subject" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LedgerInvoiceSummary" : {
+        "properties" : {
+          "appointmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "currency" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "total" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "LegacyDoctorApplication" : {
+        "properties" : {
+          "account" : {
+            "$ref" : "#/components/schemas/AccountSummary"
+          },
+          "certificateUploaded" : {
+            "type" : "boolean"
+          },
+          "consultationFee" : {
+            "type" : "number"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "membershipId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "registrationNumber" : {
+            "type" : "string"
+          },
+          "specialization" : {
+            "type" : "string"
+          },
+          "yearsOfExperience" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -1215,6 +1336,33 @@
         },
         "type" : "object"
       },
+      "MembershipApplicationRequest" : {
+        "properties" : {
+          "departmentId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "fee" : {
+            "maximum" : 100000.0,
+            "type" : "number"
+          },
+          "hospitalId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "modes" : {
+            "items" : {
+              "minLength" : 1,
+              "type" : "string"
+            },
+            "maxItems" : 2,
+            "minItems" : 0,
+            "type" : "array"
+          }
+        },
+        "required" : [ "fee", "hospitalId", "modes" ],
+        "type" : "object"
+      },
       "Mutation" : {
         "properties" : {
           "id" : {
@@ -1236,7 +1384,8 @@
             "type" : "string"
           },
           "hospitalId" : {
-            "format" : "uuid",
+            "maxLength" : 255,
+            "minLength" : 0,
             "type" : "string"
           },
           "password" : {
@@ -1245,7 +1394,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "email", "hospitalId", "password" ],
+        "required" : [ "email", "password" ],
         "type" : "object"
       },
       "NewStaff" : {
@@ -1302,33 +1451,6 @@
           "content" : {
             "items" : {
               "$ref" : "#/components/schemas/Administrator"
-            },
-            "type" : "array"
-          },
-          "page" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "size" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "totalElements" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "totalPages" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
-      "PageResponseApplication" : {
-        "properties" : {
-          "content" : {
-            "items" : {
-              "$ref" : "#/components/schemas/Application"
             },
             "type" : "array"
           },
@@ -1486,6 +1608,33 @@
         },
         "type" : "object"
       },
+      "PageResponseDoctorMembershipApplication" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DoctorMembershipApplication"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageResponseDocument" : {
         "properties" : {
           "content" : {
@@ -1621,65 +1770,38 @@
         },
         "type" : "object"
       },
-      "PageResponseHospitalSummary" : {
-        "properties" : {
-          "content" : {
-            "items" : {
-              "$ref" : "#/components/schemas/HospitalSummary"
-            },
-            "type" : "array"
-          },
-          "page" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "size" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "totalElements" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "totalPages" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
-      "PageResponseInvoiceSummary" : {
-        "properties" : {
-          "content" : {
-            "items" : {
-              "$ref" : "#/components/schemas/InvoiceSummary"
-            },
-            "type" : "array"
-          },
-          "page" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "size" : {
-            "format" : "int32",
-            "type" : "integer"
-          },
-          "totalElements" : {
-            "format" : "int64",
-            "type" : "integer"
-          },
-          "totalPages" : {
-            "format" : "int32",
-            "type" : "integer"
-          }
-        },
-        "type" : "object"
-      },
       "PageResponseItem" : {
         "properties" : {
           "content" : {
             "items" : {
               "$ref" : "#/components/schemas/Item"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponseLedgerInvoiceSummary" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/LedgerInvoiceSummary"
             },
             "type" : "array"
           },
@@ -1761,6 +1883,33 @@
           "content" : {
             "items" : {
               "$ref" : "#/components/schemas/PublicDoctorSummary"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageResponsePublicHospitalSummary" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PublicHospitalSummary"
             },
             "type" : "array"
           },
@@ -2079,6 +2228,51 @@
         "required" : [ "bloodGroup", "emergencyContact", "fullName" ],
         "type" : "object"
       },
+      "PatientProfileRequest" : {
+        "properties" : {
+          "address" : {
+            "maxLength" : 500,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "allergies" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "bloodGroup" : {
+            "minLength" : 1,
+            "pattern" : "(?:A|B|AB|O)[+-]|Unknown",
+            "type" : "string"
+          },
+          "conditions" : {
+            "maxLength" : 2000,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "dateOfBirth" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "fullName" : {
+            "maxLength" : 100,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "gender" : {
+            "maxLength" : 32,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "phone" : {
+            "maxLength" : 32,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "bloodGroup", "fullName" ],
+        "type" : "object"
+      },
       "PatientSummary" : {
         "properties" : {
           "account" : {
@@ -2092,6 +2286,27 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "PlatformAdministratorRequest" : {
+        "properties" : {
+          "email" : {
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          },
+          "hospitalId" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "password" : {
+            "maxLength" : 72,
+            "minLength" : 12,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email", "hospitalId", "password" ],
         "type" : "object"
       },
       "Policy" : {
@@ -2234,51 +2449,6 @@
         "required" : [ "bloodGroup", "emergencyContact", "fullName", "proof" ],
         "type" : "object"
       },
-      "ProfileRequest" : {
-        "properties" : {
-          "address" : {
-            "maxLength" : 500,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "allergies" : {
-            "maxLength" : 2000,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "bloodGroup" : {
-            "minLength" : 1,
-            "pattern" : "(?:A|B|AB|O)[+-]|Unknown",
-            "type" : "string"
-          },
-          "conditions" : {
-            "maxLength" : 2000,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "dateOfBirth" : {
-            "format" : "date",
-            "type" : "string"
-          },
-          "fullName" : {
-            "maxLength" : 100,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "gender" : {
-            "maxLength" : 32,
-            "minLength" : 0,
-            "type" : "string"
-          },
-          "phone" : {
-            "maxLength" : 32,
-            "minLength" : 0,
-            "type" : "string"
-          }
-        },
-        "required" : [ "bloodGroup", "fullName" ],
-        "type" : "object"
-      },
       "PublicDoctorSummary" : {
         "properties" : {
           "currency" : {
@@ -2319,6 +2489,42 @@
             "type" : "string"
           },
           "specialty" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PublicHospitalSummary" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "focus" : {
+            "type" : "string"
+          },
+          "hours" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          },
+          "imageUrl" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "timezone" : {
             "type" : "string"
           }
         },
@@ -2948,7 +3154,7 @@
               "*/*" : {
                 "schema" : {
                   "items" : {
-                    "$ref" : "#/components/schemas/Application"
+                    "$ref" : "#/components/schemas/LegacyDoctorApplication"
                   },
                   "type" : "array"
                 }
@@ -4628,7 +4834,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageResponseApplication"
+                  "$ref" : "#/components/schemas/PageResponseDoctorMembershipApplication"
                 }
               }
             },
@@ -6317,7 +6523,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/Application"
+                "$ref" : "#/components/schemas/MembershipApplicationRequest"
               }
             }
           },
@@ -6699,7 +6905,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ProfileRequest"
+                "$ref" : "#/components/schemas/DoctorProfileRequest"
               }
             }
           },
@@ -7017,7 +7223,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageResponseHospitalSummary"
+                  "$ref" : "#/components/schemas/PageResponsePublicHospitalSummary"
                 }
               }
             },
@@ -7740,7 +7946,7 @@
             "content" : {
               "*/*" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageResponseInvoiceSummary"
+                  "$ref" : "#/components/schemas/PageResponseLedgerInvoiceSummary"
                 }
               }
             },
@@ -7956,7 +8162,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/ProfileRequest"
+                "$ref" : "#/components/schemas/PatientProfileRequest"
               }
             }
           },
@@ -8064,7 +8270,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/NewAdministrator"
+                "$ref" : "#/components/schemas/PlatformAdministratorRequest"
               }
             }
           },

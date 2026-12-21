@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 8 - Frontend foundation
+
+- Migrated React source to strict TypeScript and feature directories, with lazy screen imports and browser routes.
+- Added a shared API client, generated OpenAPI types, role navigation policies, in-memory access tokens and TanStack Query invalidation.
+- Moved hospital images and metadata to the database-backed directory and integrated versioned booking actions and server PDFs.
+
 ## Phase 7 - Observability, performance and deployment
 
 - Added storage-aware readiness, restricted Prometheus metrics, request correlation and sanitized structured logging.

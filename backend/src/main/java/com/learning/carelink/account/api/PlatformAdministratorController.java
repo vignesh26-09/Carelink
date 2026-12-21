@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class PlatformAdministratorController {
     private final PlatformAdministratorService service;
+    @io.swagger.v3.oas.annotations.media.Schema(name="PlatformAdministratorRequest")
     public record NewAdministrator(@NotBlank @Email @Size(max=254) String email,
         @NotBlank @Size(min=12,max=72) String password,@NotNull UUID hospitalId) {}
     public record Assignment(@NotNull UUID hospitalId) {}

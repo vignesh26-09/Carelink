@@ -26,6 +26,7 @@ public class DoctorApprovalService {
     private final EmailNotifications notifications;
     private final jakarta.persistence.EntityManager entities;
 
+    @io.swagger.v3.oas.annotations.media.Schema(name="DoctorMembershipApplication")
     public record Application(UUID id,String fullName,String specialty,String status,boolean verified,boolean certificateUploaded) {}
     public record ApplicationState(String status,String reason) {}
     private record Review(long doctorId,long accountId,String status) {}

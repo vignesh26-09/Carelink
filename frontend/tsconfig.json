@@ -2,11 +2,22 @@
   "compilerOptions": {
     "target": "ES2022",
     "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
     "strict": true,
-    "allowJs": true,
-    "checkJs": true,
     "noEmit": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "types": [
+      "vite/client",
+      "vitest/globals",
+      "node"
+    ]
   },
-  "include": ["src/prescription.js"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "unit/**/*.ts"
+  ]
 }

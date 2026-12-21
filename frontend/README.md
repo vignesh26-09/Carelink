@@ -6,13 +6,13 @@ Run `npm ci`, then `npm run dev -- --host 127.0.0.1`. Vite forwards `/api` to th
 
 Login validates a password against the backend. Role selection is a visual guide; authorization comes from the server. Sessions are revalidated through /api/auth/me after refresh.
 
-## Automatic updates and personal details
+## Frontend architecture and session behavior
 
-Dashboards, available slots, doctor lists and admin accounts refresh asynchronously every three seconds. Successful actions broadcast a refresh hint to other tabs on the same origin (no tokens or medical data are broadcast). Other browser sessions see updates through polling. Focus/network recovery triggers another refresh; slow or failed requests retry while retaining the last successful data. This is near-live polling, not WebSockets, and background browser throttling can delay it.
+React Router provides URLs for public and protected screens, including `/signin`, `/register`, `/hospitals`, `/doctors`, `/book/:doctorId` and `/workspace/:tab`. Role navigation and return targets are checked centrally. Spring Boot serves the application shell on direct navigation to known frontend routes.
 
-Requests are coalesced and cancelled on unmount; prescription drafts survive background refreshes. Headers show current and completed consultations, a named greeting, and a private My profile section. Click/status animations respect reduced-motion preferences.
+Strict TypeScript feature modules consume the shared API client. Generate response types with `npm run generate:api` after updating the checked-in OpenAPI contract. TanStack Query caches results and re-fetches affected query families after server-sent events and same-origin BroadcastChannel hints. A 30-second fallback poll pauses in hidden tabs. The request client supports ETags, cancellation and idempotency keys.
 
-Login tokens now use sessionStorage, so patient and doctor tabs can keep separate logins through reloads. Existing localStorage logins are no longer used: sign in again once in each tab. Closing the tab ends its stored session; duplicating a tab may initially copy its login. Server authorization still determines permissions.
+Short-lived access tokens are held in memory. A rotating HttpOnly refresh cookie restores the session after reload and the client coalesces concurrent renewal requests. Logout clears cached personal data. Browser tabs share the same cookie-backed session for the origin.
 
 ## Workspaces
 

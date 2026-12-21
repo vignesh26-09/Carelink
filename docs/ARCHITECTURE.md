@@ -24,7 +24,7 @@ The backend is organized into feature packages under com.learning.carelink. Each
 
 The legacy REST routes remain available to the existing React frontend. The versioned API starts with public directory, authentication and appointment workflows. Public directory responses contain no account objects. Hospital-admin appointment and patient reads are scoped to the hospital recorded on the visit, and platform administrators can access aggregate reports without clinical notes. Cross-feature application services call owning-feature application services; ArchUnit prohibits direct cross-feature repository dependencies in application, infrastructure and common security code. Legacy seed configuration remains a bootstrap orchestration exception. Canonical API coverage remains work in progress.
 
-The frontend currently navigates using state in App.jsx, receives SSE invalidations with a 30-second fallback, and keeps its access token in memory with a rotating HttpOnly refresh cookie. The TypeScript migration and router change belong to Phase 8. The existing route behavior and sign-in links are preserved through the repository move.
+The frontend uses strict TypeScript, React Router browser routes, lazy feature screens, TanStack Query and a same-origin API client. The client keeps its access token in memory, rotates refresh cookies on demand and receives authenticated SSE invalidation with a visibility-aware 30-second fallback. Legacy API reads remain in migrated workflows while public directories, booking actions and PDF downloads use versioned endpoints. The generated types track the checked-in OpenAPI contract.
 
 The [README](../README.md) contains the measured local read workload and its limitations.
 

@@ -26,7 +26,7 @@ public final class ApiViews {
                                   String itemsJson, InvoiceStatus status, boolean inPersonRequired, String referralNote,
                                   String outcome, LocalDateTime issuedAt, LocalDateTime acceptedAt,
                                   LocalDateTime paidAt, String deliveryStatus) {}
-    public record AppointmentSummary(Long id, VisitPatient patient, DoctorDirectoryEntry doctor, SlotSummary slot,
+    public record AppointmentSummary(Long id, java.util.UUID publicId, VisitPatient patient, DoctorDirectoryEntry doctor, SlotSummary slot,
                                      AppointmentStatus status, String reasonForVisit, String diagnosis,
                                      String medications, BigDecimal consultationFeeSnapshot, InvoiceSummary invoice) {}
     public record HospitalSummary(String id, String name, String place, String focus) {}

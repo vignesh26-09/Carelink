@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class DoctorMembershipApplicationController {
     private final DoctorApprovalService approvals;
+    @io.swagger.v3.oas.annotations.media.Schema(name="MembershipApplicationRequest")
     public record Application(@NotNull UUID hospitalId,UUID departmentId,
         @NotNull @Positive @DecimalMax("100000.00") @Digits(integer=6,fraction=2) BigDecimal fee,
         @NotEmpty @Size(max=2) List<@NotBlank String> modes) {}

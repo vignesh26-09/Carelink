@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class DoctorProfessionalController {
     private final DoctorProfessionalService service;
+    @io.swagger.v3.oas.annotations.media.Schema(name="DoctorProfileRequest")
     public record ProfileRequest(@NotBlank @Size(max=100) String name,@NotBlank @Size(max=120) String specialty,
         @Size(max=100) String registrationNumber,@Size(max=1000) String qualifications,
         @NotNull @Size(max=20) List<@NotBlank @Size(max=40) @Pattern(regexp="[^,]+") String> languages,

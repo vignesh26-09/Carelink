@@ -6,7 +6,7 @@ The combined Docker app serves these routes at `http://127.0.0.1:10000`. The Vit
 
 ## Version 1 API
 
-The initial versioned routes use UUID identifiers, explicit response records and page envelopes with content, page, size, totalElements and totalPages. The maximum page size is 100. The classic routes below remain available to the current frontend.
+The initial versioned routes use UUID identifiers, explicit response records and page envelopes with content, page, size, totalElements and totalPages. The maximum page size is 100. The classic routes below remain available to transitional frontend screens. The public directory, booking mutations and generated PDF downloads use versioned routes. Run `npm run generate:api` from `frontend/` to regenerate TypeScript types from `docs/openapi.json`.
 
 | HTTP method and path | Access | Operation |
 | --- | --- | --- |

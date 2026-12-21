@@ -15,6 +15,7 @@ public class InvoiceLedger {
     private final PaymentGateway gateway;
 
     public record InvoiceLine(String description,String quantity,String unitPrice,String tax) {}
+    @io.swagger.v3.oas.annotations.media.Schema(name="LedgerInvoiceSummary")
     public record InvoiceSummary(java.util.UUID id,java.util.UUID appointmentId,String number,String status,String currency,String total) {}
     public record InvoiceDetails(InvoiceSummary invoice,String subtotal,String tax,java.util.List<InvoiceLine> lines) {}
 

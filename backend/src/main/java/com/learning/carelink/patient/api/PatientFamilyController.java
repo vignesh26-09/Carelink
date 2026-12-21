@@ -24,6 +24,7 @@ public class PatientFamilyController {
                                    @NotNull @PastOrPresent LocalDate dateOfBirth,@Size(max=32) String gender) {}
     public record ContactRequest(@NotBlank @Size(max=100) String fullName,@NotBlank @Size(max=32) String relation,
                                  @NotBlank @Size(max=32) String phone) {}
+    @io.swagger.v3.oas.annotations.media.Schema(name="PatientProfileRequest")
     public record ProfileRequest(@NotBlank @Size(max=100) String fullName,@PastOrPresent LocalDate dateOfBirth,
             @Size(max=32) String gender,@NotBlank @Pattern(regexp="(?:A|B|AB|O)[+-]|Unknown") String bloodGroup,
             @Size(max=32) String phone,@Size(max=500) String address,@Size(max=2000) String allergies,@Size(max=2000) String conditions) {}

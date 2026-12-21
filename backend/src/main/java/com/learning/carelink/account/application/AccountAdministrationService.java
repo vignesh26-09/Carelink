@@ -69,6 +69,7 @@ public class AccountAdministrationService {
                 doctors.membershipId(doctor.getId(),reviewer.getHospitalId()).orElse(null))).toList();
     }
 
+    @io.swagger.v3.oas.annotations.media.Schema(name="LegacyDoctorApplication")
     public record Application(Long id, String fullName, AccountSummary account, String specialization,
             Integer yearsOfExperience, java.math.BigDecimal consultationFee, String registrationNumber,
             boolean certificateUploaded, java.util.UUID membershipId) {}
