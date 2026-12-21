@@ -1,3 +1,4 @@
+import { ErrorState, StatCard } from "./Surfaces";
 import type { Doctor } from "../../lib/types";
 export const money = (n?: number | string | null) =>
   new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(
@@ -20,13 +21,8 @@ export const labels: Record<string, string> = {
   CANCELLED: "Cancelled",
 };
 export function ErrorBox({ error }: { error?: string }) {
-  return error ? (
-    <p className="form-message" role="alert">
-      {error}
-    </p>
-  ) : null;
+  return error ? <ErrorState message={error} /> : null;
 }
-
 export function Metric({
   label,
   value,
@@ -35,9 +31,16 @@ export function Metric({
   value?: React.ReactNode;
 }) {
   return (
-    <div className="metric">
-      <span>{label}</span>
-      <strong>{value ?? "…"}</strong>
-    </div>
+    <StatCard
+      label={label}
+      value={value}
+      tone={
+        label.toLowerCase().includes("awaiting")
+          ? "warning"
+          : label.toLowerCase().includes("completed")
+            ? "success"
+            : "info"
+      }
+    />
   );
 }

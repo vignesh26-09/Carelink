@@ -1,3 +1,4 @@
+import { StatusPill } from "../../components/ui/Surfaces";
 import { useState } from "react";
 import type { Api } from "../../lib/api";
 import {
@@ -81,7 +82,9 @@ export function VisitList({
               </strong>
               <small>{date(visit.slot.startTime)}</small>
             </div>
-            <span className="status">{labels[visit.status]}</span>
+            <StatusPill status={visit.status}>
+              {labels[visit.status]}
+            </StatusPill>
             <button className="text-button" onClick={onOpen}>
               View appointments
             </button>
@@ -336,7 +339,7 @@ function Invoice({
     <section className="invoice">
       <div className="section-head">
         <h4>Prescription & invoice CL-{inv.id}</h4>
-        <span className="status">{inv.status.replaceAll("_", " ")}</span>
+        <StatusPill status={inv.status} />
       </div>
       {inv.inPersonRequired && (
         <div className="referral">

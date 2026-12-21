@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import type { ReactNode } from "react";
 import {
   createBrowserRouter,
@@ -41,10 +42,22 @@ export const routePaths: Record<Screen, string> = {
 function RouteError() {
   const error = useRouteError();
   return (
-    <main className="page" role="alert">
+    <main id="main-content" tabIndex={-1} className="page" role="alert">
       <h1>Unable to open this page</h1>
       <p>{errorMessage(error)}</p>
       <a href="/">Return to CareLink</a>
+    </main>
+  );
+}
+function RouteLoading() {
+  const { t } = useTranslation();
+  return (
+    <main id="main-content" tabIndex={-1} className="page" aria-busy="true">
+      <div className="ui-skeleton" role="status" aria-label={t("ui.loading")}>
+        <span aria-hidden="true" />
+        <span aria-hidden="true" />
+        <span aria-hidden="true" />
+      </div>
     </main>
   );
 }
@@ -52,10 +65,23 @@ function RouteOutlet() {
   return useOutletContext<ReactNode>();
 }
 export const router = createBrowserRouter([
+  ...(import.meta.env.DEV
+    ? [
+        {
+          path: "/design",
+          lazy: async () => ({
+            Component: (await import("./DesignPage")).default,
+          }),
+          errorElement: <RouteError />,
+          hydrateFallbackElement: <RouteLoading />,
+        },
+      ]
+    : []),
   {
     path: "/",
     lazy: async () => ({ Component: (await import("./App")).default }),
     errorElement: <RouteError />,
+    hydrateFallbackElement: <RouteLoading />,
     children: [
       {
         index: true,

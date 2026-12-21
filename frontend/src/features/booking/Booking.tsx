@@ -1,3 +1,6 @@
+import { Button, SlotPicker, Textarea } from "../../components/ui/Controls";
+import { Skeleton, EmptyState } from "../../components/ui/Surfaces";
+import { hospitalImage } from "../../lib/hospitals";
 import { useState } from "react";
 import type { Api } from "../../lib/api";
 import { useCareQuery } from "../../lib/query";
@@ -12,13 +15,6 @@ import {
 } from "../../lib/types";
 import { ErrorMessage } from "../../components/ui/Feedback";
 import FlipCard from "../../components/ui/FlipCard";
-const time = (value?: string) =>
-  value
-    ? new Date(value).toLocaleString([], {
-        dateStyle: "medium",
-        timeStyle: "short",
-      })
-    : "Time unavailable";
 const doctorName = (doctor: Doctor) => doctor.fullName || "CareLink specialist";
 
 export function DoctorList({
@@ -143,7 +139,7 @@ export function HospitalPicker({
   choose: (id: string) => void;
 }) {
   return (
-    <main className="page hospital-page">
+    <main id="main-content" tabIndex={-1} className="page hospital-page">
       <p className="eyebrow">Your local care, your choice</p>
       <h1>Which hospital feels right today?</h1>
       <p className="intro">
@@ -157,7 +153,13 @@ export function HospitalPicker({
             className={`hospital-card ${selected === h.id ? "selected" : ""}`}
             onClick={() => choose(h.id)}
           >
-            <span className="hospital-symbol">✦</span>
+            <img
+              className="hospital-card-image"
+              src={hospitalImage(h)}
+              alt=""
+              width={768}
+              height={512}
+            />
             <strong>{h.name}</strong>
             <small>{h.place}</small>
             <p>{h.focus}</p>
@@ -195,6 +197,7 @@ export function Booking({
 }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
+  const [selectedSlot, setSelectedSlot] = useState("");
   const params = new URLSearchParams({ size: "100" });
   if (doctor.membershipId) params.set("membershipId", doctor.membershipId);
   const slotQuery = useCareQuery(["slots", doctor.id], (signal) =>
@@ -213,7 +216,7 @@ export function Booking({
       await api("/api/v1/appointments", {
         method: "POST",
         body: JSON.stringify({
-          slotId: String(data.slotId),
+          slotId: selectedSlot,
           reason: String(data.reasonForVisit),
           mode: "IN_PERSON",
         }),
@@ -226,7 +229,7 @@ export function Booking({
     }
   }
   return (
-    <main className="auth-wrap">
+    <main id="main-content" tabIndex={-1} className="auth-wrap">
       <section className="auth-card">
         <p className="eyebrow">Your next visit</p>
         <h1>Dr. {doctorName(doctor)}</h1>
@@ -236,31 +239,37 @@ export function Booking({
         </p>
         <ErrorMessage message={error || slotQuery.error} retry={load} />
         <form onSubmit={submit}>
-          <label>
-            Appointment time
-            <select name="slotId" required>
-              <option value="">
-                {slots === null ? "Loading…" : "Choose a time"}
-              </option>
-              {slots?.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {time(s.startsAt)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            What would you like help with?
-            <textarea name="reasonForVisit" required maxLength={255} />
-          </label>
-          <button className="button" disabled={busy || !slots?.length}>
-            {busy ? "Booking…" : "Confirm appointment"}
-          </button>
+          {slots === null ? (
+            <Skeleton label="Loading appointment times" />
+          ) : (
+            <SlotPicker
+              slots={slots}
+              value={selectedSlot}
+              onChange={setSelectedSlot}
+              required
+            />
+          )}
+          <Textarea
+            label="What would you like help with?"
+            name="reasonForVisit"
+            required
+            maxLength={255}
+          />
+          <Button
+            type="submit"
+            loading={busy}
+            disabled={
+              !selectedSlot || !slots?.some((slot) => slot.id === selectedSlot)
+            }
+          >
+            Confirm appointment
+          </Button>
         </form>
         {slots?.length === 0 && (
-          <p>
-            No times are available. Please choose another doctor or check later.
-          </p>
+          <EmptyState
+            title="No times are available"
+            detail="Please choose another doctor or check later."
+          />
         )}
       </section>
     </main>

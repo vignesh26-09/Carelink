@@ -5,7 +5,7 @@ import { useCareQuery } from "../../lib/query";
 import { hospitalImage } from "../../lib/hospitals";
 import ScrollWiden from "../../components/ui/ScrollWiden";
 import careGarden from "../../assets/care-garden.jpg";
-import "../../styles/landing-page.css";
+import "../../styles/public.css";
 
 const formatCount = new Intl.NumberFormat("en-IN");
 const contactEmail = import.meta.env.VITE_CARELINK_CONTACT_EMAIL?.trim();
@@ -80,7 +80,7 @@ export default function LandingPage({
         height={900}
         fetchPriority="high"
       />
-      <main className="landing-page">
+      <main id="main-content" tabIndex={-1} className="landing-page">
         <section className="landing-hero" aria-labelledby="landing-title">
           <div className="landing-hero-layout">
             <div className="landing-hero-copy">

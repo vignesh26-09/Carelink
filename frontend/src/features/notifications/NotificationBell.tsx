@@ -1,3 +1,10 @@
+import {
+  Drawer,
+  Skeleton,
+  EmptyState,
+  ErrorState,
+} from "../../components/ui/Surfaces";
+import { Button } from "../../components/ui/Controls";
 import type { Api } from "../../lib/api";
 import {
   errorMessage,
@@ -38,55 +45,49 @@ export default function NotificationBell({ api }: { api: Api }) {
   }
   return (
     <div className="notification-center">
-      <button
-        className="outline"
-        type="button"
-        aria-expanded={open}
-        aria-label={`Notifications, ${live.data?.count ?? 0} unread`}
-        onClick={() => setOpen(!open)}
+      <Drawer
+        open={open}
+        onOpenChange={setOpen}
+        title="Notifications"
+        trigger={
+          <Button
+            variant="secondary"
+            aria-label={`Notifications, ${live.data?.count ?? 0} unread`}
+          >
+            Notifications{" "}
+            {(live.data?.count ?? 0) > 0 && (
+              <span className="notification-count">{live.data?.count}</span>
+            )}
+          </Button>
+        }
       >
-        Notifications{" "}
-        {(live.data?.count ?? 0) > 0 && (
-          <span className="notification-count">{live.data?.count}</span>
+        <div className="section-head">
+          <Button variant="ghost" onClick={() => mark(null)}>
+            Mark all read
+          </Button>
+        </div>
+        {(live.error || message) && (
+          <ErrorState message={live.error || message} retry={live.refresh} />
         )}
-      </button>
-      {open && (
-        <section className="notification-panel" aria-label="Notifications">
-          <div className="section-head">
-            <h2>Notifications</h2>
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => mark(null)}
-            >
-              Mark all read
-            </button>
-          </div>
-          {(live.error || message) && (
-            <p role="alert">{live.error || message}</p>
-          )}
-          {!live.data && <p role="status">Loading notifications?</p>}
-          {live.data?.items.length === 0 && <p>No notifications yet.</p>}
-          <ul>
-            {live.data?.items.map((item) => (
-              <li key={item.id}>
-                <strong>{item.subject}</strong>
-                <p>{item.message}</p>
-                <small>{new Date(item.createdAt).toLocaleString()}</small>
-                {!item.read && (
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => mark(item.id)}
-                  >
-                    Mark read
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+        {live.isLoading && <Skeleton label="Loading notifications" />}
+        {live.data?.items.length === 0 && (
+          <EmptyState title="No notifications yet" />
+        )}
+        <ul className="notification-list">
+          {live.data?.items.map((item) => (
+            <li key={item.id}>
+              <strong>{item.subject}</strong>
+              <p>{item.message}</p>
+              <small>{new Date(item.createdAt).toLocaleString()}</small>
+              {!item.read && (
+                <Button variant="ghost" onClick={() => mark(item.id)}>
+                  Mark read
+                </Button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Drawer>
     </div>
   );
 }

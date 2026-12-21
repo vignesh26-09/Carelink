@@ -34,3 +34,7 @@ Real gateway callbacks, pharmacy stock/pricing, addresses, fulfillment, refunds,
 - Tests create synthetic patients/doctors and preserve test appointment records. They deactivate their synthetic accounts on successful completion.
 
 The user-provided phase-one credential screenshot is retained in ../references/private and excluded from Git.
+
+## Design system
+
+Open `/design` in the Vite development server to inspect the component catalogue. Run `npm run contrast` to verify the semantic light and dark text/surface palette and `npm run test:design` to run the catalogue browser and axe checks. The latter starts Vite automatically. The application follows the operating-system colour scheme until a user chooses a theme through the header control. See [design decisions](../docs/adr/0009-design-system.md).

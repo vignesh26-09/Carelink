@@ -1,5 +1,11 @@
 # Changelog
 
+## Phase 9 - Design system and visual language
+
+- Consolidated the interface around semantic teal, amber and neutral tokens, self-hosted DM Sans and Fraunces variable fonts, and persistent light/dark/system themes.
+- Added accessible shared controls, notification drawer, profile menu, responsive role navigation, slot calendar, form feedback and certificate upload states.
+- Added the development design catalogue, automated contrast checks and Playwright accessibility tests in both themes at desktop and mobile widths.
+
 ## Phase 8 - Frontend foundation
 
 - Migrated React source to strict TypeScript and feature directories, with lazy screen imports and browser routes.

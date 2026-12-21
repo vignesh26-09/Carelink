@@ -25,7 +25,7 @@ export function DoctorApproval({
   }, [live.data, approved]);
 
   return (
-    <main className="page">
+    <main id="main-content" tabIndex={-1} className="page">
       <section className="approval-status-card">
         <h1>
           {details.doctorApplicationStatus === "REJECTED"

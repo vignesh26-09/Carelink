@@ -1,3 +1,4 @@
+import { FileUpload } from "../../components/ui/Controls";
 import type { Api } from "../../lib/api";
 import {
   errorMessage,
@@ -79,20 +80,12 @@ export default function ProfileEditor({
     }, "Profile details saved.");
   }
 
-  function upload(event: FormEvent) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const body = new FormData(form);
-    const file = body.get("file");
-    if (!(file instanceof File) || !file.size || file.size > 5 * 1024 * 1024) {
-      setError("Choose a PDF, JPEG, or PNG file up to 5 MB.");
-      return;
-    }
-    return run(async () => {
-      await api("/api/profile/doctor/certificate", { method: "PUT", body });
-      form.reset();
-      await refresh();
-    }, "Certificate saved.");
+  async function upload(file: File, progress: (value: number) => void) {
+    const body = new FormData();
+    body.append("file", file);
+    await api("/api/profile/doctor/certificate", { method: "PUT", body });
+    progress(100);
+    await refresh();
   }
 
   return (
@@ -214,43 +207,27 @@ export default function ProfileEditor({
           <p className="muted">
             Upload a PDF, JPEG, or PNG up to 5 MB for your application review.
           </p>
-          <form onSubmit={upload}>
-            <label>
-              Certificate file
-              <input
-                type="file"
-                name="file"
-                accept=".pdf,.png,.jpg,.jpeg"
-                required
-              />
-            </label>
-            <div className="actions">
-              <button className="button" disabled={busy}>
-                {profile.certificateUploaded
-                  ? "Replace certificate"
-                  : "Upload certificate"}
-              </button>
-              {profile.certificateUploaded && (
-                <button
-                  className="text-button"
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    run(
-                      () =>
-                        downloadCertificate(
-                          api,
-                          "/api/profile/doctor/certificate",
-                        ),
-                      "Certificate downloaded.",
-                    )
-                  }
-                >
-                  Download certificate
-                </button>
-              )}
-            </div>
-          </form>
+          <FileUpload
+            label="Certificate file"
+            accept=".pdf,.png,.jpg,.jpeg"
+            onUpload={upload}
+          />
+          {profile.certificateUploaded && (
+            <button
+              className="text-button"
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                run(
+                  () =>
+                    downloadCertificate(api, "/api/profile/doctor/certificate"),
+                  "Certificate downloaded.",
+                )
+              }
+            >
+              Download certificate
+            </button>
+          )}
         </section>
       )}
       {status && <p role="status">{status}</p>}

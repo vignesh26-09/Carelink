@@ -1,3 +1,4 @@
+import { ThemeToggle } from "../../app/theme";
 import type { Api } from "../../lib/api";
 import {
   errorMessage,
@@ -10,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import artImage from "../../assets/sign-in-source.jpg";
 import artStill from "../../assets/sign-in-still.svg";
 import PatientDetailsFields from "./PatientDetailsFields";
-import "../../styles/sign-in.css";
+import "../../styles/auth.css";
 
 function MailIcon() {
   return (
@@ -89,6 +90,7 @@ export default function SignIn({
   );
   const [busy, setBusy] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
   const [googleStarting, setGoogleStarting] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const brand = useRef<HTMLButtonElement>(null);
@@ -306,7 +308,7 @@ export default function SignIn({
         : "Continue to sign in with the email address below.";
 
   return (
-    <main className="split-sign-in">
+    <main id="main-content" tabIndex={-1} className="split-sign-in">
       <div
         className="sign-in-art"
         ref={panel}
@@ -325,6 +327,16 @@ export default function SignIn({
       </div>
       <section className="sign-in-content" aria-labelledby="sign-in-title">
         <div className="sign-in-inner">
+          <div className="sign-in-controls">
+            <button
+              className="brand sign-in-mobile-brand"
+              type="button"
+              onClick={goHome}
+            >
+              {"\u2726"} CareLink
+            </button>
+            <ThemeToggle />
+          </div>
           <h1 id="sign-in-title">{title}</h1>
           {stage === "google" ? (
             <p className="sign-in-help" role="status">
@@ -442,6 +454,13 @@ export default function SignIn({
                         id="sign-in-password"
                         name="password"
                         ref={passwordField}
+                        onKeyDown={(event) =>
+                          setCapsLock(event.getModifierState("CapsLock"))
+                        }
+                        onKeyUp={(event) =>
+                          setCapsLock(event.getModifierState("CapsLock"))
+                        }
+                        onBlur={() => setCapsLock(false)}
                         type={passwordVisible ? "text" : "password"}
                         autoComplete="current-password"
                         maxLength={72}
@@ -476,6 +495,7 @@ export default function SignIn({
                         </svg>
                       </button>
                     </div>
+                    {capsLock && <small role="status">Caps Lock is on.</small>}
                   </>
                 )}
                 <button

@@ -1,3 +1,6 @@
+import { ThemeToggle } from "./theme";
+import { Banner, Dialog, Skeleton } from "../components/ui/Surfaces";
+import { Button } from "../components/ui/Controls";
 import type { ReactNode } from "react";
 import {
   lazy,
@@ -132,7 +135,41 @@ function removePrivateQueries() {
 }
 
 function renderRoute(content: ReactNode) {
-  return <Outlet context={content} />;
+  return (
+    <Outlet
+      context={
+        <>
+          <ShellUtilities />
+          {content}
+        </>
+      }
+    />
+  );
+}
+function ShellUtilities() {
+  const { t } = useTranslation();
+  const [online, setOnline] = useState(navigator.onLine);
+  useEffect(() => {
+    const change = () => setOnline(navigator.onLine);
+    window.addEventListener("online", change);
+    window.addEventListener("offline", change);
+    return () => {
+      window.removeEventListener("online", change);
+      window.removeEventListener("offline", change);
+    };
+  }, []);
+  return (
+    <>
+      <a className="skip-link" href="#main-content">
+        {t("ui.skip")}
+      </a>
+      {!online && (
+        <div className="global-offline">
+          <Banner tone="warning">{t("ui.offline")}</Banner>
+        </div>
+      )}
+    </>
+  );
 }
 export default function App() {
   const { t } = useTranslation();
@@ -161,6 +198,7 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(
     () =>
       !openedFromLink &&
+      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
       location.pathname === "/" &&
       !sessionStorage.getItem("carelink_intro_seen"),
   );
@@ -174,14 +212,16 @@ export default function App() {
     },
     [navigate],
   );
-  useEffect(() => {
-    if (!notice) return;
-    const timeout = setTimeout(() => setNotice(""), 3000);
-    return () => clearTimeout(timeout);
-  }, [notice]);
+  const [noticeTone, setNoticeTone] = useState<"success" | "danger">("success");
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const dismissNotice = useCallback(() => {
+    setNotice("");
+    setNoticeTone("success");
+  }, []);
   useEffect(() => {
     apiClient.onMutation = (path) => announceChange(mutationEvent(path));
     apiClient.onUnauthorized = () => {
+      setSessionExpired(true);
       removePrivateQueries();
       setSession(null);
       const current = routeRef.current;
@@ -256,7 +296,10 @@ export default function App() {
         }
       })
       .catch((error) => {
-        if (active) setNotice(errorMessage(error));
+        if (active) {
+          setNoticeTone("danger");
+          setNotice(errorMessage(error));
+        }
       })
       .finally(() => {
         if (active) setChecking(false);
@@ -329,8 +372,10 @@ export default function App() {
       removePrivateQueries();
       setSession(null);
       setPage("home");
+      setNoticeTone("success");
       setNotice(t("app.signedOut"));
     } catch (error) {
+      setNoticeTone("danger");
       setNotice(errorMessage(error));
     }
   }
@@ -396,6 +441,7 @@ export default function App() {
         return;
       }
       await startSession(data.token);
+      setNoticeTone("success");
       setNotice(t("app.signedIn"));
     },
     [startSession, setPage, t],
@@ -404,26 +450,46 @@ export default function App() {
     if (!session) {
       returnTo.current = `/book/${doctor.id}`;
       navigate(`/signin?returnTo=${encodeURIComponent(returnTo.current)}`);
-    } else if (!canBook(session))
+    } else if (!canBook(session)) {
+      setNoticeTone("danger");
       setNotice("Appointment booking is available to patient accounts.");
-    else navigate(`/book/${doctor.id}`);
+    } else navigate(`/book/${doctor.id}`);
   }
   function openProfile() {
     if (pendingDoctor(session))
       document.getElementById("submitted-profile")?.focus();
     else setPage("dashboard-profile");
   }
-  if (showSplash) return <IntroSplash />;
+  if (showSplash)
+    return (
+      <>
+        <IntroSplash />
+        <Button
+          className="splash-skip"
+          variant="secondary"
+          onClick={() => {
+            sessionStorage.setItem("carelink_intro_seen", "true");
+            setShowSplash(false);
+          }}
+        >
+          {t("ui.skip")}
+        </Button>
+      </>
+    );
   if (checking || (protectedScreen && !allowed))
     return (
-      <main className="page" aria-busy="true">
-        <p>{t("app.checking")}</p>
+      <main id="main-content" tabIndex={-1} className="page" aria-busy="true">
+        <Skeleton label={t("app.checking")} />
       </main>
     );
   if (page === "mfa" && mfa)
     return renderRoute(
       <Suspense
-        fallback={<main className="page">Loading verification...</main>}
+        fallback={
+          <main id="main-content" tabIndex={-1} className="page">
+            <Skeleton label={t("ui.loading")} />
+          </main>
+        }
       >
         <MfaVerification
           challenge={mfa}
@@ -441,7 +507,7 @@ export default function App() {
     );
   if (page === "recovery-codes" && recovery)
     return renderRoute(
-      <main className="page">
+      <main id="main-content" tabIndex={-1} className="page">
         <section className="card form-card">
           <h1>Save your recovery codes</h1>
           <p>
@@ -469,11 +535,16 @@ export default function App() {
     );
   if (page === "login" || page === "password-login")
     return renderRoute(
-      <div className="app-shell blue-shell">
+      <div className="app-shell carelink-shell">
         <Suspense
           fallback={
-            <main className="page" aria-busy="true">
-              Opening sign-in...
+            <main
+              id="main-content"
+              tabIndex={-1}
+              className="page"
+              aria-busy="true"
+            >
+              <Skeleton label={t("ui.loading")} />
             </main>
           }
         >
@@ -507,11 +578,25 @@ export default function App() {
             }}
           />
         </Suspense>
-        <NotificationToast message={notice} dismiss={() => setNotice("")} />
+        <NotificationToast
+          message={notice}
+          dismiss={dismissNotice}
+          tone={noticeTone}
+        />
+        <Dialog
+          open={sessionExpired}
+          onOpenChange={setSessionExpired}
+          title={t("ui.sessionExpired")}
+          description={t("ui.sessionExpiredDetail")}
+        >
+          <Button onClick={() => setSessionExpired(false)}>
+            {t("ui.signIn")}
+          </Button>
+        </Dialog>
       </div>,
     );
   return renderRoute(
-    <div className="app-shell blue-shell">
+    <div className="app-shell carelink-shell">
       {page !== "workspace" && (
         <header
           className={
@@ -529,15 +614,16 @@ export default function App() {
               <button
                 className="hospital-chip"
                 onClick={() => setPage("hospitals")}
-                aria-label="Choose hospital"
+                aria-label={`${selectedHospital?.name ?? "Choose hospital"}, choose hospital`}
               >
                 <span className="hospital-chip-dot" />
                 {selectedHospital?.name ?? "Choose hospital"}
-                <span>⌄</span>
+                <span aria-hidden="true">⌄</span>
               </button>
             )}
           </div>
           <nav aria-label="Main navigation">
+            <ThemeToggle />
             {(!session || (!pendingDoctor(session) && !hospitalAdmin)) && (
               <>
                 <button onClick={() => setPage("hospitals")}>Hospitals</button>
@@ -550,7 +636,7 @@ export default function App() {
                 <button
                   type="button"
                   className="account-chip"
-                  aria-label={`View profile for ${session.fullName}`}
+                  aria-label={`View profile for ${session.fullName}, ${hospitalAdmin ? "Hospital administrator" : roles[session.role]}`}
                   onClick={openProfile}
                 >
                   {session.fullName} ·{" "}
@@ -576,11 +662,20 @@ export default function App() {
           </nav>
         </header>
       )}
-      <NotificationToast message={notice} dismiss={() => setNotice("")} />
+      <NotificationToast
+        message={notice}
+        dismiss={dismissNotice}
+        tone={noticeTone}
+      />
       <Suspense
         fallback={
-          <main className="page" aria-busy="true">
-            Loading CareLink...
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="page"
+            aria-busy="true"
+          >
+            <Skeleton label={t("ui.loading")} />
           </main>
         }
       >
@@ -658,7 +753,7 @@ export default function App() {
           />
         )}
         {page === "doctors" && (
-          <main className="page">
+          <main id="main-content" tabIndex={-1} className="page">
             <p className="eyebrow">
               {selectedHospital?.name ?? "CareLink"} care team
             </p>
@@ -686,7 +781,7 @@ export default function App() {
               }}
             />
           ) : (
-            <main className="page">
+            <main id="main-content" tabIndex={-1} className="page">
               <p>
                 {doctorQuery.isLoading
                   ? "Loading doctor..."
@@ -723,11 +818,12 @@ export default function App() {
             hospital={selectedHospital}
             hospitals={hospitals}
             addHospital={addHospital}
+            selectHospital={chooseHospital}
             signOut={signOut}
           />
         )}
         {page === "not-found" && (
-          <main className="page">
+          <main id="main-content" tabIndex={-1} className="page">
             <h1>{t("app.notFound")}</h1>
             <button className="button" onClick={() => setPage("home")}>
               {t("app.home")}

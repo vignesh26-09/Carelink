@@ -1,1 +1,50 @@
-{"app":{"checking":"Checking your account?","notFound":"Page not found","home":"Return to CareLink","signedOut":"You have signed out.","signedIn":"You?re signed in. Welcome to your CareLink space."}}
+{
+  "app": {
+    "checking": "Checking your account?",
+    "notFound": "Page not found",
+    "home": "Return to CareLink",
+    "signedOut": "You have signed out.",
+    "signedIn": "You?re signed in. Welcome to your CareLink space."
+  },
+  "theme": {
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "switch": "Switch to {{mode}} theme"
+  },
+  "ui": {
+    "capsLock": "Caps Lock is on.",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "appointmentTime": "Appointment time",
+    "date": "Date",
+    "noSlots": "No times on this date.",
+    "uploadFailed": "Unable to upload file.",
+    "fileTooLarge": "File must be 5 MB or smaller.",
+    "upload": "Upload",
+    "uploadProgress": "Upload progress",
+    "uploadComplete": "Upload complete.",
+    "dismiss": "Dismiss notification",
+    "retry": "Try again",
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "actionFailed": "Action failed. Please try again.",
+    "breadcrumbs": "Breadcrumbs",
+    "pagination": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {{page}} of {{pages}}",
+    "filter": "Filter results",
+    "noResults": "No matching results",
+    "skip": "Skip to content",
+    "offline": "You are offline. Saved information may be out of date.",
+    "loading": "Loading CareLink?",
+    "profile": "My profile",
+    "signOut": "Sign out",
+    "security": "Account security",
+    "sessionExpired": "Your session has expired.",
+    "sessionExpiredDetail": "Sign in again to continue securely.",
+    "signIn": "Sign in"
+  }
+}

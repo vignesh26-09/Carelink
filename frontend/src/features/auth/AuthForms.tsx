@@ -1,3 +1,4 @@
+import { PasswordInput, OtpInput } from "../../components/ui/Controls";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -56,7 +57,7 @@ export function MfaVerification({
     }
   }
   return (
-    <main className="page">
+    <main id="main-content" tabIndex={-1} className="page">
       <section className="card form-card">
         <h1>
           {challenge.mfaSetupKey
@@ -131,7 +132,7 @@ export function RegistrationForm({
   applyAsDoctor?: () => void;
 }) {
   return (
-    <main className="auth-wrap">
+    <main id="main-content" tabIndex={-1} className="auth-wrap">
       <section className="auth-card">
         <p className="eyebrow">Your first step</p>
         <h1>
@@ -168,20 +169,15 @@ export function RegistrationForm({
               required
             />
           </label>
-          <label>
-            <span id="auth-password-label">Password</span>
-            <input
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              aria-labelledby="auth-password-label"
-              aria-describedby="auth-password-hint"
-              required
-              minLength={12}
-              maxLength={72}
-            />
-            <small id="auth-password-hint">Use at least 12 characters.</small>
-          </label>
+          <PasswordInput
+            label="Password"
+            name="password"
+            autoComplete="new-password"
+            required
+            minLength={12}
+            maxLength={72}
+            hint="Use at least 12 characters."
+          />
           {!doctorRegistration && <PatientDetailsFields />}
           {doctorRegistration && (
             <>
@@ -298,7 +294,7 @@ export function RegistrationVerification({
   }
 
   return (
-    <main className="auth-wrap">
+    <main id="main-content" tabIndex={-1} className="auth-wrap">
       <section className="auth-card">
         <h1>Verify your email</h1>
         <p>
@@ -325,20 +321,13 @@ export function RegistrationVerification({
               required
             />
           </label>
-          <label>
-            Verification code
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9]{6}"
-              maxLength={6}
-              value={otp}
-              readOnly={Boolean(pending)}
-              onChange={(event) => setOtp(event.target.value)}
-              required
-            />
-          </label>
+          <OtpInput
+            label="Verification code"
+            value={otp}
+            readOnly={Boolean(pending)}
+            onChange={(event) => setOtp(event.target.value)}
+            required
+          />
           <button className="button wide" disabled={Boolean(pending)}>
             {pending === "verify-otp" ? "Verifying…" : "Verify email"}
           </button>
@@ -412,7 +401,7 @@ export function PasswordResetForm({
   }
 
   return (
-    <main className="auth-wrap">
+    <main id="main-content" tabIndex={-1} className="auth-wrap">
       <section className="auth-card">
         <h1>Reset your password</h1>
         {codeRequested && (
@@ -437,31 +426,21 @@ export function PasswordResetForm({
                   required
                 />
               </label>
-              <label>
-                <span id="reset-password-label">New password</span>
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={12}
-                  maxLength={72}
-                  aria-labelledby="reset-password-label"
-                  aria-describedby="reset-password-hint"
-                  required
-                />
-                <small id="reset-password-hint">
-                  Use at least 12 characters.
-                </small>
-              </label>
-              <label>
-                Confirm new password
-                <input
-                  name="confirmPassword"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                />
-              </label>
+              <PasswordInput
+                label="New password"
+                name="password"
+                autoComplete="new-password"
+                minLength={12}
+                maxLength={72}
+                required
+                hint="Use at least 12 characters."
+              />
+              <PasswordInput
+                label="Confirm new password"
+                name="confirmPassword"
+                autoComplete="new-password"
+                required
+              />
             </>
           ) : (
             <label>

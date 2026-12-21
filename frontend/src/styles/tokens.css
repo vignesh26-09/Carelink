@@ -1,0 +1,134 @@
+/* Semantic palette and the public CareLink brand scale. */
+:root {
+  color-scheme: light;
+  --teal-50: #edf9f7;
+  --teal-100: #d3f1ec;
+  --teal-200: #a7e1d8;
+  --teal-300: #71c9bd;
+  --teal-400: #42ada2;
+  --teal-500: #278f85;
+  --teal-600: #16786f;
+  --teal-700: #0e5f5b;
+  --teal-800: #104c49;
+  --teal-900: #123c3a;
+  --page: #f3f7f6;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-subtle: #e8f0ee;
+  --ink: #183432;
+  --muted: #516762;
+  --line: #b6c8c4;
+  --field-border: #748f88;
+  --leaf: #0e5f5b;
+  --primary: #0e5f5b;
+  --primary-hover: #104c49;
+  --on-primary: #ffffff;
+  --accent: #ffdc9e;
+  --on-accent: #553300;
+  --focus: #955708;
+  --success-bg: #dcf5e7;
+  --success-fg: #195738;
+  --warning-bg: #fff0ce;
+  --warning-fg: #704500;
+  --danger-bg: #fce8e7;
+  --danger-fg: #8d262b;
+  --info-bg: #e1eef9;
+  --info-fg: #27537b;
+  --paper: var(--page);
+  --cream: var(--surface-subtle);
+  --sage: var(--teal-100);
+  --coral: var(--leaf);
+  --font-body: "DM Sans Variable", system-ui, sans-serif;
+  --font-display: "Fraunces Variable", Georgia, serif;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.9375rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: clamp(1.875rem, 4vw, 2.75rem);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --shadow-sm: 0 2px 8px #102d2910;
+  --shadow-md: 0 8px 30px #102d291c;
+  --shadow-lg: 0 16px 48px #102d2930;
+  --motion-fast: 150ms;
+  --motion-normal: 240ms;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #101e1d;
+  --surface: #182b29;
+  --surface-raised: #203735;
+  --surface-subtle: #263e3b;
+  --ink: #edf6f4;
+  --muted: #b4cbc5;
+  --line: #4a6560;
+  --field-border: #819d95;
+  --leaf: #9ae2d6;
+  --primary: #0e5f5b;
+  --primary-hover: #16786f;
+  --on-primary: #ffffff;
+  --accent: #ffdc9e;
+  --on-accent: #553300;
+  --focus: #ffcc78;
+  --success-bg: #254538;
+  --success-fg: #b9f4d1;
+  --warning-bg: #49381f;
+  --warning-fg: #ffdb93;
+  --danger-bg: #4b292d;
+  --danger-fg: #ffc2c4;
+  --info-bg: #243a50;
+  --info-fg: #c3e1ff;
+  --sage: #254b45;
+  --shadow-sm: 0 2px 8px #0003;
+  --shadow-md: 0 8px 30px #0005;
+  --shadow-lg: 0 16px 48px #0006;
+}
+@theme inline {
+  --color-teal-50: var(--teal-50);
+  --color-teal-100: var(--teal-100);
+  --color-teal-200: var(--teal-200);
+  --color-teal-300: var(--teal-300);
+  --color-teal-400: var(--teal-400);
+  --color-teal-500: var(--teal-500);
+  --color-teal-600: var(--teal-600);
+  --color-teal-700: var(--teal-700);
+  --color-teal-800: var(--teal-800);
+  --color-teal-900: var(--teal-900);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-accent: var(--accent);
+  --color-success: var(--success-fg);
+  --color-warning: var(--warning-fg);
+  --color-danger: var(--danger-fg);
+  --color-info: var(--info-fg);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-normal: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

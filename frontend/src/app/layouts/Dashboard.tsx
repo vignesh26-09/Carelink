@@ -1,3 +1,5 @@
+import { ThemeToggle } from "../theme";
+import { Avatar, DropdownMenu, Skeleton } from "../../components/ui/Surfaces";
 import type { Api } from "../../lib/api";
 import {
   errorMessage,
@@ -23,7 +25,7 @@ import { useState } from "react";
 import { useCareQuery } from "../../lib/query";
 import NotificationBell from "../../features/notifications/NotificationBell";
 import AccountProfile from "../../features/account/AccountProfile";
-import "../../styles/workspace.css";
+import "../../styles/workspaces.css";
 import {
   AdministratorAccounts,
   DoctorApplications,
@@ -46,6 +48,7 @@ export default function Dashboard({
   hospital,
   hospitals,
   addHospital,
+  selectHospital,
   signOut,
 }: {
   session: Profile;
@@ -63,6 +66,7 @@ export default function Dashboard({
     place: string;
     focus: string;
   }) => Promise<void>;
+  selectHospital: (id: string) => void;
   signOut: () => Promise<void>;
 }) {
   const tab = initialTab;
@@ -140,6 +144,23 @@ export default function Dashboard({
                 : (hospital?.name ?? "CareLink")}
             </strong>
           </div>
+          {patient && hospitals.length > 0 && (
+            <DropdownMenu
+              trigger={
+                <button
+                  type="button"
+                  className="hospital-chip"
+                  aria-label="Switch hospital"
+                >
+                  Switch hospital <span aria-hidden="true">{"\u2304"}</span>
+                </button>
+              }
+              items={hospitals.map((item) => ({
+                label: item.name,
+                onSelect: () => selectHospital(item.id),
+              }))}
+            />
+          )}
           {doctor && (
             <button
               type="button"
@@ -161,34 +182,42 @@ export default function Dashboard({
             </button>
           )}
         </div>
-        <nav aria-label="Dashboard sections">
-          {tabs.map(([key, label]) => (
-            <button
-              key={key}
-              aria-current={tab === key ? "page" : undefined}
-              onClick={() => open(key)}
-            >
-              {label}
-            </button>
-          ))}
-        </nav>
+        <ThemeToggle />
         <NotificationBell api={api} />
-        <button
-          type="button"
-          className="dashboard-user"
-          aria-label={`View profile for ${accountName}`}
-          onClick={() => open("profile")}
-        >
-          <span className="dashboard-user-avatar" aria-hidden="true">
-            {accountName.slice(0, 1)}
-          </span>
-          <span>
-            <strong>{accountName}</strong>
-            <small>{roleLabel}</small>
-          </span>
-        </button>
+        <DropdownMenu
+          trigger={
+            <button className="dashboard-user" type="button">
+              <span className="sr-only">View profile for</span>
+              <Avatar name={accountName} />
+              <span>
+                <strong>{accountName}</strong>
+                <small>{roleLabel}</small>
+              </span>
+            </button>
+          }
+          items={[
+            { label: "My profile", onSelect: () => open("profile") },
+            { label: "Sign out", onSelect: () => void signOut() },
+          ]}
+        />
       </header>
-      <main className="workspace-main workspace-content">
+      <nav className="workspace-navigation" aria-label="Dashboard sections">
+        {tabs.map(([key, label]) => (
+          <button
+            key={key}
+            aria-current={tab === key ? "page" : undefined}
+            onClick={() => open(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="workspace-main workspace-content"
+      >
+        {live.isLoading && <Skeleton label="Loading workspace" lines={4} />}
         {error && (
           <div className="workspace-sync">
             <ErrorBox error={error} />

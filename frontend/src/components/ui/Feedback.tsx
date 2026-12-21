@@ -1,27 +1,24 @@
 import type { Refresh } from "../../lib/types";
+import { Toast, ErrorState, type Tone } from "./Surfaces";
 export function NotificationToast({
   message,
   dismiss,
+  tone = "success",
 }: {
   message: string;
   dismiss: () => void;
+  tone?: Tone;
 }) {
-  return message ? (
-    <div className="notification-toast">
-      <span className="notification-toast-mark" aria-hidden="true">
-        ✦
-      </span>
-      <p role="status">{message}</p>
-      <button type="button" aria-label="Dismiss notification" onClick={dismiss}>
-        ×
-      </button>
-    </div>
-  ) : null;
+  return <Toast message={message} onDismiss={dismiss} tone={tone} />;
 }
-
 export function IntroSplash() {
   return (
-    <main className="intro-splash" aria-label="Opening CareLink">
+    <main
+      id="main-content"
+      tabIndex={-1}
+      className="intro-splash"
+      aria-label="Opening CareLink"
+    >
       <div className="intro-orbit">
         <span>✦</span>
       </div>
@@ -38,15 +35,5 @@ export function ErrorMessage({
   message: string;
   retry?: Refresh;
 }) {
-  return message ? (
-    <div className="form-message" role="alert">
-      {message}
-      {retry && (
-        <button className="text-button" onClick={retry}>
-          {" "}
-          Try again
-        </button>
-      )}
-    </div>
-  ) : null;
+  return message ? <ErrorState message={message} retry={retry} /> : null;
 }
