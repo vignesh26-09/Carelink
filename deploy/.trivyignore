@@ -1,0 +1,14 @@
+# Tracked Trivy exceptions (reviewed 2026-12-22).
+# Re-evaluate when upgrading to Spring Boot 4 / Spring Framework 7 or a newer Ubuntu base image.
+
+# spring-webmvc 6.2.19: fixed only in 7.0.9 (Spring Boot 4 major upgrade).
+# CareLink does not use XsltView and returns SseEmitter directly without view resolution.
+CVE-2026-47884
+CVE-2026-47890
+
+# Go stdlib inside /usr/bin/pebble bundled by Ubuntu 26.04 base image (unused by CareLink).
+CVE-2026-97044
+CVE-2026-97048
+CVE-2026-97049
+CVE-2026-97050
+CVE-2026-97053

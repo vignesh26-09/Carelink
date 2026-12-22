@@ -25,7 +25,8 @@ COPY --from=backend-build /app/extracted/application/ ./
 COPY deploy/scripts/docker-entrypoint.sh ./docker-entrypoint.sh
 COPY deploy/scripts/healthcheck.sh ./healthcheck.sh
 ENV PORT=10000 JAVA_TOOL_OPTIONS="-XX:MaxRAMPercentage=75 -Djava.awt.headless=true"
-RUN mv application.jar app.jar && mkdir -p /app/data/uploads && chown -R 10001:10001 /app/data
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/* \
+    && mv application.jar app.jar && mkdir -p /app/data/uploads && chown -R 10001:10001 /app/data
 USER 10001:10001
 EXPOSE 10000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=4 CMD ["bash", "/app/healthcheck.sh"]
