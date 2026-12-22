@@ -108,7 +108,9 @@ class AuthorizationMatrixTest {
 
         // Walk-in slot lookup is restricted to STAFF.
         for (String token : new String[]{patientToken, doctorToken, hospitalAdminToken, platformAdminToken}) {
-            mvc.perform(get("/api/v1/staff/slots").header("Authorization", "Bearer " + token))
+            mvc.perform(get("/api/v1/staff/slots")
+                    .param("doctorId", "00000000-0000-0000-0000-000000000001")
+                    .header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
         }
 
@@ -131,6 +133,6 @@ class AuthorizationMatrixTest {
         // Unauthenticated requests are rejected with 401.
         mvc.perform(get("/api/v1/platform/administrators")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/admin/staff")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/v1/staff/slots")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/staff/slots").param("doctorId", "00000000-0000-0000-0000-000000000001")).andExpect(status().isUnauthorized());
     }
 }
