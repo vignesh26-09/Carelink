@@ -87,6 +87,12 @@
             <artifactId>minio</artifactId>
             <version>8.6.0</version>
         </dependency>
+        <!-- minio 8.6.0 depends on okhttp 5.1.0 whose Maven POM lacks the Gradle-metadata JVM redirect. -->
+        <dependency>
+            <groupId>com.squareup.okhttp3</groupId>
+            <artifactId>okhttp-jvm</artifactId>
+            <version>5.1.0</version>
+        </dependency>
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>
             <artifactId>shedlock-spring</artifactId>
