@@ -1,0 +1,10 @@
+# Default owner
+* @vignesh26-09
+
+# High-sensitivity areas requiring review
+/backend/src/main/resources/db/migration/ @vignesh26-09
+/backend/src/main/java/com/learning/carelink/auth/ @vignesh26-09
+/backend/src/main/java/com/learning/carelink/common/security/ @vignesh26-09
+/.github/ @vignesh26-09
+/deploy/ @vignesh26-09
+/docs/openapi.json @vignesh26-09

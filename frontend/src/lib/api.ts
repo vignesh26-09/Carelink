@@ -146,6 +146,12 @@ export class ApiClient {
         this.clear();
         this.onUnauthorized();
       }
+      const retryAfterHeader = Number(response.headers.get("Retry-After"));
+      const retryAfterSeconds =
+        problem?.retryAfterSeconds ??
+        (Number.isFinite(retryAfterHeader) && retryAfterHeader > 0
+          ? retryAfterHeader
+          : undefined);
       throw new ApiError(
         response.status,
         problem?.detail ??
@@ -153,7 +159,7 @@ export class ApiClient {
           `Request failed (${response.status}). Please try again.`,
         problem?.code,
         problem?.traceId,
-        problem?.retryAfterSeconds,
+        retryAfterSeconds,
       );
     }
     if (method !== "GET" && method !== "HEAD") {
