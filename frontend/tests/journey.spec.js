@@ -336,7 +336,7 @@ test("J1-J8: patient, approved doctor and hospital administration on PostgreSQL"
     await staff.getByRole("button", { name: "Find patient" }).click();
     await staff
       .getByLabel("Doctor", { exact: true })
-      .selectOption({ label: "Synthetic Doctor ? General medicine" });
+      .selectOption({ label: "Synthetic Doctor · General medicine" });
     await staff.getByRole("radio").first().check();
     await staff.getByLabel("Reason for visit").fill("Synthetic walk-in");
     await staff
