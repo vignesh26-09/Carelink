@@ -35,3 +35,97 @@ Public doctor and hospital DTOs use six bounded Caffeine caches (512 entries eac
 The integration suite instruments JDBC statements on the request thread. The query budgets for a cold response with seeded data are at most three for the legacy doctor list, three for the legacy hospital list, three for the versioned doctor list, twelve for the authenticated versioned appointment list and eight for the authenticated dashboard. The latter two include authentication and audit statements. Warm public doctor lists use no database statements. These are verified query budgets, not throughput or latency promises.
 
 Operations expose restricted Prometheus metrics, readiness/liveness and request correlation. Deployment uses a digest-pinned layered Spring Boot image and a fresh three-service Compose stack with PostgreSQL 16, Mailpit and persistent storage. See [RUNBOOK.md](RUNBOOK.md) and [Spring Boot layered container guidance](https://docs.spring.io/spring-boot/3.5/reference/packaging/container-images/dockerfiles.html).
+
+## State machines
+
+### Appointment lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> REQUESTED
+  [*] --> PENDING
+  REQUESTED --> CONFIRMED
+  PENDING --> CONFIRMED
+  REQUESTED --> CANCELLED
+  PENDING --> CANCELLED
+  REQUESTED --> EXPIRED
+  PENDING --> EXPIRED
+  REQUESTED --> RESCHEDULED
+  PENDING --> RESCHEDULED
+  CONFIRMED --> CHECKED_IN
+  CONFIRMED --> IN_PROGRESS
+  CONFIRMED --> CANCELLED
+  CONFIRMED --> NO_SHOW
+  CONFIRMED --> RESCHEDULED
+  CHECKED_IN --> IN_PROGRESS
+  CHECKED_IN --> CANCELLED
+  CHECKED_IN --> NO_SHOW
+  IN_PROGRESS --> COMPLETED
+  IN_PROGRESS --> CANCELLED
+  COMPLETED --> [*]
+  CANCELLED --> [*]
+  NO_SHOW --> [*]
+  EXPIRED --> [*]
+  RESCHEDULED --> [*]
+```
+
+### Invoice lifecycle
+
+```mermaid
+stateDiagram-v2
+  [*] --> DRAFT
+  DRAFT --> ISSUED
+  ISSUED --> ACCEPTED
+  ACCEPTED --> DEMO_PAID
+  ACCEPTED --> PAID
+  ISSUED --> VOID
+  ACCEPTED --> VOID
+  DEMO_PAID --> REFUNDED
+  PAID --> REFUNDED
+  VOID --> [*]
+  REFUNDED --> [*]
+```
+
+## Key sequences
+
+### Sign-in, MFA and refresh-token rotation
+
+```mermaid
+sequenceDiagram
+  participant B as Browser (React)
+  participant A as Auth API
+  participant DB as PostgreSQL
+  B->>A: POST /api/auth/login (email, password)
+  A->>DB: Check rate limit & BCrypt hash
+  alt MFA required
+    A-->>B: mfaChallenge
+    B->>A: POST /api/v1/auth/mfa/verify (TOTP / recovery)
+  end
+  A->>DB: Store hashed refresh family
+  A-->>B: 15m Access JWT (memory) + HttpOnly SameSite=Strict refresh cookie
+  B->>A: Protected API call (Bearer JWT)
+  alt Access JWT expired (401)
+    B->>A: POST /api/v1/auth/refresh (cookie + X-CareLink-CSRF: 1)
+    A->>DB: Lock account, detect reuse, rotate refresh hash
+    A-->>B: New 15m Access JWT + rotated cookie
+  end
+```
+
+### Booking and concurrency control
+
+```mermaid
+sequenceDiagram
+  participant P as Patient Browser
+  participant API as Appointment API
+  participant DB as PostgreSQL
+  participant O as Outbox Worker
+  P->>API: POST /api/v1/appointments (slotId, Idempotency-Key)
+  API->>DB: Begin TX, check idempotency key
+  API->>DB: Lock patient row & enforce max-pending limit
+  API->>DB: SELECT slot FOR UPDATE & verify OPEN + future
+  API->>DB: Insert appointment (partial unique active slot index)
+  API->>DB: Insert outbox_events row & store idempotency response
+  API-->>P: 201 Created (or 409 Conflict if slot already reserved)
+  O->>DB: Poll due outbox rows (SKIP LOCKED)
+  O-->>P: Send email & push SSE invalidation
+```

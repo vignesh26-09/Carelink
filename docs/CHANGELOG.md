@@ -1,5 +1,27 @@
 # Changelog
 
+## Phase 13 - Documentation, load testing and final verification
+
+- Added Mermaid state machines (appointment and invoice lifecycles) and sequence diagrams (sign-in/MFA/refresh rotation and contended booking) to `docs/ARCHITECTURE.md`.
+- Completed the Flyway migration table (`V12`–`V20`) and fixed punctuation in `docs/DATA-MODEL.md`.
+- Added the k6 mixed read/write and booking-contention load test under `deploy/loadtest/`.
+- Refreshed `README.md`, `docs/CONTRIBUTING.md` and published the complete audit traceability report in `docs/FINAL-REPORT.md`.
+
+## Phase 12 - Testing and CI/CD
+
+- Added `jacoco-maven-plugin` `0.8.13` enforcing at least 80% line coverage across `application` and `domain` packages.
+- Added `PublicEndpointsTest`, `AuthorizationMatrixTest`, expanded `permissions.test.ts`, `hospitals.test.ts`, and MSW-backed `SignIn.test.tsx`.
+- Fixed numeric HTTP `Retry-After` header fallback in the frontend API client.
+- Replaced `build.yml` with `ci.yml` (code quality, backend/JaCoCo/OpenAPI, frontend/axe/budget, Compose E2E J1–J8, Docker Trivy scan, PR dependency review), plus `codeql.yml`, `release.yml`, `dependabot.yml`, PR template and `CODEOWNERS`.
+
+## Phase 11 - Accessibility, performance and internationalisation
+
+- Added Tamil (`ta`) locale with full key parity alongside English (`en`), persisted `LanguageSwitcher`, `<html lang>` sync and centralized `Intl` formatting (`src/lib/format.ts`).
+- Fixed corrupted `?` punctuation across frontend source files, `en.json` and `foundation.css`.
+- Added `RouteAnnouncer` (title, `aria-live` announcement and focus management on navigation), `FormErrorSummary`, table `<caption>`/`scope="col"`, high-contrast and forced-colors styles, and full `eslint-plugin-jsx-a11y` recommended rules.
+- Removed the 1.45s auto-splash delay, converted assets to responsive AVIF/WebP `<picture>` sources, lazy-loaded Recharts (`Administration` chunk cut from 346.9 KB to 15.9 KB), added bundle-size budget enforcement and `lighthouserc.json`.
+- Expanded Playwright axe-core coverage to `wcag22aa` across public routes, Tamil switcher, design catalogue and mobile role workspaces.
+
 ## Phase 10 - Screens and care workflows
 
 - Added patient onboarding, versioned directory search and detail pages, family management, health records, documents and privacy requests.

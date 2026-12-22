@@ -14,7 +14,7 @@
 
 Hospital context is derived from the current account, never from a client-supplied tenant header. Existing service-level checks constrain appointments, patient documents, doctor memberships and approval decisions. A method-security access evaluator checks ownership before clinical consultation reads. Platform administrators do not have routine access to clinical records. The API writes request-attempt and outcome audit rows around authenticated API handlers, including actor, effective role, resource type, UUID when available, hospital, IP and request ID. No request bodies, clinical field values, credentials or email codes are recorded. Audit records can be searched by action, entity, actor and date, and exported by the assigned hospital administrator. Retention deletes expired rows in bounded batches. Background PHI access and domain-specific audit events still require fuller coverage.
 
-Certificate and patient document uploads use size limits, content signatures and scoped downloads. Public doctor DTOs exclude account properties. Security headers include CSP, frame restrictions, HSTS on HTTPS, content-type protection, referrer and permissions policy. The existing frontend requires inline CSS and Google font sources until Phase 9, and permits external HTTPS image sources.
+Certificate and patient document uploads use size limits, content signatures and scoped downloads. Public doctor DTOs exclude account properties. Security headers include CSP, frame restrictions, HSTS on HTTPS, content-type protection, referrer and permissions policy. Fonts are now self-hosted via `@fontsource-variable`; tighten CSP to remove unused Google Fonts origins during final hardening.
 
 ## Sensitive data and keys
 

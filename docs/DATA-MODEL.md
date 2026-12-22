@@ -15,6 +15,15 @@ PostgreSQL 16 or newer is the only database engine. Flyway owns DDL; Hibernate v
 | V9 | Hospital-bound staff accounts |
 | V10 | Checkout holds, patient history, uploaded document content and privacy requests |
 | V11 | Independent hospital memberships, scoped legacy slots and cancellation policy classification |
+| V12 | Refresh-token families, MFA credentials/challenges/recovery codes |
+| V13 | Widen sensitive columns (registration number) for AES-GCM ciphertext |
+| V14 | Key-aware Java migration encrypting existing sensitive fields |
+| V15 | Persistent PostgreSQL authentication rate limits and lockouts |
+| V16 | Persistent `outbox_events`, in-app `notifications` and appointment reminders |
+| V17 | Per-hospital/year `invoice_sequences`, `refunds` and signed webhook event metadata |
+| V18 | Private thumbnail references for uploaded documents |
+| V19 | `stored_objects` adapter backing for ephemeral deployments |
+| V20 | Statement triggers for PostgreSQL `LISTEN/NOTIFY` directory cache invalidation |
 | V21 | Fill missing illustrative hospital image URLs for existing sample hospital rows |
 | V22 | Appointment document links with appointment, document and hospital foreign keys |
 
@@ -77,11 +86,11 @@ Use EXPLAIN (ANALYZE, BUFFERS) on representative synthetic data in a nonproducti
 
 On the restored local database, EXPLAIN (COSTS OFF) showed a sequential scan for the tiny appointments table, an index scan with slots_open_idx for the calendar, and an index scan with outbox_due_idx for delivery. Measure actual latency and buffer use on realistic volume before making performance claims. Phase 7 adds repeatable load and query-count benchmarks.
 
-## Authentication migrations (V12?V15)
+## Authentication migrations (V12–V15)
 
 Refresh families retain only token hashes and password revisions. `mfa_credentials` stores an encrypted authenticator secret and the last accepted time step. Expiring `mfa_challenges` hold hashed proofs and temporary encrypted setup keys; `mfa_recovery_codes` stores single-use code hashes. `auth_rate_limits` indexes expiry and stores bounded lockout penalties. The registration-number column was widened to fit authenticated ciphertext. Existing data is encrypted by the key-aware Flyway Java migration and cannot be read without the configured key.
 
-## Phase 6 migrations (V16?V19)
+## Phase 6 migrations (V16–V19)
 
 V16 imports outstanding legacy email rows into `outbox_events`, adds delivery metadata, deduplicated appointment reminders and recipient/hospital-scoped realtime invalidations. `notifications` contains in-app notices with read timestamps. V17 adds `invoice_sequences` (hospital and year), `refunds` (unique payment and idempotency key) and signed webhook event metadata. V18 adds private thumbnail references. V19 adds `stored_objects` for deployments without a persistent filesystem. Existing certificate and patient document data remains readable from legacy PostgreSQL rows. New file content uses a random storage key and its metadata/checksum in `documents`. The old `reconcile_legacy_domain` procedure is a historical migration tool; it must not be rerun against new storage metadata.
 
