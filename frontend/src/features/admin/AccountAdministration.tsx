@@ -10,11 +10,9 @@ import {
 import { useState } from "react";
 import { useCareQuery } from "../../lib/query";
 import { downloadCertificate } from "../account/ProfileEditor";
+import { formatCurrency } from "../../lib/format";
 
-const fee = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-});
+const fee = { format: (value: number) => formatCurrency(value, "INR") };
 
 export function DoctorApplications({
   api,

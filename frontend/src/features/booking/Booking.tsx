@@ -256,7 +256,7 @@ export function Booking({
             : `Book with Dr. ${doctorName(doctor)}`}
         </h1>
         <p>
-          {doctor.specialization} ? {doctor.hospitalName} ?{" "}
+          {doctor.specialization} · {doctor.hospitalName} ·{" "}
           {money(doctor.consultationFee)}
         </p>
         {error && <ErrorState message={error} />}

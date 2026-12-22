@@ -8,11 +8,12 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "build": "npm run contrast && vite build",
+    "build": "npm run contrast && vite build && npm run budget",
     "preview": "vite preview",
     "generate:api": "openapi-typescript ../docs/openapi.json --output src/lib/generated/api.ts",
     "format": "prettier --write src",
     "contrast": "node scripts/check-contrast.mjs",
+    "budget": "node scripts/check-bundle-budget.mjs",
     "test:design": "playwright test --config playwright.design.config.js"
   },
   "dependencies": {

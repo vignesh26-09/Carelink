@@ -1,18 +1,18 @@
 import { Link } from "react-router-dom";
-import type { Schemas } from "../../lib/types";
+import { useTranslation } from "react-i18next";
+import type { Schemas, Hospital } from "../../lib/types";
 import type { Api } from "../../lib/api";
-import type { Hospital } from "../../lib/types";
 import { useEffect, useRef, useState } from "react";
 import { useCareQuery } from "../../lib/query";
-import { hospitalImage } from "../../lib/hospitals";
+import { careGardenSources, hospitalImageSources } from "../../lib/hospitals";
+import { formatNumber } from "../../lib/format";
 import ScrollWiden from "../../components/ui/ScrollWiden";
-import careGarden from "../../assets/care-garden.jpg";
 import "../../styles/public.css";
 
-const formatCount = new Intl.NumberFormat("en-IN");
 const contactEmail = import.meta.env.VITE_CARELINK_CONTACT_EMAIL?.trim();
 
 function ScrollCount({ value }: { value: number }) {
+  const { i18n } = useTranslation();
   const counter = useRef<HTMLSpanElement>(null);
   const [display, setDisplay] = useState(0);
 
@@ -47,9 +47,12 @@ function ScrollCount({ value }: { value: number }) {
     };
   }, [value]);
 
+  const formattedFinal = formatNumber(value, i18n.language);
+  const formattedCurrent = formatNumber(display, i18n.language);
+
   return (
-    <span ref={counter} aria-label={formatCount.format(value)} role="img">
-      <span aria-hidden="true">{formatCount.format(display)}</span>
+    <span ref={counter} aria-label={formattedFinal} role="img">
+      <span aria-hidden="true">{formattedCurrent}</span>
     </span>
   );
 }
@@ -65,6 +68,7 @@ export default function LandingPage({
   hospitals: Hospital[];
   hospitalError: string;
 }) {
+  const { t } = useTranslation();
   const { data, error } = useCareQuery(["directory", "impact"], (signal) =>
     api<{ patientsConsulted: number; completedConsultations: number }>(
       "/api/v1/public/impact",
@@ -80,40 +84,51 @@ export default function LandingPage({
   );
   return (
     <div className="landing-scene">
-      <img
-        className="landing-garden"
-        src={careGarden}
-        alt=""
-        width={1600}
-        height={900}
-        fetchPriority="high"
-      />
+      <picture className="landing-garden-wrap">
+        <source
+          type="image/avif"
+          srcSet={careGardenSources.avif}
+          sizes="100vw"
+        />
+        <source
+          type="image/webp"
+          srcSet={careGardenSources.webp}
+          sizes="100vw"
+        />
+        <img
+          className="landing-garden"
+          src={careGardenSources.fallback}
+          alt=""
+          width={1600}
+          height={900}
+          fetchPriority="high"
+        />
+      </picture>
       <main id="main-content" tabIndex={-1} className="landing-page">
         <section className="landing-hero" aria-labelledby="landing-title">
           <div className="landing-hero-layout">
             <div className="landing-hero-copy">
               <h1 id="landing-title">
-                Care that meets you{" "}
+                {t("landing.titleStart")}{" "}
                 <em className="landing-handwriting">
-                  <span>where</span> <span>you</span> <span>are.</span>
+                  <span>{t("landing.word1")}</span>{" "}
+                  <span>{t("landing.word2")}</span>{" "}
+                  <span>{t("landing.word3")}</span>
                 </em>
               </h1>
-              <p className="intro">
-                Find your care team and keep appointments and follow-up in one
-                place.
-              </p>
+              <p className="intro">{t("landing.intro")}</p>
               <a className="button landing-explore" href="#how-carelink-works">
-                See how it works <span aria-hidden="true">↓</span>
+                {t("landing.howItWorksCta")} <span aria-hidden="true">↓</span>
               </a>
             </div>
             <section
               className="landing-hero-access"
               aria-labelledby="landing-access-title"
             >
-              <h2 id="landing-access-title">Book a consultation</h2>
-              <p>Sign in to see available times or manage your visits.</p>
+              <h2 id="landing-access-title">{t("landing.accessTitle")}</h2>
+              <p>{t("landing.accessBody")}</p>
               <button className="button landing-sign-in" onClick={signIn}>
-                Sign in to CareLink
+                {t("landing.signInCta")}
               </button>
             </section>
           </div>
@@ -127,32 +142,24 @@ export default function LandingPage({
             tabIndex={-1}
           >
             <div className="landing-story-content">
-              <h2 id="landing-story-title">How CareLink works</h2>
+              <h2 id="landing-story-title">{t("landing.storyTitle")}</h2>
               <div className="story-steps">
                 <article>
-                  <h3>Choose your care team</h3>
-                  <p>
-                    Sign in to explore doctors and see their available
-                    appointment times.
-                  </p>
+                  <h3>{t("landing.step1Title")}</h3>
+                  <p>{t("landing.step1Body")}</p>
                 </article>
                 <article>
-                  <h3>Book a consultation</h3>
-                  <p>
-                    Pick an available time and check your booking status from
-                    your dashboard.
-                  </p>
+                  <h3>{t("landing.step2Title")}</h3>
+                  <p>{t("landing.step2Body")}</p>
                 </article>
                 <article>
-                  <h3>Follow your care</h3>
-                  <p>
-                    After your visit, find your consultation notes and any care
-                    plan in your account.
-                  </p>
+                  <h3>{t("landing.step3Title")}</h3>
+                  <p>{t("landing.step3Body")}</p>
                 </article>
               </div>
               <a className="button landing-explore" href="#hospital-network">
-                Explore hospitals <span aria-hidden="true">↓</span>
+                {t("landing.exploreHospitals")}{" "}
+                <span aria-hidden="true">↓</span>
               </a>
             </div>
           </section>
@@ -166,14 +173,12 @@ export default function LandingPage({
         >
           <header className="landing-network-heading">
             <div>
-              <h2 id="landing-hospitals-title">Explore the hospital network</h2>
-              <p className="muted">
-                Explore the hospitals currently listed in CareLink.
-              </p>
+              <h2 id="landing-hospitals-title">{t("landing.networkTitle")}</h2>
+              <p className="muted">{t("landing.networkSubtitle")}</p>
             </div>
             <dl className="landing-network-count">
               <div>
-                <dt>Connected hospitals</dt>
+                <dt>{t("landing.connectedHospitals")}</dt>
                 <dd>
                   <ScrollCount value={hospitals.length} />
                 </dd>
@@ -182,39 +187,58 @@ export default function LandingPage({
           </header>
           <div className="landing-hospital-grid">
             {hospitalError && <p role="alert">{hospitalError}</p>}
-            {hospitals.map((hospital) => (
-              <article
-                key={hospital.id}
-                className="landing-hospital"
-                data-hospital={hospital.id}
-              >
-                <img
-                  src={hospitalImage(hospital)}
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                  width={768}
-                  height={512}
-                />
-                <div className="landing-hospital-details">
-                  <h3>{hospital.name}</h3>
-                  <p>{hospital.place}</p>
-                  <p>{hospital.focus}</p>
-                </div>
-              </article>
-            ))}
+            {hospitals.map((hospital) => {
+              const sources = hospitalImageSources(hospital.imageUrl);
+              return (
+                <article
+                  key={hospital.id}
+                  className="landing-hospital"
+                  data-hospital={hospital.id}
+                >
+                  <picture>
+                    {sources.avif && (
+                      <source
+                        type="image/avif"
+                        srcSet={sources.avif}
+                        sizes="(max-width: 540px) 100vw, (max-width: 850px) 50vw, 360px"
+                      />
+                    )}
+                    {sources.webp && (
+                      <source
+                        type="image/webp"
+                        srcSet={sources.webp}
+                        sizes="(max-width: 540px) 100vw, (max-width: 850px) 50vw, 360px"
+                      />
+                    )}
+                    <img
+                      src={sources.fallback}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      width={768}
+                      height={512}
+                    />
+                  </picture>
+                  <div className="landing-hospital-details">
+                    <h3>{hospital.name}</h3>
+                    <p>{hospital.place}</p>
+                    <p>{hospital.focus}</p>
+                  </div>
+                </article>
+              );
+            })}
           </div>
           <div className="landing-care-totals" aria-live="polite">
             {data ? (
               <dl>
                 <div>
-                  <dt>Patients consulted</dt>
+                  <dt>{t("landing.patientsConsulted")}</dt>
                   <dd>
                     <ScrollCount value={data.patientsConsulted} />
                   </dd>
                 </div>
                 <div>
-                  <dt>Completed consultations</dt>
+                  <dt>{t("landing.completedConsultations")}</dt>
                   <dd>
                     <ScrollCount value={data.completedConsultations} />
                   </dd>
@@ -223,8 +247,8 @@ export default function LandingPage({
             ) : (
               <p>
                 {error
-                  ? "Care figures are temporarily unavailable."
-                  : "Loading care figures…"}
+                  ? t("landing.totalsUnavailable")
+                  : t("landing.totalsLoading")}
               </p>
             )}
           </div>
@@ -236,8 +260,8 @@ export default function LandingPage({
         >
           <div className="landing-network-heading">
             <div>
-              <h2 id="featured-doctors-title">Meet the care team</h2>
-              <p>Explore doctors available through CareLink.</p>
+              <h2 id="featured-doctors-title">{t("landing.featuredTitle")}</h2>
+              <p>{t("landing.featuredSubtitle")}</p>
             </div>
           </div>
           {featured.error ? (
@@ -252,12 +276,12 @@ export default function LandingPage({
                   <div className="landing-hospital-details">
                     <h3>Dr. {doctor.name}</h3>
                     <p>{doctor.specialty}</p>
-                    <p>{doctor.hospital ?? "CareLink"}</p>
+                    <p>{doctor.hospital ?? t("app.name")}</p>
                     <Link
                       className="button landing-explore"
                       to={`/doctors/${doctor.id}${doctor.membershipId ? `?membershipId=${doctor.membershipId}` : ""}`}
                     >
-                      View profile
+                      {t("landing.viewProfile")}
                     </Link>
                   </div>
                 </article>
@@ -266,12 +290,12 @@ export default function LandingPage({
           ) : (
             <p>
               {featured.isLoading
-                ? "Loading doctors..."
-                : "No doctors currently listed."}
+                ? t("landing.loadingDoctors")
+                : t("landing.noDoctors")}
             </p>
           )}
           <Link className="button landing-explore" to="/doctors">
-            Explore all doctors
+            {t("landing.exploreDoctors")}
           </Link>
         </section>
         <aside
@@ -279,49 +303,33 @@ export default function LandingPage({
           aria-labelledby="landing-verification-title"
         >
           <div>
-            <h2 id="landing-verification-title">Care and privacy</h2>
-            <p>
-              Doctor applications are reviewed by their hospital's
-              administrator. Patient records and appointment details are
-              protected by account permissions.
-            </p>
+            <h2 id="landing-verification-title">{t("landing.privacyTitle")}</h2>
+            <p>{t("landing.privacyBody")}</p>
           </div>
           <Link className="button landing-explore" to="/privacy">
-            Privacy information
+            {t("landing.privacyCta")}
           </Link>
         </aside>
         <section
           className="landing-hospitals landing-faq"
           aria-labelledby="faq-title"
         >
-          <h2 id="faq-title">Frequently asked questions</h2>
+          <h2 id="faq-title">{t("landing.faqTitle")}</h2>
           <details>
-            <summary>How do I book an appointment?</summary>
-            <p>
-              Create or sign in to your patient account, find a doctor and
-              choose an available time.
-            </p>
+            <summary>{t("landing.faq1Q")}</summary>
+            <p>{t("landing.faq1A")}</p>
           </details>
           <details>
-            <summary>Can I book for a family member?</summary>
-            <p>
-              Add a dependent to your patient account and select them during
-              booking.
-            </p>
+            <summary>{t("landing.faq2Q")}</summary>
+            <p>{t("landing.faq2A")}</p>
           </details>
           <details>
-            <summary>Can I reschedule a visit?</summary>
-            <p>
-              Open your appointment to review the cancellation policy and
-              eligible alternative times.
-            </p>
+            <summary>{t("landing.faq3Q")}</summary>
+            <p>{t("landing.faq3A")}</p>
           </details>
           <details>
-            <summary>Where are my prescriptions and invoices?</summary>
-            <p>
-              They are available in your account after your consultation is
-              completed.
-            </p>
+            <summary>{t("landing.faq4Q")}</summary>
+            <p>{t("landing.faq4A")}</p>
           </details>
         </section>
       </main>
@@ -330,20 +338,18 @@ export default function LandingPage({
         <div className="landing-footer-inner">
           <div>
             <p className="landing-footer-brand">CareLink.com</p>
-            <nav aria-label="Footer navigation">
-              <a href="#how-carelink-works">How it works</a>
-              <Link to="/hospitals">Hospitals</Link>
-              <Link to="/terms">Terms</Link>
-              <Link to="/privacy">Privacy</Link>
+            <nav aria-label={t("nav.footer")}>
+              <a href="#how-carelink-works">{t("landing.howItWorksLink")}</a>
+              <Link to="/hospitals">{t("nav.hospitals")}</Link>
+              <Link to="/terms">{t("landing.terms")}</Link>
+              <Link to="/privacy">{t("landing.privacy")}</Link>
             </nav>
           </div>
           <section aria-labelledby="landing-contact-title">
-            <h2 id="landing-contact-title">Contact</h2>
-            <p>
-              For appointment or care questions, contact your clinic directly.
-            </p>
+            <h2 id="landing-contact-title">{t("landing.contactTitle")}</h2>
+            <p>{t("landing.contactBody")}</p>
             <button className="text-button" onClick={signIn}>
-              Sign in to see your bookings
+              {t("landing.contactCta")}
             </button>
             {contactEmail && (
               <p>

@@ -1,4 +1,5 @@
 import type { Api } from "../../lib/api";
+import { formatCurrency } from "../../lib/format";
 import {
   errorMessage,
   type Profile,
@@ -135,10 +136,7 @@ export default function AccountProfile({
               value={
                 profile.consultationFee == null
                   ? ""
-                  : new Intl.NumberFormat("en-IN", {
-                      style: "currency",
-                      currency: "INR",
-                    }).format(profile.consultationFee)
+                  : formatCurrency(profile.consultationFee, "INR")
               }
             />
             <InfoCard

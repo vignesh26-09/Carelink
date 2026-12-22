@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next";
 import { ApiError } from "../../lib/api";
 import { ThemeToggle } from "../../app/theme";
+import { LanguageSwitcher } from "../../i18n/LanguageSwitcher";
 import type { Api } from "../../lib/api";
 import {
   errorMessage,
@@ -9,7 +11,7 @@ import {
   type FormEvent,
 } from "../../lib/types";
 import { useEffect, useRef, useState } from "react";
-import artImage from "../../assets/sign-in-source.jpg";
+import artImage from "../../assets/sign-in-source-640.webp";
 import artStill from "../../assets/sign-in-still.svg";
 import PatientDetailsFields from "./PatientDetailsFields";
 import "../../styles/auth.css";
@@ -75,6 +77,7 @@ export default function SignIn({
   forgotPassword: (email: string) => void;
   verifyEmail: (email: string, message: string) => void;
 }) {
+  const { t } = useTranslation();
   const [email, setEmail] = useState(incomingLink?.email ?? initialEmail ?? "");
   const [stage, setStage] = useState<string>(
     incomingLink?.provider === "google"
@@ -114,7 +117,7 @@ export default function SignIn({
   const passwordMode = stage === "password";
   const returningFromGoogle = stage === "google";
   const googleProfile = stage === "google-profile";
-  const submitLabel = passwordMode ? "Sign in" : "Continue";
+  const submitLabel = passwordMode ? t("auth.signIn") : t("auth.continue");
 
   useEffect(() => {
     if (returningFromGoogle) return undefined;
@@ -240,12 +243,12 @@ export default function SignIn({
       (stage === "email" || passwordMode) &&
       !emailField.current?.validity.valid
     ) {
-      setError("Enter a valid email address.");
+      setError(t("auth.validEmail"));
       emailField.current?.focus();
       return;
     }
     if (passwordMode && !passwordField.current?.value) {
-      setError("Enter your password.");
+      setError(t("auth.enterPassword"));
       passwordField.current?.focus();
       return;
     }
@@ -278,7 +281,7 @@ export default function SignIn({
       } else {
         const code = codeField.current?.value ?? "";
         if (!/^[0-9]{6}$/.test(code)) {
-          setError("Enter the six-digit code.");
+          setError(t("auth.enterCode"));
           codeField.current?.focus();
           return;
         }
@@ -310,19 +313,19 @@ export default function SignIn({
   }
 
   const title = googleProfile
-    ? "Complete your patient profile"
+    ? t("auth.googleProfileTitle")
     : stage === "code"
-      ? "Check your email"
+      ? t("auth.checkEmailTitle")
       : stage === "link"
-        ? "Confirm sign-in"
-        : "Sign in to CareLink";
+        ? t("auth.confirmLinkTitle")
+        : t("auth.title");
   const help = passwordMode
-    ? "Enter your email address and password."
+    ? t("auth.passwordHelp")
     : stage === "email"
-      ? "Enter your registered email to receive a sign-in link and six-digit code."
+      ? t("auth.emailHelp")
       : stage === "code"
-        ? "If your email matches a verified account, check your inbox and Spam for the six-digit code. New to CareLink? Create an account first."
-        : "Continue to sign in with the email address below.";
+        ? t("auth.codeHelp")
+        : t("auth.linkHelp");
 
   return (
     <main id="main-content" tabIndex={-1} className="split-sign-in">
@@ -352,18 +355,18 @@ export default function SignIn({
             >
               {"\u2726"} CareLink
             </button>
+            <LanguageSwitcher />
             <ThemeToggle />
           </div>
           <h1 id="sign-in-title">{title}</h1>
           {stage === "google" ? (
             <p className="sign-in-help" role="status">
-              Finishing Google sign-in…
+              {t("auth.finishingGoogle")}
             </p>
           ) : googleProfile ? (
             <>
               <p className="sign-in-help">
-                Google verified <strong>{email}</strong>. Enter your details to
-                create your CareLink patient account.
+                {t("auth.googleVerifiedIntro", { email })}
               </p>
               <form
                 className="google-profile-form"
@@ -390,7 +393,7 @@ export default function SignIn({
                   disabled={busy || remaining > 0}
                   aria-busy={busy}
                 >
-                  {busy ? "Saving…" : "Save and continue"}
+                  {busy ? t("auth.saving") : t("auth.saveAndContinue")}
                 </button>
               </form>
               <div className="sign-in-alternatives">
@@ -402,7 +405,7 @@ export default function SignIn({
                     clearLink();
                   }}
                 >
-                  Back to sign in
+                  {t("auth.backToSignIn")}
                 </button>
               </div>
             </>
@@ -416,7 +419,9 @@ export default function SignIn({
                       stage === "code" ? "sign-in-code" : "sign-in-email"
                     }
                   >
-                    {stage === "code" ? "Six-digit code" : "Email address"}
+                    {stage === "code"
+                      ? t("auth.codeLabel")
+                      : t("auth.emailLabel")}
                   </label>
                   <span id="sign-in-error" role="alert" title={error}>
                     {error}
@@ -463,7 +468,9 @@ export default function SignIn({
                 {passwordMode && (
                   <>
                     <div className="sign-in-label-row">
-                      <label htmlFor="sign-in-password">Password</label>
+                      <label htmlFor="sign-in-password">
+                        {t("auth.passwordLabel")}
+                      </label>
                     </div>
                     <div className="sign-in-password">
                       <input
@@ -490,7 +497,9 @@ export default function SignIn({
                         type="button"
                         className="sign-in-password-toggle"
                         aria-label={
-                          passwordVisible ? "Hide password" : "Show password"
+                          passwordVisible
+                            ? t("ui.hidePassword")
+                            : t("ui.showPassword")
                         }
                         aria-controls="sign-in-password"
                         onClick={() =>
@@ -512,7 +521,7 @@ export default function SignIn({
                         </svg>
                       </button>
                     </div>
-                    {capsLock && <small role="status">Caps Lock is on.</small>}
+                    {capsLock && <small role="status">{t("ui.capsLock")}</small>}
                   </>
                 )}
                 <button
@@ -528,23 +537,24 @@ export default function SignIn({
                   <span>
                     {busy
                       ? stage === "email"
-                        ? "Sending…"
-                        : "Signing in…"
+                        ? t("auth.sending")
+                        : t("auth.signingIn")
                       : submitLabel}
                   </span>
                 </button>
               </form>
               {remaining > 0 && (
                 <p role="status">
-                  Try again in {Math.floor(remaining / 60)}:
-                  {String(remaining % 60).padStart(2, "0")}
+                  {t("auth.tryAgainIn", {
+                    time: `${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`,
+                  })}
                 </p>
               )}
 
               {stage === "email" ? (
                 <>
                   <div className="sign-in-divider">
-                    <span>or</span>
+                    <span>{t("auth.or")}</span>
                   </div>
                   <a
                     className="sign-in-provider"
@@ -562,8 +572,8 @@ export default function SignIn({
                   >
                     <GoogleIcon />
                     {googleStarting
-                      ? "Opening Google…"
-                      : "Continue with Google"}
+                      ? t("auth.openingGoogle")
+                      : t("auth.continueGoogle")}
                   </a>
                   <p className="sign-in-provider-status" role="status">
                     {providerMessage}
@@ -574,24 +584,24 @@ export default function SignIn({
                       onClick={() => changeStage("password")}
                       disabled={busy}
                     >
-                      Use password
+                      {t("auth.usePassword")}
                     </button>
                     <button type="button" onClick={createAccount}>
-                      Create account
+                      {t("auth.createAccount")}
                     </button>
                   </div>
                 </>
               ) : passwordMode ? (
                 <>
                   <div className="sign-in-divider">
-                    <span>or</span>
+                    <span>{t("auth.or")}</span>
                   </div>
                   <a
                     className="sign-in-provider"
                     href="/oauth2/authorization/google"
                   >
                     <GoogleIcon />
-                    Continue with Google
+                    {t("auth.continueGoogle")}
                   </a>
                   <div className="sign-in-alternatives">
                     <button
@@ -599,21 +609,21 @@ export default function SignIn({
                       onClick={() => changeStage("email")}
                       disabled={busy}
                     >
-                      Sign in with email code
+                      {t("auth.useEmailCode")}
                     </button>
                     <button
                       type="button"
                       onClick={() => forgotPassword(email)}
                       disabled={busy}
                     >
-                      Forgot password?
+                      {t("auth.forgotPassword")}
                     </button>
                     <button
                       type="button"
                       onClick={createAccount}
                       disabled={busy}
                     >
-                      Create account
+                      {t("auth.createAccount")}
                     </button>
                   </div>
                 </>
@@ -624,14 +634,14 @@ export default function SignIn({
                     onClick={() => changeStage("email")}
                     disabled={busy}
                   >
-                    Use a different email
+                    {t("auth.useDifferentEmail")}
                   </button>
                   <button
                     type="button"
                     onClick={() => changeStage("password")}
                     disabled={busy}
                   >
-                    Use password
+                    {t("auth.usePassword")}
                   </button>
                   {stage === "code" && (
                     <button
@@ -639,7 +649,7 @@ export default function SignIn({
                       onClick={createAccount}
                       disabled={busy}
                     >
-                      Create account
+                      {t("auth.createAccount")}
                     </button>
                   )}
                 </div>

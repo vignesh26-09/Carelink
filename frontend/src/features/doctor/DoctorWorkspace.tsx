@@ -427,7 +427,7 @@ function MembershipSchedule({
                       {row.start} - {row.end}
                     </strong>
                     <p>
-                      {row.slotMinutes} minute slots ? from {row.validFrom}
+                      {row.slotMinutes} minute slots · from {row.validFrom}
                     </p>
                   </div>
                   <ConfirmDialog

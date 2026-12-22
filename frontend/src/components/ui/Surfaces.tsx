@@ -9,6 +9,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import * as MenuPrimitive from "@radix-ui/react-dropdown-menu";
 import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 import { useTranslation } from "react-i18next";
+import { formatDateTime } from "../../lib/format";
 import { Button, IconButton, Input } from "./Controls";
 export type Tone = "neutral" | "success" | "warning" | "danger" | "info";
 const icons: Record<Tone, string> = {
@@ -371,6 +372,7 @@ export function Tabs({
         role="tablist"
         aria-label={label}
         className="ui-tabs"
+        tabIndex={-1}
         onKeyDown={(e) => {
           const index = items.findIndex((item) => item.id === active);
           const next =
@@ -451,9 +453,7 @@ export function Timeline({
       {items.map((item, index) => (
         <li key={`${item.time}-${index}`}>
           <strong>{item.title}</strong>
-          <time dateTime={item.time}>
-            {new Date(item.time).toLocaleString()}
-          </time>
+          <time dateTime={item.time}>{formatDateTime(item.time)}</time>
           {item.detail && <p>{item.detail}</p>}
         </li>
       ))}

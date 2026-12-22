@@ -1,4 +1,6 @@
 import { ThemeToggle } from "./theme";
+import { RouteAnnouncer } from "./RouteAnnouncer";
+import { LanguageSwitcher } from "../i18n/LanguageSwitcher";
 import { Banner, Dialog, Skeleton } from "../components/ui/Surfaces";
 import { Button } from "../components/ui/Controls";
 import type { ReactNode } from "react";
@@ -44,7 +46,7 @@ import type {
 import { errorMessage, formValues } from "../lib/types";
 import type { Screen } from "./router";
 import NotificationBell from "../features/notifications/NotificationBell";
-import { NotificationToast, IntroSplash } from "../components/ui/Feedback";
+import { NotificationToast } from "../components/ui/Feedback";
 const DoctorSearch = lazy(() =>
   import("../features/public/Directory").then((m) => ({
     default: m.DoctorSearch,
@@ -177,6 +179,7 @@ function ShellUtilities() {
   }, []);
   return (
     <>
+      <RouteAnnouncer />
       <a className="skip-link" href="#main-content">
         {t("ui.skip")}
       </a>
@@ -216,13 +219,6 @@ export default function App() {
   } | null>(null);
   const [hospitalId, setHospitalId] = useState(
     () => sessionStorage.getItem("carelink_hospital") || "",
-  );
-  const [showSplash, setShowSplash] = useState(
-    () =>
-      !openedFromLink &&
-      !window.matchMedia("(prefers-reduced-motion: reduce)").matches &&
-      location.pathname === "/" &&
-      !sessionStorage.getItem("carelink_intro_seen"),
   );
   const returnTo = useRef(new URLSearchParams(location.search).get("returnTo"));
   const routeRef = useRef(location);
@@ -317,19 +313,10 @@ export default function App() {
     };
   }, [api, navigate, openedFromLink]);
   useEffect(() => {
-    if (!showSplash) return;
-    const timer = setTimeout(() => {
-      sessionStorage.setItem("carelink_intro_seen", "true");
-      setShowSplash(false);
-    }, 1450);
-    return () => clearTimeout(timer);
-  }, [showSplash]);
-  useEffect(() => {
     function openLink() {
       const link = readSignInLink();
       if (!link) return;
       setIncomingLink(link);
-      setShowSplash(false);
       navigate("/signin", { replace: true });
     }
     window.addEventListener("hashchange", openLink);
@@ -551,7 +538,7 @@ export default function App() {
       navigate(`/signin?returnTo=${encodeURIComponent(returnTo.current)}`);
     } else if (!canBook(session)) {
       setNoticeTone("danger");
-      setNotice("Appointment booking is available to patient accounts.");
+      setNotice(t("app.bookingPatientOnly"));
     } else navigate(destination);
   }
   function openProfile() {
@@ -559,22 +546,6 @@ export default function App() {
       document.getElementById("submitted-profile")?.focus();
     else setPage("dashboard-profile");
   }
-  if (showSplash)
-    return (
-      <>
-        <IntroSplash />
-        <Button
-          className="splash-skip"
-          variant="secondary"
-          onClick={() => {
-            sessionStorage.setItem("carelink_intro_seen", "true");
-            setShowSplash(false);
-          }}
-        >
-          {t("ui.skip")}
-        </Button>
-      </>
-    );
   if (checking || (protectedScreen && !allowed))
     return (
       <main id="main-content" tabIndex={-1} className="page" aria-busy="true">
@@ -605,11 +576,8 @@ export default function App() {
     return renderRoute(
       <main id="main-content" tabIndex={-1} className="page">
         <section className="card form-card">
-          <h1>Save your recovery codes</h1>
-          <p>
-            Store these codes privately. Each can be used once if you lose
-            access to your authenticator.
-          </p>
+          <h1>{t("app.saveRecoveryCodes")}</h1>
+          <p>{t("app.recoveryCodesHint")}</p>
           <ul>
             {recovery.recoveryCodes?.map((code) => (
               <li key={code}>
@@ -623,7 +591,7 @@ export default function App() {
               await startSession(recovery.token);
             }}
           >
-            I have saved my codes
+            {t("app.savedCodes")}
           </button>
         </section>
       </main>,
@@ -709,20 +677,27 @@ export default function App() {
               <button
                 className="hospital-chip"
                 onClick={() => setPage("hospitals")}
-                aria-label={`${selectedHospital?.name ?? "Choose hospital"}, choose hospital`}
+                aria-label={t("nav.chooseHospitalLabel", {
+                  hospital: selectedHospital?.name ?? t("nav.chooseHospital"),
+                })}
               >
                 <span className="hospital-chip-dot" />
-                {selectedHospital?.name ?? "Choose hospital"}
+                {selectedHospital?.name ?? t("nav.chooseHospital")}
                 <span aria-hidden="true">⌄</span>
               </button>
             )}
           </div>
-          <nav aria-label="Main navigation">
+          <nav aria-label={t("nav.main")}>
+            <LanguageSwitcher />
             <ThemeToggle />
             {(!session || (!pendingDoctor(session) && !hospitalAdmin)) && (
               <>
-                <button onClick={() => setPage("hospitals")}>Hospitals</button>
-                <button onClick={() => setPage("doctors")}>Doctors</button>
+                <button onClick={() => setPage("hospitals")}>
+                  {t("nav.hospitals")}
+                </button>
+                <button onClick={() => setPage("doctors")}>
+                  {t("nav.doctors")}
+                </button>
               </>
             )}
             {session ? (
@@ -731,15 +706,22 @@ export default function App() {
                 <button
                   type="button"
                   className="account-chip"
-                  aria-label={`View profile for ${session.fullName}, ${hospitalAdmin ? "Hospital administrator" : roles[session.role]}`}
+                  aria-label={t("nav.viewProfileLabel", {
+                    name: session.fullName,
+                    role: hospitalAdmin
+                      ? t("roles.HOSPITAL_ADMIN")
+                      : t(
+                          `roles.${session.role === "CLINIC_ADMIN" ? "PLATFORM_ADMIN" : session.role}`,
+                        ),
+                  })}
                   onClick={openProfile}
                 >
                   {session.fullName} ·{" "}
                   {hospitalAdmin
-                    ? "Hospital administrator"
+                    ? t("roles.HOSPITAL_ADMIN")
                     : roles[session.role]}
                 </button>
-                <button onClick={signOut}>Sign out</button>
+                <button onClick={signOut}>{t("nav.signOut")}</button>
               </>
             ) : (
               <>
@@ -747,10 +729,10 @@ export default function App() {
                   className="button small"
                   onClick={() => setPage("login")}
                 >
-                  Sign in
+                  {t("nav.signIn")}
                 </button>
                 <button className="quiet" onClick={() => setPage("register")}>
-                  Create account
+                  {t("nav.createAccount")}
                 </button>
               </>
             )}
@@ -804,7 +786,7 @@ export default function App() {
             complete={(email) => {
               setVerificationEmail(email);
               setPage("password-login");
-              setNotice("Password updated. Sign in with your new password.");
+              setNotice(t("app.passwordUpdated"));
             }}
           />
         )}
@@ -850,7 +832,7 @@ export default function App() {
             complete={(email) => {
               setVerificationEmail(email);
               setPage("password-login");
-              setNotice("Email verified. You can now sign in.");
+              setNotice(t("app.emailVerified"));
             }}
           />
         )}
@@ -928,7 +910,7 @@ export default function App() {
         )}
       </Suspense>
       {page !== "home" && (
-        <footer>✦ CareLink — Care should feel connected.</footer>
+        <footer>✦ {t("app.name")} — {t("app.tagline")}</footer>
       )}
     </div>,
   );

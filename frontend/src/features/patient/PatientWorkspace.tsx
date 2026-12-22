@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { formatDateTime } from "../../lib/format";
 import type { Api } from "../../lib/api";
 import type { Schemas } from "../../lib/types";
 import { errorMessage } from "../../lib/types";
@@ -264,7 +265,7 @@ export function Family({ api }: { api: Api }) {
             <>
               <h3>{row.fullName}</h3>
               <p>
-                {row.relation} ? {row.dateOfBirth}
+                {row.relation} · {row.dateOfBirth}
               </p>
             </>
           )}
@@ -279,7 +280,7 @@ export function Family({ api }: { api: Api }) {
             <>
               <h3>{row.fullName}</h3>
               <p>
-                {row.relation} ? {row.phone}
+                {row.relation} · {row.phone}
               </p>
             </>
           )}
@@ -409,7 +410,7 @@ export function Documents({ api }: { api: Api }) {
                 <div>
                   <h3>{row.kind?.replaceAll("_", " ")}</h3>
                   <p>
-                    {row.contentType} ? {Math.ceil((row.size ?? 0) / 1024)} KB
+                    {row.contentType} · {Math.ceil((row.size ?? 0) / 1024)} KB
                   </p>
                 </div>
                 <div className="actions">
@@ -492,11 +493,7 @@ export function DataRequests({ api }: { api: Api }) {
               <article className="resource-row" key={row.id}>
                 <div>
                   <strong>{row.kind}</strong>
-                  <p>
-                    {row.requestedAt
-                      ? new Date(row.requestedAt).toLocaleString()
-                      : ""}
-                  </p>
+                  <p>{row.requestedAt ? formatDateTime(row.requestedAt) : ""}</p>
                 </div>
                 <StatusPill status={row.status ?? "REQUESTED"} />
               </article>

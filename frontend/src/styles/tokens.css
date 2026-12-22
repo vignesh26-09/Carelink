@@ -132,3 +132,33 @@
     scroll-behavior: auto !important;
   }
 }
+@media (prefers-contrast: more) {
+  :root {
+    --line: #3c5450;
+    --field-border: #183432;
+    --muted: #2a423e;
+  }
+  :root[data-theme="dark"] {
+    --line: #9ab5ae;
+    --field-border: #d5e6e2;
+    --muted: #deeeea;
+  }
+  :focus-visible {
+    outline-width: 4px;
+  }
+}
+@media (forced-colors: active) {
+  button,
+  .ui-button,
+  .button,
+  .outline,
+  .ui-card,
+  .ui-badge,
+  .ui-toast,
+  .ui-dialog {
+    border: 1px solid ButtonText;
+  }
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+}

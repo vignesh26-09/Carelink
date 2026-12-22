@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { Api } from "../../lib/api";
 import type { Profile, Hospital, Schemas, PublicSlot } from "../../lib/types";
 import { errorMessage } from "../../lib/types";
@@ -16,11 +16,14 @@ import {
   DataTable,
   Dialog,
   ErrorState,
+  Skeleton,
   StatCard,
   StatusPill,
   EmptyState,
 } from "../../components/ui/Surfaces";
-import { Chart } from "../../components/ui/Chart";
+const Chart = lazy(() =>
+  import("../../components/ui/Chart").then((m) => ({ default: m.Chart })),
+);
 import {
   ActionFeedback,
   CrudRecords,
@@ -152,7 +155,7 @@ export function PlatformHospitals({
                   <div>
                     <h2>{row.name}</h2>
                     <p>
-                      {row.address} ? {row.focus}
+                      {row.address} · {row.focus}
                     </p>
                   </div>
                   <StatusPill status={row.status ?? "UNKNOWN"} />
@@ -685,13 +688,15 @@ export function HospitalReports({ api }: { api: Api }) {
               />
             </div>
             <Card>
-              <Chart
-                title="Appointments per day"
-                points={rows.map((row) => ({
-                  label: row.date ?? "",
-                  value: row.appointments ?? 0,
-                }))}
-              />
+              <Suspense fallback={<Skeleton label="Loading chart" />}>
+                <Chart
+                  title="Appointments per day"
+                  points={rows.map((row) => ({
+                    label: row.date ?? "",
+                    value: row.appointments ?? 0,
+                  }))}
+                />
+              </Suspense>
             </Card>
             <Card>
               <DataTable
@@ -970,7 +975,7 @@ export function WalkIn({ api, profile }: { api: Api; profile: Profile }) {
                   <option value="">Choose doctor</option>
                   {rows.map((row) => (
                     <option value={row.id} key={row.membershipId ?? row.id}>
-                      {row.name} ? {row.specialty}
+                      {row.name} · {row.specialty}
                     </option>
                   ))}
                 </Select>

@@ -655,8 +655,11 @@
 @media (max-width: 450px) {
   .workspace .workspace-topbar {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: "identity identity" "profile profile" "theme notifications";
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      "identity identity identity"
+      "profile profile profile"
+      "theme lang notifications";
     gap: 8px;
     padding: 12px;
   }
@@ -674,6 +677,10 @@
   }
   .workspace .workspace-topbar > .ui-icon-button {
     grid-area: theme;
+    justify-self: start;
+  }
+  .workspace .workspace-topbar > .ui-lang-switcher {
+    grid-area: lang;
     justify-self: start;
   }
   .workspace .workspace-topbar > .notification-center {

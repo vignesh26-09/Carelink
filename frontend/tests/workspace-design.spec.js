@@ -1,6 +1,6 @@
 ﻿import { expect, test } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
-const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 for (const role of ["PATIENT", "DOCTOR", "CLINIC_ADMIN", "PLATFORM_ADMIN"]) {
   test(`mobile workspace and profile for ${role}`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 850 });

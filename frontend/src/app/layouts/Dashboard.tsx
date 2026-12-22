@@ -120,6 +120,8 @@ const NotificationCenter = lazy(
   () => import("../../features/notifications/NotificationCenter"),
 );
 import { ThemeToggle } from "../theme";
+import { LanguageSwitcher } from "../../i18n/LanguageSwitcher";
+import { useTranslation } from "react-i18next";
 import { Avatar, DropdownMenu, Skeleton } from "../../components/ui/Surfaces";
 import type { Api } from "../../lib/api";
 import {
@@ -141,7 +143,7 @@ import {
   type Patient,
 } from "../../lib/types";
 import { workspaceTabs, scope, type WorkspaceTab } from "../../lib/permissions";
-import { hospitalImage } from "../../lib/hospitals";
+import { hospitalImageSources } from "../../lib/hospitals";
 import { useState } from "react";
 import { useCareQuery } from "../../lib/query";
 import NotificationBell from "../../features/notifications/NotificationBell";
@@ -175,6 +177,7 @@ export default function Dashboard({
   selectHospital: (id: string) => void;
   signOut: () => Promise<void>;
 }) {
+  const { t } = useTranslation();
   const tab = initialTab;
   const [bookingFilter, setBookingFilter] = useState("ALL");
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -211,43 +214,44 @@ export default function Dashboard({
   const { visits, stats, profile = session, approvals } = live.data ?? {};
   const { error, refresh } = live;
   const tabLabels: Record<WorkspaceTab, string> = {
-    overview: "Dashboard",
-    profile: "My profile",
-    doctors: "Doctors",
-    bookings: patient ? "My bookings" : "Appointments",
-    invoices: patient ? "Medicines & invoices" : "Invoices & earnings",
-    schedule: "Availability",
-    applications: "Doctor applications",
-    accounts: "Doctors & patients",
-    network: "Hospital network",
-    administrators: "Administrators",
-    family: "Family",
-    records: "Medical records",
-    notifications: "Notifications",
-    patients: "Patients",
-    memberships: "Memberships",
-    departments: "Departments",
-    staff: "Staff",
-    hospital: "Hospital settings",
-    reports: "Reports",
-    audit: "Audit log",
-    "walk-in": "Walk-in booking",
-    "clinic-doctors": "Doctors",
-    metrics: "Platform metrics",
+    overview: t("tabs.overview"),
+    profile: t("tabs.profile"),
+    doctors: t("tabs.doctors"),
+    bookings: patient ? t("tabs.myBookings") : t("tabs.bookings"),
+    invoices: patient ? t("tabs.myInvoices") : t("tabs.invoices"),
+    schedule: t("tabs.schedule"),
+    applications: t("tabs.applications"),
+    accounts: t("tabs.accounts"),
+    network: t("tabs.network"),
+    administrators: t("tabs.administrators"),
+    family: t("tabs.family"),
+    records: t("tabs.records"),
+    notifications: t("tabs.notifications"),
+    patients: t("tabs.patients"),
+    memberships: t("tabs.memberships"),
+    departments: t("tabs.departments"),
+    staff: t("tabs.staff"),
+    hospital: t("tabs.hospital"),
+    reports: t("tabs.reports"),
+    audit: t("tabs.audit"),
+    "walk-in": t("tabs.walk-in"),
+    "clinic-doctors": t("tabs.clinic-doctors"),
+    metrics: t("tabs.metrics"),
   };
   const tabs = workspaceTabs(session).map(
     (key) => [key, tabLabels[key]] as const,
   );
-  const accountName = profile.fullName || "My account";
+  const accountName = profile.fullName || t("nav.myAccount");
   const roleLabel = staff
-    ? "Staff"
+    ? t("roles.STAFF")
     : patient
-      ? "Patient"
+      ? t("roles.PATIENT")
       : doctor
-        ? "Doctor"
+        ? t("roles.DOCTOR")
         : hospitalAdmin
-          ? "Hospital administrator"
-          : "Platform administrator";
+          ? t("roles.HOSPITAL_ADMIN")
+          : t("roles.PLATFORM_ADMIN");
+  const welcomeSources = hospitalImageSources(hospital?.imageUrl);
   const visitProps = { role, api, refresh, demo: stats?.demoPaymentsEnabled };
 
   function open(next: WorkspaceTab, filter = "ALL") {
@@ -307,12 +311,13 @@ export default function Dashboard({
             </button>
           )}
         </div>
+        <LanguageSwitcher />
         <ThemeToggle />
         <NotificationBell api={api} />
         <DropdownMenu
           trigger={
             <button className="dashboard-user" type="button">
-              <span className="sr-only">View profile for</span>
+              <span className="sr-only">{t("nav.viewProfileFor")}</span>
               <Avatar name={accountName} />
               <span>
                 <strong>{accountName}</strong>
@@ -321,12 +326,12 @@ export default function Dashboard({
             </button>
           }
           items={[
-            { label: "My profile", onSelect: () => open("profile") },
-            { label: "Sign out", onSelect: () => void signOut() },
+            { label: t("ui.profile"), onSelect: () => open("profile") },
+            { label: t("ui.signOut"), onSelect: () => void signOut() },
           ]}
         />
       </header>
-      <nav className="workspace-navigation" aria-label="Dashboard sections">
+      <nav className="workspace-navigation" aria-label={t("nav.dashboardSections")}>
         {tabs.map(([key, label]) => (
           <button
             key={key}
@@ -339,7 +344,7 @@ export default function Dashboard({
       </nav>
       <nav
         className="mobile-workspace-nav"
-        aria-label="Mobile workspace navigation"
+        aria-label={t("nav.mobileWorkspace")}
       >
         {tabs.slice(0, 3).map(([key, label]) => (
           <Button
@@ -355,8 +360,8 @@ export default function Dashboard({
           <Drawer
             open={mobileOpen}
             onOpenChange={setMobileOpen}
-            title="Workspace navigation"
-            trigger={<Button variant="ghost">More</Button>}
+            title={t("nav.workspaceNavigation")}
+            trigger={<Button variant="ghost">{t("nav.more")}</Button>}
           >
             <div className="resource-list">
               {tabs.slice(3).map(([key, label]) => (
@@ -377,13 +382,17 @@ export default function Dashboard({
         tabIndex={-1}
         className="workspace-main workspace-content"
       >
-        <Suspense fallback={<Skeleton label="Loading workspace" lines={4} />}>
-          {live.isLoading && <Skeleton label="Loading workspace" lines={4} />}
+        <Suspense
+          fallback={<Skeleton label={t("ui.loadingWorkspace")} lines={4} />}
+        >
+          {live.isLoading && (
+            <Skeleton label={t("ui.loadingWorkspace")} lines={4} />
+          )}
           {error && (
             <div className="workspace-sync">
               <ErrorBox error={error} />
               <button className="text-button" onClick={refresh}>
-                Refresh now
+                {t("ui.refreshNow")}
               </button>
             </div>
           )}
@@ -391,21 +400,28 @@ export default function Dashboard({
             <>
               <section className="workspace-welcome">
                 <div>
-                  <p className="eyebrow">{roleLabel} workspace</p>
+                  <p className="eyebrow">
+                    {t("workspace.eyebrow", { role: roleLabel })}
+                  </p>
                   <h1>
-                    Welcome, {doctor ? "Dr. " : ""}
-                    {profile.fullName || "there"}
+                    {doctor
+                      ? t("workspace.welcomeDoctor", {
+                          name: profile.fullName || t("workspace.there"),
+                        })
+                      : t("workspace.welcome", {
+                          name: profile.fullName || t("workspace.there"),
+                        })}
                   </h1>
                   <p>
                     {patient
-                      ? "Manage your visits and keep your care details up to date."
+                      ? t("workspace.patientIntro")
                       : doctor
-                        ? "Review appointment requests and continue patient consultations."
+                        ? t("workspace.doctorIntro")
                         : staff
-                          ? "Manage walk-in booking and patient check-in."
+                          ? t("workspace.staffIntro")
                           : hospitalAdmin
-                            ? "Review applications for your hospital."
-                            : "Track outstanding approvals and manage CareLink accounts."}
+                            ? t("workspace.hospitalAdminIntro")
+                            : t("workspace.platformAdminIntro")}
                   </p>
                   <button
                     className="button"
@@ -422,31 +438,47 @@ export default function Dashboard({
                     }
                   >
                     {staff
-                      ? "Book a walk-in visit"
+                      ? t("workspace.walkInCta")
                       : patient
-                        ? "Find a doctor"
+                        ? t("workspace.findDoctorCta")
                         : doctor
-                          ? "View appointments"
-                          : "View approval queue"}
+                          ? t("workspace.viewAppointmentsCta")
+                          : t("workspace.viewQueueCta")}
                   </button>
                 </div>
-                <img
-                  src={hospitalImage(hospital)}
-                  alt=""
-                  width="768"
-                  height="512"
-                />
+                <picture>
+                  {welcomeSources.avif && (
+                    <source
+                      type="image/avif"
+                      srcSet={welcomeSources.avif}
+                      sizes="(max-width: 620px) 100vw, 50vw"
+                    />
+                  )}
+                  {welcomeSources.webp && (
+                    <source
+                      type="image/webp"
+                      srcSet={welcomeSources.webp}
+                      sizes="(max-width: 620px) 100vw, 50vw"
+                    />
+                  )}
+                  <img
+                    src={welcomeSources.fallback}
+                    alt=""
+                    width="768"
+                    height="512"
+                  />
+                </picture>
               </section>
               {patient && (
                 <div className="resource-grid">
                   <Button variant="secondary" onClick={() => open("records")}>
-                    Medical records
+                    {t("workspace.medicalRecords")}
                   </Button>
                   <Button variant="secondary" onClick={() => open("family")}>
-                    Family members
+                    {t("workspace.familyMembers")}
                   </Button>
                   <Button variant="secondary" onClick={() => open("invoices")}>
-                    Invoices
+                    {t("workspace.invoices")}
                   </Button>
                 </div>
               )}
@@ -454,32 +486,32 @@ export default function Dashboard({
               {staff && (
                 <div className="actions">
                   <Button onClick={() => open("bookings")}>
-                    Appointments and check-in
+                    {t("workspace.appointmentsCheckIn")}
                   </Button>
                 </div>
               )}
               {hospitalAdmin && (
                 <div className="actions">
                   <Button onClick={() => open("reports")}>
-                    Hospital reports
+                    {t("workspace.hospitalReports")}
                   </Button>
                   <Button variant="secondary" onClick={() => open("staff")}>
-                    Manage staff
+                    {t("workspace.manageStaff")}
                   </Button>
                 </div>
               )}
               {session.masterAdmin && (
                 <div className="metrics">
                   <Metric
-                    label="Patients consulted"
+                    label={t("workspace.patientsConsulted")}
                     value={stats?.patientsConsulted}
                   />
                   <Metric
-                    label="Completed visits"
+                    label={t("workspace.completedVisits")}
                     value={stats?.completedVisits}
                   />
                   <Metric
-                    label="Pending appointments"
+                    label={t("workspace.pendingAppointments")}
                     value={stats?.pendingAppointments}
                   />
                 </div>
@@ -487,7 +519,7 @@ export default function Dashboard({
               {staff ? null : reviewOnly ? (
                 <div className="workspace-summary">
                   <Metric
-                    label="Doctor applications ready for review"
+                    label={t("workspace.applicationsReady")}
                     value={approvals?.pendingApprovals}
                   />
                   <button
@@ -499,37 +531,40 @@ export default function Dashboard({
                     }
                   >
                     {session.masterAdmin
-                      ? "Manage hospital administrators"
-                      : "Review doctor applications"}
+                      ? t("workspace.manageHospitalAdmins")
+                      : t("workspace.reviewDoctorApps")}
                   </button>
                 </div>
               ) : (
                 <>
                   <div className="metrics workspace-metrics">
                     <Metric
-                      label="Awaiting confirmation"
+                      label={t("workspace.awaitingConfirmation")}
                       value={stats?.pendingAppointments}
                     />
-                    <Metric label="In consultation" value={stats?.inProgress} />
                     <Metric
-                      label="Completed consultations"
+                      label={t("workspace.inConsultation")}
+                      value={stats?.inProgress}
+                    />
+                    <Metric
+                      label={t("workspace.completedConsultations")}
                       value={stats?.completedVisits}
                     />
                   </div>
                   {!patient && (
                     <details className="workspace-insights">
-                      <summary>Consultation outcomes</summary>
+                      <summary>{t("workspace.outcomes")}</summary>
                       <div className="metrics workspace-metrics">
                         <Metric
-                          label="Patients consulted"
+                          label={t("workspace.patientsConsulted")}
                           value={stats?.patientsConsulted}
                         />
                         <Metric
-                          label="Patient-reported recoveries"
+                          label={t("workspace.recoveries")}
                           value={stats?.patientsReportedRecovered}
                         />
                         <Metric
-                          label="In-person referrals"
+                          label={t("workspace.referrals")}
                           value={stats?.inPersonReferrals}
                         />
                       </div>
@@ -538,13 +573,15 @@ export default function Dashboard({
                   <section className="dashboard-section">
                     <div className="section-head">
                       <h2>
-                        {patient ? "Recent visits" : "Recent appointments"}
+                        {patient
+                          ? t("workspace.recentVisits")
+                          : t("workspace.recentAppointments")}
                       </h2>
                       <button
                         className="text-button"
                         onClick={() => open("bookings")}
                       >
-                        View all appointments
+                        {t("workspace.viewAllAppointments")}
                       </button>
                     </div>
                     <VisitList

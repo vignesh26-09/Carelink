@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../lib/format";
 import type { Api } from "../../lib/api";
 import type { NotificationItem } from "../../lib/types";
 import { Button } from "../../components/ui/Controls";
@@ -45,7 +46,7 @@ export default function NotificationCenter({ api }: { api: Api }) {
                   <StatusPill status={row.read ? "READ" : "UNREAD"} />
                 </div>
                 <p>{row.message}</p>
-                <small>{new Date(row.createdAt).toLocaleString()}</small>
+                <small>{formatDateTime(row.createdAt)}</small>
                 {!row.read && (
                   <Button
                     variant="ghost"

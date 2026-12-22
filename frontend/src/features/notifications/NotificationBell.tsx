@@ -11,6 +11,7 @@ import {
   type Page,
   type NotificationItem,
 } from "../../lib/types";
+import { formatDateTime } from "../../lib/format";
 import { useState } from "react";
 import { useCareQuery } from "../../lib/query";
 
@@ -78,7 +79,7 @@ export default function NotificationBell({ api }: { api: Api }) {
             <li key={item.id}>
               <strong>{item.subject}</strong>
               <p>{item.message}</p>
-              <small>{new Date(item.createdAt).toLocaleString()}</small>
+              <small>{formatDateTime(item.createdAt)}</small>
               {!item.read && (
                 <Button variant="ghost" onClick={() => mark(item.id)}>
                   Mark read

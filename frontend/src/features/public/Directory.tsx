@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { formatDateTime } from "../../lib/format";
 import type { Api } from "../../lib/api";
 import type { Doctor, Hospital, Schemas } from "../../lib/types";
 import { toDoctor } from "../../lib/doctors";
-import { hospitalImage } from "../../lib/hospitals";
+import { hospitalImageSources } from "../../lib/hospitals";
 import { useCareQuery } from "../../lib/query";
 import {
   Button,
@@ -169,7 +170,7 @@ export function DoctorSearch({
                       <h2>Dr. {doctor.fullName}</h2>
                       <p>{doctor.hospitalName ?? "CareLink"}</p>
                       <p>
-                        {doctor.yearsOfExperience ?? 0} years of experience ?{" "}
+                        {doctor.yearsOfExperience ?? 0} years of experience ·{" "}
                         {money(doctor.consultationFee)}
                       </p>
                       {doctor.languages?.length ? (
@@ -248,7 +249,7 @@ export function DoctorDetail({
               <div>
                 <h1>Dr. {doctor.fullName}</h1>
                 <p>
-                  {doctor.specialization} ? {doctor.hospitalName}
+                  {doctor.specialization} · {doctor.hospitalName}
                 </p>
               </div>
             </div>
@@ -280,9 +281,7 @@ export function DoctorDetail({
                     {slots.data?.content.length ? (
                       slots.data.content.map((slot) => (
                         <p key={slot.id}>
-                          {slot.startsAt
-                            ? new Date(slot.startsAt).toLocaleString()
-                            : ""}
+                          {slot.startsAt ? formatDateTime(slot.startsAt) : ""}
                         </p>
                       ))
                     ) : (
@@ -324,36 +323,51 @@ export function HospitalsDirectory({
       <ResourcePage query={query} empty="No hospitals currently listed.">
         {(rows) => (
           <div className="hospital-grid">
-            {rows.map((row) => (
-              <Card key={row.id}>
-                <img
-                  className="hospital-card-image"
-                  src={
-                    row.imageUrl &&
-                    (/^https:\/\//.test(row.imageUrl) ||
-                      row.imageUrl.startsWith("/assets/"))
-                      ? row.imageUrl
-                      : hospitalImage()
-                  }
-                  alt=""
-                  width={768}
-                  height={512}
-                />
-                <h2>{row.name}</h2>
-                <p>{row.address}</p>
-                <p>{row.focus}</p>
-                <div className="actions">
-                  <Link className="outline" to={`/hospitals/${row.id}`}>
-                    View hospital
-                  </Link>
-                  {choose && row.slug && (
-                    <Button onClick={() => choose(row.slug!)}>
-                      Choose hospital
-                    </Button>
-                  )}
-                </div>
-              </Card>
-            ))}
+            {rows.map((row) => {
+              const sources = hospitalImageSources(row.imageUrl);
+              return (
+                <Card key={row.id}>
+                  <picture>
+                    {sources.avif && (
+                      <source
+                        type="image/avif"
+                        srcSet={sources.avif}
+                        sizes="(max-width: 540px) 100vw, 360px"
+                      />
+                    )}
+                    {sources.webp && (
+                      <source
+                        type="image/webp"
+                        srcSet={sources.webp}
+                        sizes="(max-width: 540px) 100vw, 360px"
+                      />
+                    )}
+                    <img
+                      className="hospital-card-image"
+                      src={sources.fallback}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      width={768}
+                      height={512}
+                    />
+                  </picture>
+                  <h2>{row.name}</h2>
+                  <p>{row.address}</p>
+                  <p>{row.focus}</p>
+                  <div className="actions">
+                    <Link className="outline" to={`/hospitals/${row.id}`}>
+                      View hospital
+                    </Link>
+                    {choose && row.slug && (
+                      <Button onClick={() => choose(row.slug!)}>
+                        Choose hospital
+                      </Button>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         )}
       </ResourcePage>
@@ -439,7 +453,7 @@ export function LegalPage({ kind }: { kind: "terms" | "privacy" }) {
     <main className="page" id="main-content" tabIndex={-1}>
       <Card>
         <h1>{kind === "terms" ? "Terms of use" : "Privacy information"}</h1>
-        <p>Version 2026-12-21 ? CareLink pilot</p>
+        <p>Version 2026-12-21 · CareLink pilot</p>
         {kind === "terms" ? (
           <>
             <h2>Using CareLink</h2>

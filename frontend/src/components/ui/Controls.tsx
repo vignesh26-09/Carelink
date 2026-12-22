@@ -5,6 +5,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
+import { formatTime } from "../../lib/format";
 
 type ButtonProps = ComponentPropsWithRef<"button"> & {
   variant?: "primary" | "secondary" | "ghost" | "danger";
@@ -315,12 +316,7 @@ export function SlotPicker({
                 required={required}
                 onChange={() => onChange(slot.id)}
               />
-              <span>
-                {new Date(slot.startsAt).toLocaleTimeString([], {
-                  hour: "numeric",
-                  minute: "2-digit",
-                })}
-              </span>
+              <span>{formatTime(slot.startsAt)}</span>
             </label>
           ))}
       </div>

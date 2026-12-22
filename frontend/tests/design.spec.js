@@ -1,6 +1,6 @@
 ﻿import { expect, test } from "@playwright/test";
 import { AxeBuilder } from "@axe-core/playwright";
-const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 async function expectAccessible(page) {
   const result = await new AxeBuilder({ page }).withTags(tags).analyze();
   expect(
@@ -49,8 +49,7 @@ for (const width of [320, 1440])
       await expectAccessible(page);
       await page.getByRole("button", { name: "Dismiss notification" }).click();
       await page
-        .getByText("Example visits by day", { exact: true })
-        .last()
+        .locator("summary", { hasText: "Example visits by day" })
         .click();
       await expect(
         page.getByRole("rowheader", { name: "Monday" }),

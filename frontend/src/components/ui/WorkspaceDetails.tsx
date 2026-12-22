@@ -1,16 +1,8 @@
 import { ErrorState, StatCard } from "./Surfaces";
 import type { Doctor } from "../../lib/types";
-export const money = (n?: number | string | null) =>
-  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" }).format(
-    Number(n || 0),
-  );
-export const date = (n?: string | null) =>
-  n
-    ? new Date(n).toLocaleString([], {
-        dateStyle: "medium",
-        timeStyle: "short",
-      })
-    : "—";
+import { formatCurrency, formatDateTime } from "../../lib/format";
+export const money = (n?: number | string | null) => formatCurrency(n, "INR");
+export const date = (n?: string | null) => formatDateTime(n);
 export const name = (d: Doctor) =>
   d.fullName || d.account?.email?.split("@")[0] || "CareLink specialist";
 export const labels: Record<string, string> = {

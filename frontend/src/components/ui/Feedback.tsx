@@ -1,5 +1,7 @@
+import { useTranslation } from "react-i18next";
 import type { Refresh } from "../../lib/types";
 import { Toast, ErrorState, type Tone } from "./Surfaces";
+
 export function NotificationToast({
   message,
   dismiss,
@@ -11,22 +13,6 @@ export function NotificationToast({
 }) {
   return <Toast message={message} onDismiss={dismiss} tone={tone} />;
 }
-export function IntroSplash() {
-  return (
-    <main
-      id="main-content"
-      tabIndex={-1}
-      className="intro-splash"
-      aria-label="Opening CareLink"
-    >
-      <div className="intro-orbit">
-        <span>✦</span>
-      </div>
-      <p>CareLink</p>
-      <small>Care, closer to home.</small>
-    </main>
-  );
-}
 
 export function ErrorMessage({
   message,
@@ -36,4 +22,33 @@ export function ErrorMessage({
   retry?: Refresh;
 }) {
   return message ? <ErrorState message={message} retry={retry} /> : null;
+}
+
+export function FormErrorSummary({
+  errors,
+}: {
+  errors: { fieldId: string; message: string }[];
+}) {
+  const { t } = useTranslation();
+  if (!errors.length) return null;
+  return (
+    <div
+      className="ui-banner ui-tone-danger form-error-summary"
+      role="alert"
+      tabIndex={-1}
+    >
+      <div>
+        <p>
+          <strong>{t("ui.errorSummary", { count: errors.length })}</strong>
+        </p>
+        <ul>
+          {errors.map(({ fieldId, message }) => (
+            <li key={fieldId}>
+              <a href={`#${fieldId}`}>{message}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
 }

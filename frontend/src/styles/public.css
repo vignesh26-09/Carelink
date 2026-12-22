@@ -11,10 +11,15 @@
   color: #fffdf2;
 }
 
-.landing-garden {
+.landing-garden-wrap {
   position: fixed;
   inset: 0;
   z-index: -2;
+  pointer-events: none;
+}
+
+.landing-garden {
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;

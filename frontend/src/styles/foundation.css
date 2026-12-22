@@ -335,7 +335,7 @@ footer {
   font-weight: 700;
 }
 .status::before {
-  content: "?";
+  content: "•";
   margin-right: 6px;
 }
 .empty {
@@ -869,4 +869,45 @@ td small {
 }
 .onboarding-fields[hidden] {
   display: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.ui-lang-switcher {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+}
+.ui-lang-switcher select {
+  width: auto;
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+.form-error-summary ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+.form-error-summary a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+}
+@media (max-width: 740px) {
+  .ui-lang-switcher select {
+    min-height: 44px;
+  }
 }

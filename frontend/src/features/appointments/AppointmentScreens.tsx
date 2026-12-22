@@ -107,7 +107,7 @@ export function AppointmentScreens({
                       </h3>
                       <p>
                         {date(row.startsAt)}{" "}
-                        {row.dependentName && ` ? ${row.dependentName}`}
+                        {row.dependentName && ` · ${row.dependentName}`}
                       </p>
                     </div>
                     <StatusPill status={row.status ?? "REQUESTED"} />

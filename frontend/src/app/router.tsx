@@ -48,12 +48,13 @@ export const routePaths: Record<Screen, string> = {
   "not-found": "/not-found",
 };
 function RouteError() {
+  const { t } = useTranslation();
   const error = useRouteError();
   return (
     <main id="main-content" tabIndex={-1} className="page" role="alert">
-      <h1>Unable to open this page</h1>
+      <h1>{t("app.routeError")}</h1>
       <p>{errorMessage(error)}</p>
-      <a href="/">Return to CareLink</a>
+      <a href="/">{t("app.home")}</a>
     </main>
   );
 }

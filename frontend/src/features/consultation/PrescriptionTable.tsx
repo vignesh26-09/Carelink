@@ -54,6 +54,7 @@ export default function PrescriptionTable({
       {rows.length ? (
         <div className="table-scroll">
           <table className="prescription-table">
+            <caption className="sr-only">Prescribed medicines</caption>
             <thead>
               <tr>
                 <th scope="col">Medicine</th>

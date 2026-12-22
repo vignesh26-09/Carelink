@@ -373,12 +373,13 @@ function Invoice({
       {items.length > 0 ? (
         <div className="table-scroll">
           <table>
+            <caption>Prescribed medicines for invoice CL-{inv.id}</caption>
             <thead>
               <tr>
-                <th>Medicine & instructions</th>
-                <th>Quantity</th>
-                <th>Unit price</th>
-                <th>Amount</th>
+                <th scope="col">Medicine & instructions</th>
+                <th scope="col">Quantity</th>
+                <th scope="col">Unit price</th>
+                <th scope="col">Amount</th>
               </tr>
             </thead>
             <tbody>

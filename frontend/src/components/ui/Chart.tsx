@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   BarChart,
   Bar,
@@ -14,6 +15,7 @@ export function Chart({
   title: string;
   points: { label: string; value: number }[];
 }) {
+  const { t } = useTranslation();
   return (
     <figure className="ui-chart">
       <figcaption>{title}</figcaption>
@@ -37,6 +39,13 @@ export function Chart({
       <details>
         <summary>{title}</summary>
         <table>
+          <caption>{title}</caption>
+          <thead>
+            <tr>
+              <th scope="col">{t("ui.label")}</th>
+              <th scope="col">{t("ui.value")}</th>
+            </tr>
+          </thead>
           <tbody>
             {points.map((point) => (
               <tr key={point.label}>
