@@ -49,6 +49,10 @@ export type Doctor = {
   publicId?: string;
   membershipId?: string;
   hospitalName?: string;
+  languages?: string[];
+  photo?: string;
+  modes?: string[];
+  nextAvailableDate?: string;
   fullName: string;
   specialization: string;
   consultationFee: number;

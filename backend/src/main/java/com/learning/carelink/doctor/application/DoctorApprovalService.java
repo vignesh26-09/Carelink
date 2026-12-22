@@ -58,16 +58,20 @@ public class DoctorApprovalService {
     }
 
     public PageResponse<Application> applications(Account reviewer,int page,int size) {
+        return memberships(reviewer,page,size,true);
+    }
+
+    public PageResponse<Application> memberships(Account reviewer,int page,int size,boolean pending) {
         String hospital=assignedHospital(reviewer);
         var request=PageResponse.request(page,size,Sort.unsorted());
-        long total=jdbc.queryForObject("SELECT count(*) FROM doctor_hospital_memberships WHERE hospital_id=? AND status='PENDING'",Long.class,hospital);
+        long total=jdbc.queryForObject("SELECT count(*) FROM doctor_hospital_memberships WHERE hospital_id=? AND (status='PENDING')=?",Long.class,hospital,pending);
         var items=jdbc.query("""
             SELECT m.public_id,d.full_name,d.specialization,m.status,a.is_verified,(c.account_id IS NOT NULL)
             FROM doctor_hospital_memberships m JOIN doctor_profiles d ON d.id=m.doctor_id
             JOIN accounts a ON a.id=d.account_id LEFT JOIN doctor_certificates c ON c.account_id=a.id
-            WHERE m.hospital_id=? AND m.status='PENDING' ORDER BY d.full_name,m.id LIMIT ? OFFSET ?
+            WHERE m.hospital_id=? AND (m.status='PENDING')=? ORDER BY d.full_name,m.id LIMIT ? OFFSET ?
             """,(rs,i)->new Application(rs.getObject(1,UUID.class),rs.getString(2),rs.getString(3),rs.getString(4),rs.getBoolean(5),rs.getBoolean(6)),
-            hospital,size,request.getOffset());
+            hospital,pending,size,request.getOffset());
         return new PageResponse<>(items,page,size,total,(int)Math.ceil((double)total/size));
     }
 

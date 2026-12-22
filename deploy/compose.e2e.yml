@@ -5,6 +5,7 @@ services:
       CARELINK_SEED_ENABLED: "true"
       CARELINK_SEED_RESET_PASSWORDS: "false"
       CARELINK_DEMO_DOCTORS_ENABLED: "true"
+      CARELINK_MASTER_ADMIN_EMAIL: ${CARELINK_TEST_OWNER_EMAIL:-owner@e2e.carelink.invalid}
       OUTBOX_POLL_SECONDS: 2
       SPRINGDOC_API_DOCS_ENABLED: "true"
     restart: "no"

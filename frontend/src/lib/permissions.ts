@@ -9,7 +9,20 @@ export type WorkspaceTab =
   | "applications"
   | "accounts"
   | "administrators"
-  | "network";
+  | "network"
+  | "family"
+  | "records"
+  | "notifications"
+  | "patients"
+  | "memberships"
+  | "departments"
+  | "staff"
+  | "hospital"
+  | "reports"
+  | "audit"
+  | "walk-in"
+  | "clinic-doctors"
+  | "metrics";
 export type Scope =
   | "visitor"
   | "patient"
@@ -35,25 +48,59 @@ export const canBook = (profile: Profile | null) =>
 const tabs: Record<Scope, WorkspaceTab[]> = {
   visitor: [],
   pendingDoctor: [],
-  patient: ["overview", "profile", "doctors", "bookings", "invoices"],
-  doctor: ["overview", "profile", "bookings", "schedule", "invoices"],
-  hospitalAdmin: ["overview", "profile", "applications"],
+  patient: [
+    "overview",
+    "bookings",
+    "profile",
+    "doctors",
+    "invoices",
+    "family",
+    "records",
+    "notifications",
+  ],
+  doctor: [
+    "overview",
+    "bookings",
+    "profile",
+    "schedule",
+    "patients",
+    "memberships",
+    "invoices",
+    "notifications",
+  ],
+  hospitalAdmin: [
+    "overview",
+    "applications",
+    "profile",
+    "clinic-doctors",
+    "departments",
+    "staff",
+    "bookings",
+    "reports",
+    "audit",
+    "hospital",
+    "notifications",
+  ],
   platformAdmin: [
     "overview",
-    "profile",
     "network",
-    "applications",
+    "profile",
     "administrators",
+    "applications",
+    "metrics",
+    "audit",
+    "notifications",
   ],
   legacyAdmin: [
     "overview",
-    "profile",
     "applications",
+    "profile",
     "accounts",
     "bookings",
     "invoices",
+    "notifications",
   ],
-  staff: ["overview", "profile"],
+  staff: ["overview", "walk-in", "profile", "bookings", "notifications"],
 };
 export function workspaceTabs(profile: Profile | null) {
   return tabs[scope(profile)];
@@ -83,7 +130,12 @@ export function safeReturnTo(
     return canAccessTab(profile, path.split("/")[2]) ? value : null;
   if (path.startsWith("/book/")) return canBook(profile) ? value : null;
   if (path === "/doctor/approval") return pendingDoctor(profile) ? value : null;
-  if (["/hospitals", "/doctors"].includes(path) && canBook(profile))
+  if (
+    (["/hospitals", "/doctors"].includes(path) ||
+      path.startsWith("/hospitals/") ||
+      path.startsWith("/doctors/")) &&
+    canBook(profile)
+  )
     return value;
   return null;
 }

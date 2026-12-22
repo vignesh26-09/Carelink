@@ -52,6 +52,42 @@ public class PatientDocumentService {
         return new Document(id,kind,bytes.length,type,hash);
     }
 
+    @Transactional
+    public void attach(long owner,long appointmentId,java.util.List<UUID> ids) {
+        for(UUID id:new java.util.LinkedHashSet<>(ids)) {
+            int changed=jdbc.update("""
+                INSERT INTO appointment_documents(appointment_id,document_id,hospital_id)
+                SELECT a.id,d.id,a.hospital_id FROM appointments a JOIN patient_profiles p ON p.id=a.patient_id
+                JOIN documents d ON d.owner_id=p.account_id WHERE a.id=? AND p.account_id=? AND d.public_id=?
+                AND d.kind IN ('LAB_REPORT','ATTACHMENT') ON CONFLICT DO NOTHING
+                """,appointmentId,owner,id);
+            if(changed!=1) throw new ResourceNotFoundException("Attachment not found.");
+        }
+    }
+    @Transactional
+    public void copyAttachments(long oldAppointment,long newAppointment) {
+        jdbc.update("""
+            INSERT INTO appointment_documents(appointment_id,document_id,hospital_id)
+            SELECT a.id,d.document_id,a.hospital_id FROM appointment_documents d JOIN appointments a ON a.id=?
+            WHERE d.appointment_id=? ON CONFLICT DO NOTHING
+            """,newAppointment,oldAppointment);
+    }
+    public java.util.List<Document> appointmentDocuments(long appointmentId) {
+        return jdbc.query("""
+            SELECT d.public_id,d.kind,d.size_bytes,d.content_type,d.checksum FROM documents d
+            JOIN appointment_documents ad ON ad.document_id=d.id WHERE ad.appointment_id=? ORDER BY d.id LIMIT 5
+            """,this::document,appointmentId);
+    }
+    public Download appointmentDownload(long appointmentId,UUID documentId) {
+        return jdbc.query("""
+            SELECT d.content_type,d.size_bytes,d.storage_key,c.content FROM documents d
+            JOIN appointment_documents ad ON ad.document_id=d.id LEFT JOIN patient_document_content c ON c.document_id=d.id
+            WHERE ad.appointment_id=? AND d.public_id=?
+            """,(rs,i)->new Download(rs.getString(1),rs.getLong(2),rs.getString(3).startsWith("database/")
+                ?new java.io.ByteArrayInputStream(rs.getBytes(4)):storage.open(rs.getString(3))),appointmentId,documentId)
+            .stream().findFirst().orElseThrow(()->new ResourceNotFoundException("Attachment not found."));
+    }
+
     public Download download(long owner,UUID id) {
         return jdbc.query("""
             SELECT d.content_type,d.size_bytes,d.storage_key,c.content FROM documents d LEFT JOIN patient_document_content c ON c.document_id=d.id

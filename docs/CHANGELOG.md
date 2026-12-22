@@ -1,5 +1,12 @@
 # Changelog
 
+## Phase 10 - Screens and care workflows
+
+- Added patient onboarding, versioned directory search and detail pages, family management, health records, documents and privacy requests.
+- Added a held-slot booking review, appointment details, rescheduling, check-in, patient attachments, structured consultation notes, invoice and prescription views.
+- Added doctor membership and availability screens, hospital and platform administration, scoped staff walk-ins, reporting and audit search.
+- Added a Docker-based Playwright journey and extended PostgreSQL integration coverage for appointment attachments and consent.
+
 ## Phase 9 - Design system and visual language
 
 - Consolidated the interface around semantic teal, amber and neutral tokens, self-hosted DM Sans and Fraunces variable fonts, and persistent light/dark/system themes.

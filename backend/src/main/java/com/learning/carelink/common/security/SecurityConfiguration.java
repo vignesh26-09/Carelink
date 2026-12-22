@@ -58,7 +58,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/actuator/prometheus", "/actuator/info").denyAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/liveness", "/actuator/health/readiness").permitAll()
                         .requestMatchers(HttpMethod.GET, "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/signin", "/signin/**", "/register", "/register/**", "/doctor/apply", "/doctor/approval", "/verify-email", "/forgot-password", "/mfa", "/recovery-codes", "/hospitals", "/hospitals/**", "/doctors", "/doctors/**", "/book/**", "/workspace", "/workspace/**", "/not-found").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/", "/index.html", "/assets/**", "/signin", "/signin/**", "/register", "/register/**", "/doctor/apply", "/doctor/approval", "/verify-email", "/forgot-password", "/mfa", "/recovery-codes", "/hospitals", "/hospitals/**", "/doctors", "/doctors/**", "/book/**", "/workspace", "/workspace/**", "/terms","/privacy","/not-found").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/v1/auth/me").authenticated()
                         .requestMatchers("/api/profile/administrator").hasAnyRole("CLINIC_ADMIN", "HOSPITAL_ADMIN")
                         .requestMatchers("/api/profile/**").hasAnyRole("PATIENT", "DOCTOR", "PENDING_DOCTOR")

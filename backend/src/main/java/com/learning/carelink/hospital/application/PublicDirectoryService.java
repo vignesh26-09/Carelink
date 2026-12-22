@@ -35,7 +35,7 @@ public class PublicDirectoryService {
         """;
     private static final String DOCTOR_FIELDS = """
         SELECT d.public_id,m.public_id membership_id,d.full_name,d.specialization,h.name hospital,d.languages,coalesce(m.fee,d.consultation_fee) consultation_fee,
-            d.years_of_experience,d.photo,availability.next_date
+            d.years_of_experience,d.photo,availability.next_date,coalesce(m.modes,ARRAY['IN_PERSON']) modes
         """;
 
     @org.springframework.cache.annotation.Cacheable(cacheNames="publicDoctors",condition="!T(org.springframework.transaction.support.TransactionSynchronizationManager).isActualTransactionActive()",sync=true)
@@ -86,7 +86,7 @@ public class PublicDirectoryService {
         return new PublicDoctorSummary(rs.getObject("public_id",UUID.class),rs.getObject("membership_id",UUID.class),rs.getString("full_name"),
                 rs.getString("specialization"),rs.getString("hospital"),spoken,
                 rs.getBigDecimal("consultation_fee").toPlainString(),"INR",rs.getObject("years_of_experience",Integer.class),
-                rs.getString("photo"),rs.getObject("next_date",LocalDate.class));
+                rs.getString("photo"),rs.getObject("next_date",LocalDate.class),Arrays.asList((String[])rs.getArray("modes").getArray()));
     }
 
     @io.swagger.v3.oas.annotations.media.Schema(name="PublicHospitalSummary")

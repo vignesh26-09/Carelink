@@ -1,3 +1,20 @@
+import { useEffect } from "react";
+import { Select, Checkbox, FileUpload } from "../../components/ui/Controls";
+import {
+  Card,
+  Stepper,
+  StatusPill,
+  ErrorState,
+  Pagination,
+} from "../../components/ui/Surfaces";
+import {
+  useResourcePage,
+  ResourcePage,
+  saveBlob,
+} from "../../components/ui/ResourceScreen";
+import { money, date } from "../../components/ui/WorkspaceDetails";
+import { toDoctor } from "../../lib/doctors";
+import type { Schemas } from "../../lib/types";
 import { Button, SlotPicker, Textarea } from "../../components/ui/Controls";
 import { Skeleton, EmptyState } from "../../components/ui/Surfaces";
 import { hospitalImage } from "../../lib/hospitals";
@@ -16,75 +33,6 @@ import {
 import { ErrorMessage } from "../../components/ui/Feedback";
 import FlipCard from "../../components/ui/FlipCard";
 const doctorName = (doctor: Doctor) => doctor.fullName || "CareLink specialist";
-
-export function DoctorList({
-  doctors,
-  error,
-  retry,
-  book,
-  canBook = true,
-  requiresSignIn = false,
-}: {
-  doctors: Doctor[];
-  error: string;
-  retry: Refresh;
-  book: (doctor: Doctor) => void;
-  canBook?: boolean;
-  requiresSignIn?: boolean;
-}) {
-  return (
-    <>
-      <ErrorMessage message={error} retry={retry} />
-      <div className="doctor-grid">
-        {doctors.map((d) => (
-          <FlipCard
-            key={d.id}
-            label={`Dr. ${doctorName(d)}`}
-            front={
-              <>
-                <SpecialtyVisual specialty={d.specialization} />
-                <div className="doctor-card-copy">
-                  <p className="specialty">{d.specialization}</p>
-                  <h2>Dr. {doctorName(d)}</h2>
-                  {d.demo && <p className="status">Demo doctor</p>}
-                  {d.hospitalName && <p>{d.hospitalName}</p>}
-                  <p>{d.yearsOfExperience ?? 0} years of experience</p>
-                  <p>
-                    ₹{Number(d.consultationFee).toLocaleString("en-IN")} per
-                    consultation
-                  </p>
-                </div>
-              </>
-            }
-            back={
-              <div className="doctor-card-copy doctor-card-back">
-                <p className="specialty">
-                  How Dr. {doctorName(d).split(" ")[0]} can help
-                </p>
-                <h2>{d.specialization} care, with time to listen.</h2>
-                <p>
-                  Review availability at your selected hospital and choose a
-                  time that feels right.
-                </p>
-                {canBook && (
-                  <button className="button" onClick={() => book(d)}>
-                    {requiresSignIn ? "Sign in to book" : "See available times"}
-                  </button>
-                )}
-              </div>
-            }
-          />
-        ))}
-      </div>
-      {!error && !doctors.length && (
-        <div className="empty">
-          No doctors are available at this hospital yet. Choose another hospital
-          or check back soon.
-        </div>
-      )}
-    </>
-  );
-}
 
 export function SpecialtyVisual({ specialty }: { specialty: string }) {
   if (specialty === "Cardiology")
@@ -129,63 +77,43 @@ export function SpecialtyVisual({ specialty }: { specialty: string }) {
   );
 }
 
-export function HospitalPicker({
-  hospitals,
-  selected,
-  choose,
+export function BookingById({
+  id,
+  membershipId,
+  api,
+  done,
 }: {
-  hospitals: Hospital[];
-  selected: string;
-  choose: (id: string) => void;
+  id: string;
+  membershipId?: string;
+  api: Api;
+  done: (id: string) => void;
 }) {
-  return (
-    <main id="main-content" tabIndex={-1} className="page hospital-page">
-      <p className="eyebrow">Your local care, your choice</p>
-      <h1>Which hospital feels right today?</h1>
-      <p className="intro">
-        Your hospital appears beside CareLink and keeps your care team clear as
-        you book.
-      </p>
-      <div className="hospital-grid">
-        {hospitals.map((h) => (
-          <button
-            key={h.id}
-            className={`hospital-card ${selected === h.id ? "selected" : ""}`}
-            onClick={() => choose(h.id)}
-          >
-            <img
-              className="hospital-card-image"
-              src={hospitalImage(h)}
-              alt=""
-              width={768}
-              height={512}
-            />
-            <strong>{h.name}</strong>
-            <small>{h.place}</small>
-            <p>{h.focus}</p>
-            {Object.entries(h.hours).map(([day, hours]) => (
-              <small key={day}>
-                {day}: {hours}
-              </small>
-            ))}
-            <span>
-              {selected === h.id ? "Selected" : "Choose this hospital"} →
-            </span>
-          </button>
-        ))}
-      </div>
-      <section className="platform-note">
-        <p className="eyebrow">For hospital teams</p>
-        <h2>One CareLink platform, independent hospital workspaces.</h2>
-        <p>
-          A platform administrator can give each hospital its own administrator,
-          who manages that hospital’s doctors, schedules and local patient care.
-        </p>
-      </section>
-    </main>
+  const query = useCareQuery(
+    ["directory", "doctor", id, membershipId],
+    (signal) =>
+      api<Schemas["PublicDoctorSummary"]>(
+        `/api/v1/doctors/${id}${membershipId ? `?membershipId=${membershipId}` : ""}`,
+        { signal },
+      ),
   );
+  const doctor = query.data ? toDoctor(query.data) : null;
+  if (query.isLoading)
+    return (
+      <main className="page" id="main-content">
+        <Skeleton label="Loading doctor" />
+      </main>
+    );
+  if (query.error || !doctor)
+    return (
+      <main className="page" id="main-content">
+        <ErrorState
+          message={query.error || "Doctor unavailable."}
+          retry={query.refresh}
+        />
+      </main>
+    );
+  return <Booking doctor={doctor} api={api} done={done} />;
 }
-
 export function Booking({
   doctor,
   api,
@@ -193,85 +121,357 @@ export function Booking({
 }: {
   doctor: Doctor;
   api: Api;
-  done: () => void;
+  done: (id: string) => void;
 }) {
   const [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  const [selectedSlot, setSelectedSlot] = useState("");
-  const params = new URLSearchParams({ size: "100" });
-  if (doctor.membershipId) params.set("membershipId", doctor.membershipId);
-  const slotQuery = useCareQuery(["slots", doctor.id], (signal) =>
-    api<Page<PublicSlot>>(
-      `/api/v1/doctors/${doctor.publicId}/slots?${params}`,
-      { signal },
-    ),
+    [busy, setBusy] = useState(false),
+    [selectedSlot, setSelectedSlot] = useState(""),
+    [stage, setStage] = useState(0),
+    [reason, setReason] = useState(""),
+    [dependentId, setDependentId] = useState(""),
+    [mode, setMode] = useState(doctor.modes?.[0] ?? "IN_PERSON"),
+    [attachments, setAttachments] = useState<string[]>([]),
+    [reviewSlot, setReviewSlot] = useState<PublicSlot | null>(null),
+    [expiry, setExpiry] = useState(""),
+    [appointment, setAppointment] = useState(""),
+    [key, setKey] = useState("");
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (stage !== 1) return;
+    const interval = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(interval);
+  }, [stage]);
+  const params: Record<string, string> = {};
+  if (doctor.membershipId) params.membershipId = doctor.membershipId;
+  const slots = useResourcePage<PublicSlot>(
+    api,
+    `/api/v1/doctors/${doctor.publicId}/slots`,
+    ["slots", doctor.id],
+    params,
+    stage === 0,
+    24,
   );
-  const slots = slotQuery.data?.content ?? null,
-    load = slotQuery.refresh;
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(e.currentTarget));
+  const dependents = useResourcePage<Schemas["Dependent"]>(
+    api,
+    "/api/v1/patient/dependents",
+    ["dependents", "booking"],
+    {},
+    stage === 0,
+    20,
+  );
+  const docs = useResourcePage<Schemas["Document"]>(
+    api,
+    "/api/v1/patient/documents",
+    ["records", "booking"],
+    {},
+    stage === 0,
+    10,
+  );
+  const policy = useCareQuery(["appointments", "policy"], (signal) =>
+    api<Schemas["Policy"]>("/api/v1/appointments/cancellation-policy", {
+      signal,
+    }),
+  );
+  async function review(event: FormEvent) {
+    event.preventDefault();
+    const selected = slots.items.find((row) => row.id === selectedSlot);
+    if (!selected) return;
     setBusy(true);
+    setError("");
     try {
-      await api("/api/v1/appointments", {
-        method: "POST",
-        body: JSON.stringify({
-          slotId: selectedSlot,
-          reason: String(data.reasonForVisit),
-          mode: "IN_PERSON",
-        }),
-      });
-      done();
+      const hold = await api<Schemas["Hold"]>(
+        `/api/v1/slots/${selected.id}/hold`,
+        { method: "POST" },
+      );
+      setReviewSlot(selected);
+      setExpiry(hold.expiresAt ?? "");
+      setNow(Date.now());
+      setKey(
+        Array.from(crypto.getRandomValues(new Uint8Array(16)), (value) =>
+          value.toString(16).padStart(2, "0"),
+        ).join(""),
+      );
+      setStage(1);
+    } catch (e) {
+      setError(errorMessage(e));
+      await slots.refresh();
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function back() {
+    setBusy(true);
+    setError("");
+    try {
+      if (reviewSlot)
+        await api(`/api/v1/slots/${reviewSlot.id}/hold`, { method: "DELETE" });
+      setStage(0);
+      setSelectedSlot("");
+      await slots.refresh();
     } catch (e) {
       setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
   }
+  async function confirm() {
+    if (!reviewSlot) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<Schemas["Mutation"]>("/api/v1/appointments", {
+        method: "POST",
+        headers: { "Idempotency-Key": key },
+        body: JSON.stringify({
+          slotId: reviewSlot.id,
+          reason,
+          dependentId: dependentId || null,
+          mode,
+          documentIds: attachments,
+        }),
+      });
+      if (!result.id) throw new Error("Appointment confirmation unavailable.");
+      setAppointment(result.id);
+      setStage(2);
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  const remaining = Math.max(
+    0,
+    Math.ceil((new Date(expiry).getTime() - now) / 1000),
+  );
   return (
-    <main id="main-content" tabIndex={-1} className="auth-wrap">
-      <section className="auth-card">
-        <p className="eyebrow">Your next visit</p>
-        <h1>Dr. {doctorName(doctor)}</h1>
-        {doctor.demo && <p className="status">Demo appointment</p>}
+    <main id="main-content" tabIndex={-1} className="page booking-flow">
+      <Card>
+        <Stepper
+          steps={["Details", "Review", "Confirmation"]}
+          current={stage}
+        />
+        <h1>
+          {stage === 2
+            ? "Appointment requested"
+            : `Book with Dr. ${doctorName(doctor)}`}
+        </h1>
         <p>
-          {doctor.specialization} · ₹{doctor.consultationFee}
+          {doctor.specialization} ? {doctor.hospitalName} ?{" "}
+          {money(doctor.consultationFee)}
         </p>
-        <ErrorMessage message={error || slotQuery.error} retry={load} />
-        <form onSubmit={submit}>
-          {slots === null ? (
-            <Skeleton label="Loading appointment times" />
-          ) : (
-            <SlotPicker
-              slots={slots}
-              value={selectedSlot}
-              onChange={setSelectedSlot}
+        {error && <ErrorState message={error} />}
+        {stage === 0 && (
+          <form className="resource-form" onSubmit={review}>
+            <ResourcePage query={slots} empty="No available times.">
+              {(rows) => (
+                <SlotPicker
+                  slots={rows}
+                  value={selectedSlot}
+                  onChange={setSelectedSlot}
+                  required
+                />
+              )}
+            </ResourcePage>
+            <Select
+              label="Visit for"
+              value={dependentId}
+              onChange={(event) => setDependentId(event.target.value)}
+            >
+              <option value="">Myself</option>
+              {dependents.items.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.fullName}
+                </option>
+              ))}
+            </Select>
+            {dependents.error && (
+              <ErrorState
+                message={dependents.error}
+                retry={dependents.refresh}
+              />
+            )}
+            {dependents.pages > 1 && (
+              <Pagination
+                page={dependents.page}
+                pages={dependents.pages}
+                onChange={dependents.setPage}
+              />
+            )}
+            <Select
+              label="Visit mode"
+              value={mode}
+              onChange={(event) => setMode(event.target.value)}
+            >
+              {(doctor.modes ?? ["IN_PERSON"]).map((value) => (
+                <option key={value} value={value}>
+                  {value === "VIDEO" ? "Video" : "In person"}
+                </option>
+              ))}
+            </Select>
+            <Textarea
+              label="What would you like help with?"
+              value={reason}
+              onChange={(event) => setReason(event.target.value)}
               required
+              maxLength={255}
             />
-          )}
-          <Textarea
-            label="What would you like help with?"
-            name="reasonForVisit"
-            required
-            maxLength={255}
-          />
-          <Button
-            type="submit"
-            loading={busy}
-            disabled={
-              !selectedSlot || !slots?.some((slot) => slot.id === selectedSlot)
-            }
-          >
-            Confirm appointment
-          </Button>
-        </form>
-        {slots?.length === 0 && (
-          <EmptyState
-            title="No times are available"
-            detail="Please choose another doctor or check later."
-          />
+            <fieldset>
+              <legend>Attachments (optional, up to five)</legend>
+              <ResourcePage query={docs} empty="No saved documents.">
+                {(rows) =>
+                  rows
+                    .filter((row) => row.id)
+                    .map((row) => (
+                      <Checkbox
+                        key={row.id}
+                        label={`${row.kind?.replaceAll("_", " ")} (${Math.ceil((row.size ?? 0) / 1024)} KB)`}
+                        checked={attachments.includes(row.id!)}
+                        disabled={
+                          attachments.length >= 5 &&
+                          !attachments.includes(row.id!)
+                        }
+                        onChange={(event) =>
+                          setAttachments((current) =>
+                            event.target.checked
+                              ? [...current, row.id!]
+                              : current.filter((id) => id !== row.id),
+                          )
+                        }
+                      />
+                    ))
+                }
+              </ResourcePage>
+              <FileUpload
+                label="Upload an attachment"
+                accept=".pdf,.png,.jpg,.jpeg"
+                onUpload={async (file, progress) => {
+                  const form = new FormData();
+                  form.append("kind", "ATTACHMENT");
+                  form.append("file", file);
+                  const doc = await api<Schemas["Document"]>(
+                    "/api/v1/patient/documents",
+                    { method: "POST", body: form },
+                  );
+                  if (doc.id)
+                    setAttachments((current) =>
+                      current.length < 5 ? [...current, doc.id!] : current,
+                    );
+                  progress(100);
+                  await docs.refresh();
+                }}
+              />
+            </fieldset>
+            <Button
+              type="submit"
+              loading={busy}
+              disabled={
+                !selectedSlot ||
+                !slots.items.some((row) => row.id === selectedSlot)
+              }
+            >
+              Review appointment
+            </Button>
+          </form>
         )}
-      </section>
+        {stage === 1 && reviewSlot && (
+          <>
+            <h2>Review your appointment</h2>
+            <dl className="booking-summary">
+              <div>
+                <dt>Date and time</dt>
+                <dd>{date(reviewSlot.startsAt)}</dd>
+              </div>
+              <div>
+                <dt>Visit mode</dt>
+                <dd>{mode.replaceAll("_", " ")}</dd>
+              </div>
+              <div>
+                <dt>Consultation fee</dt>
+                <dd>{money(doctor.consultationFee)}</dd>
+              </div>
+              <div>
+                <dt>Reason</dt>
+                <dd>{reason}</dd>
+              </div>
+              <div>
+                <dt>Attachments</dt>
+                <dd>{attachments.length}</dd>
+              </div>
+            </dl>
+            {policy.data && (
+              <p>
+                Free cancellation until {policy.data.freeCancellationHours}{" "}
+                hours before the visit. Late cancellation fee:{" "}
+                {money(policy.data.lateCancellationFee)}.
+              </p>
+            )}
+            <StatusPill status={remaining > 0 ? "HELD" : "EXPIRED"}>
+              {remaining > 0
+                ? `Time held for ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, "0")}`
+                : "Time hold expired"}
+            </StatusPill>
+            <div className="actions">
+              <Button variant="secondary" loading={busy} onClick={back}>
+                Change details
+              </Button>
+              <Button
+                loading={busy}
+                disabled={remaining <= 0}
+                onClick={confirm}
+              >
+                Confirm appointment
+              </Button>
+            </div>
+          </>
+        )}
+        {stage === 2 && reviewSlot && (
+          <>
+            <StatusPill status="REQUESTED" />
+            <p>
+              Your doctor will confirm the visit. We have recorded your request
+              for {date(reviewSlot.startsAt)}.
+            </p>
+            <div className="actions">
+              <Button onClick={() => done(appointment)}>
+                View appointment
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const stamp = (value: string) =>
+                    new Date(value)
+                      .toISOString()
+                      .replace(/[-:]/g, "")
+                      .split(".")[0] + "Z";
+                  saveBlob(
+                    new Blob(
+                      [
+                        [
+                          "BEGIN:VCALENDAR",
+                          "VERSION:2.0",
+                          "PRODID:-//CareLink//Booking//EN",
+                          "BEGIN:VEVENT",
+                          `UID:${appointment}@carelink.local`,
+                          `DTSTAMP:${stamp(new Date().toISOString())}`,
+                          `DTSTART:${stamp(reviewSlot.startsAt)}`,
+                          `DTEND:${stamp(reviewSlot.endsAt)}`,
+                          "SUMMARY:CareLink appointment",
+                          "END:VEVENT",
+                          "END:VCALENDAR",
+                        ].join("\r\n"),
+                      ],
+                      { type: "text/calendar" },
+                    ),
+                    "carelink-appointment.ics",
+                  );
+                }}
+              >
+                Add to calendar
+              </Button>
+            </div>
+          </>
+        )}
+      </Card>
     </main>
   );
 }

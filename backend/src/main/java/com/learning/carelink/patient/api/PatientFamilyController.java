@@ -39,6 +39,11 @@ public class PatientFamilyController {
         return family.updateProfile(user.getAccount().getId(),request.fullName(),request.dateOfBirth(),request.gender(),
             request.bloodGroup(),request.phone(),request.address(),request.allergies(),request.conditions());
     }
+    @GetMapping("/consents")
+    @io.swagger.v3.oas.annotations.Operation(summary="Accepted consent versions")
+    public PageResponse<Consent> consents(@AuthenticationPrincipal AccountUserDetails user,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+        return family.consents(user.getAccount().getId(),page,size);
+    }
     @PostMapping("/consents") @ResponseStatus(HttpStatus.NO_CONTENT)
     @io.swagger.v3.oas.annotations.Operation(summary="Consent")
     public void consent(@AuthenticationPrincipal AccountUserDetails user,@Valid @RequestBody ConsentRequest request) {

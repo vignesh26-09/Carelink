@@ -25,4 +25,10 @@ public class SlotAccessService {
     public Page<AvailabilitySlot> findOpenForMembership(Long doctorId,UUID membershipId,java.time.LocalDateTime now,Pageable page) {
         return repository.findOpenForMembership(doctorId,membershipId,now,page);
     }
+    public Page<AvailabilitySlot> findOpenForOriginalMembership(Long doctorId,Long membershipId,java.time.LocalDateTime now,Pageable page) {
+        return repository.findOpenForOriginalMembership(doctorId,membershipId,now,page);
+    }
+    public Page<AvailabilitySlot> findOpenForHospital(UUID doctorId,String hospital,java.time.LocalDateTime now,Pageable page) {
+        return repository.findOpenForHospital(doctorId,hospital,now,page);
+    }
 }

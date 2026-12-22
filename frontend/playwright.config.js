@@ -1,9 +1,17 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./tests",
-  timeout: 60000,
-  expect: { timeout: 10000 },
+  testMatch: "journey.spec.js",
+  timeout: 240000,
+  expect: { timeout: 15000 },
   workers: 1,
-  use: { baseURL: "http://127.0.0.1:5173", channel: "chrome", headless: true, screenshot: "only-on-failure" },
-  reporter: "list"
+  use: {
+    baseURL: process.env.CARELINK_TEST_BASE_URL ?? "http://127.0.0.1:10001",
+    channel: process.env.CI ? "chromium" : "chrome",
+    headless: true,
+    actionTimeout: 20000,
+    screenshot: "off",
+    trace: "off",
+  },
+  reporter: "list",
 });

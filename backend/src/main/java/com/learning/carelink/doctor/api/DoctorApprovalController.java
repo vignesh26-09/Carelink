@@ -21,6 +21,10 @@ import org.springframework.web.bind.annotation.*;
 public class DoctorApprovalController {
     private final DoctorApprovalService approvals;
     public record Decision(@NotBlank @Size(max=1000) String reason) {}
+    @GetMapping("/doctors")
+    @io.swagger.v3.oas.annotations.Operation(summary="Hospital doctor memberships")
+    public PageResponse<Application> doctors(@AuthenticationPrincipal AccountUserDetails user,@RequestParam(defaultValue="0") int page,
+            @RequestParam(defaultValue="20") int size) { return approvals.memberships(user.getAccount(),page,size,false); }
     @GetMapping("/doctor-applications")
     @io.swagger.v3.oas.annotations.Operation(summary="Applications")
     public PageResponse<Application> applications(@AuthenticationPrincipal AccountUserDetails user,@RequestParam(defaultValue="0") int page,

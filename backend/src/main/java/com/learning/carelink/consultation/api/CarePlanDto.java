@@ -8,8 +8,14 @@ public record CarePlanDto(
     @NotNull @Size(max=30) List<@Valid Medicine> medicines,
     boolean inPersonRequired,
     @Size(max=2000) String referralNote,
-    @NotNull Outcome outcome
+    @NotNull Outcome outcome,
+    @Size(max=5000) String notes,
+    @Size(max=16) String icd10Code,
+    @FutureOrPresent java.time.LocalDate followUpDate
 ) {
+    public CarePlanDto(String diagnosis,List<Medicine> medicines,boolean inPersonRequired,String referralNote,Outcome outcome) {
+        this(diagnosis,medicines,inPersonRequired,referralNote,outcome,null,null,null);
+    }
     public enum Outcome { NOT_RECORDED, FOLLOW_UP, IMPROVED, RECOVERED }
     public record Medicine(
         @NotBlank @Size(max=120) String name,

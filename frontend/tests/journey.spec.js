@@ -1,256 +1,388 @@
 import { test, expect } from "@playwright/test";
-import fs from "node:fs";
-import { randomBytes } from "node:crypto";
-const settings = Object.fromEntries(fs.readFileSync(new URL("../../.local-carelink.properties", import.meta.url), "utf8")
-  .split(/\r?\n/).filter(l=>l.includes("=")).map(l=>[l.slice(0,l.indexOf("=")), l.slice(l.indexOf("=")+1)]));
-const doctorPassword=settings["carelink.demo.doctor-password"];
-const adminPassword=settings["carelink.demo.admin-password"];
-
-async function registrationCode(email) {
-  const mailbox = process.env.CARELINK_TEST_MAILBOX_URL || "http://127.0.0.1:8025";
+import { randomBytes, createHmac } from "node:crypto";
+const mailbox =
+  process.env.CARELINK_TEST_MAILBOX_URL ?? "http://127.0.0.1:8026";
+const ownerEmail =
+  process.env.CARELINK_TEST_OWNER_EMAIL ?? "owner@e2e.carelink.invalid";
+function password() {
+  return randomBytes(20).toString("base64") + "!Aa8";
+}
+async function codeFor(email, subject) {
   const message = new URL("/view/latest.txt", mailbox);
-  message.searchParams.set("query", 'to:"' + email + '" subject:"Your CareLink registration code"');
+  message.searchParams.set("query", `to:"${email}" subject:"${subject}"`);
   let code;
-  await expect.poll(async () => {
-    const response = await fetch(message, { signal: AbortSignal.timeout(2500) });
-    if (!response.ok) return false;
-    code = (await response.text()).match(/\b([0-9]{6})\b/)?.[1];
-    return Boolean(code);
-  }, { message: "Wait for the registration code in Mailpit" }).toBe(true);
+  await expect
+    .poll(
+      async () => {
+        const result = await fetch(message, {
+          signal: AbortSignal.timeout(2500),
+        });
+        if (result.ok)
+          code = (await result.text()).match(/\b([0-9]{6})\b/)?.[1];
+        return Boolean(code);
+      },
+      { timeout: 30000 },
+    )
+    .toBe(true);
   return code;
 }
-async function login(page,email,password,role) {
-  await page.goto("/");
-  await page.getByRole("navigation").getByRole("button",{name:"Sign in",exact:true}).click();
-  await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Use password" }).click();
-  await expect(page.locator(".split-sign-in")).toBeVisible();
-  await expect(page.getByLabel("Email address")).toHaveValue(email);
-  await page.getByLabel("Password",{exact:true}).fill(password);
-  await page.locator("form").getByRole("button",{name:"Sign in",exact:true}).click();
-  if (role === "Patient") await page.locator(".hospital-card").first().click();
-  await expect(page.getByRole("heading",{name:/Welcome back,/})).toBeVisible();
+function totp(secret) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = "";
+  for (const char of secret.toUpperCase().replace(/[^A-Z2-7]/g, ""))
+    bits += alphabet.indexOf(char).toString(2).padStart(5, "0");
+  const key = Buffer.from(bits.match(/.{8}/g).map((part) => parseInt(part, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+  const hash = createHmac("sha1", key).update(counter).digest();
+  const offset = hash.at(-1) & 15;
+  return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1000000).padStart(
+    6,
+    "0",
+  );
 }
-test("stale session recovers and public doctor discovery works", async ({page})=>{
-  const crashes=[];page.on("pageerror",e=>crashes.push(e.message));
-  await page.addInitScript(()=>sessionStorage.setItem("carelink_token","invalid-old-token"));
-  await page.goto("/");
-  await expect(page.getByRole("heading",{name:"Sign in to CareLink"})).toBeVisible();
-  await page.getByRole("navigation").getByRole("button",{name:"Doctors",exact:true}).click();
-  await expect(page.locator(".doctor")).toHaveCount(3);
-  await expect(page.getByText("Dr. Ananya Rao",{exact:true})).toBeVisible();
-  expect(crashes).toEqual([]);
-});
-test("patient, doctor and admin complete the real PostgreSQL journey", async ({browser})=>{
-  const context=await browser.newContext();
-  const patient=await context.newPage();
-  const crashes=[]; patient.on("pageerror",e=>crashes.push(e.message));
-  const stamp=Date.now();
-  const email="browser-"+stamp+"@carelink.test";
-  const password=randomBytes(18).toString("base64");
-  await patient.goto("/");
-  await patient.getByRole("button",{name:"Create account",exact:true}).click();
-  await patient.getByLabel("Full name").fill("Browser Test "+stamp);
-  await patient.getByLabel("Email address").fill(email);
-  await patient.getByLabel("Password",{exact:false}).fill(password);
-  await patient.getByLabel("Blood group").selectOption("O+");
-  await patient.getByLabel("Emergency contact").fill("0000000000");
-  await patient.getByRole("button",{name:"Create my account"}).click();
-  await expect(patient.getByRole("heading",{name:"Verify your email"})).toBeVisible();
-  await patient.getByLabel("Verification code").fill(await registrationCode(email));
-  await patient.getByRole("button",{name:"Verify email",exact:true}).click();
-  await patient.getByLabel("Password",{exact:true}).fill(password);
-  await patient.locator("form").getByRole("button",{name:"Sign in",exact:true}).click();
-  await patient.locator(".hospital-card").first().click();
-  await expect(patient.getByRole("heading",{name:/Welcome back,/})).toBeVisible();
-  await patient.reload();
-  await expect(patient.getByText("Signed in as "+email)).toBeVisible();
-  await expect(patient.locator(".doctor")).toHaveCount(3);
-  await patient.locator(".doctor").filter({hasText:"Ananya Rao"}).getByRole("button").click();
-  await expect(patient.getByLabel("Appointment time").locator("option")).not.toHaveCount(1);
-  await patient.getByLabel("Appointment time").selectOption({index:1});
-  const reason="Browser journey "+stamp;
-  await patient.getByLabel("What would you like help with?").fill(reason);
-  await patient.getByRole("button",{name:"Confirm appointment"}).click();
-  await expect(patient.locator(".visit-card").filter({hasText:reason})).toContainText("In queue");
-
-  const doctor=await context.newPage();
-  await login(doctor,"cardiologist@carelink.com",doctorPassword,"Doctor");
-  await patient.reload();
-  await doctor.reload();
-  await expect(patient.getByText("Signed in as "+email)).toBeVisible();
-  await expect(doctor.getByText("Signed in as cardiologist@carelink.com")).toBeVisible();
-  await patient.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"My profile"}).click();
-  await expect(patient.locator(".profile-card")).toContainText("Browser Test "+stamp);
-  await expect(patient.locator(".profile-card")).toContainText("O+");
-  await patient.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Dashboard",exact:true}).click();
-  const visit=doctor.locator(".visit-card").filter({hasText:reason});
-  await visit.getByRole("button",{name:"Approve appointment"}).click();
-  await expect(visit).toContainText("In queue · confirmed");
-  await expect(patient.locator(".visit-card").filter({hasText:reason})).toContainText("In queue · confirmed");
-  await visit.getByRole("button",{name:"Start consultation"}).click();
-  await expect(visit).toContainText("In progress");
-  await expect(patient.locator(".visit-card").filter({hasText:reason})).toContainText("In progress");
-  await expect(patient.locator(".current-count strong")).toHaveText("1");
-  await visit.getByLabel("Diagnosis").fill("Synthetic browser test completed.");
-  await visit.getByRole("button",{name:"Add medicine",exact:true}).click();
-  await visit.getByLabel("Medicine name 1",{exact:true}).fill("Synthetic test medicine");
-  await visit.getByLabel("Instructions 1",{exact:true}).fill("Test instructions only");
-  await visit.getByLabel("Quantity 1",{exact:true}).fill("2");
-  await visit.getByLabel("Unit price 1",{exact:true}).fill("25.50");
-  // Live refreshes must not clear the doctor's unfinished prescription.
-  await doctor.waitForTimeout(3600);
-  await expect(visit.getByLabel("Diagnosis")).not.toHaveValue("");
-  await visit.getByRole("button",{name:"Complete consultation"}).click();
-  await expect(visit).toContainText("Completed");
-  await expect(patient.locator(".visit-card").filter({hasText:reason})).toContainText("Synthetic browser test completed.");
-  const invoice=patient.locator(".visit-card").filter({hasText:reason});
-  await invoice.getByRole("button",{name:"Accept medicines & invoice"}).click();
-  await invoice.getByRole("button",{name:/^Pay .*demo/}).click();
-  await invoice.getByRole("button",{name:/Confirm demo payment/}).click();
-  await expect(invoice).toContainText("DEMO PAID");
-  await expect(visit).toContainText("DEMO PAID");
-  await expect(patient.locator(".current-count strong")).toHaveText("0");
-  await expect(invoice).toContainText("No medicine has actually been dispatched.");
-  const downloadPromise=patient.waitForEvent("download");
-  await invoice.getByRole("button",{name:"Download invoice"}).click();
-  expect((await downloadPromise).suggestedFilename()).toContain("CareLink-invoice");
-  await doctor.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Availability",exact:true}).click();
-  // Exercise creating a doctor slot in a future year, unique to this run.
-  const doctorToken=await doctor.evaluate(()=>sessionStorage.getItem("carelink_token"));
-  const existingSlots=await (await doctor.request.get("/api/schedule/my",{headers:{Authorization:"Bearer "+doctorToken}})).json();
-  const base=Math.max(Date.now(),...existingSlots.map(s=>new Date(s.endTime).getTime()))+86400000*2;
-  const start=new Date(base).toISOString().slice(0,16);
-  const end=new Date(base+1800000).toISOString().slice(0,16);
-  await doctor.getByLabel("Starts",{exact:true}).fill(start);
-  await doctor.getByLabel("Ends",{exact:true}).fill(end);
-  await doctor.getByRole("button",{name:"Add availability"}).click();
-  await expect(doctor.getByText("Availability added.",{exact:true})).toBeVisible();
-  const availableSlots=doctor.locator(".slot-item").filter({has:doctor.getByRole("button",{name:"Remove slot",exact:true})});
-  const removable=availableSlots.last();
-  await removable.getByRole("button",{name:"Remove slot",exact:true}).click();
-  await doctor.getByRole("button",{name:"Confirm removal",exact:true}).click();
-  await expect(doctor.getByText("Availability removed.",{exact:true})).toBeVisible();
-
-  // A second booking exercises cancellation and slot release.
-  await patient.locator(".doctor").filter({hasText:"Meera Iyer"}).getByRole("button").click();
-  await expect(patient.getByLabel("Appointment time").locator("option")).not.toHaveCount(1);
-  await patient.getByLabel("Appointment time").selectOption({index:1});
-  await patient.getByLabel("What would you like help with?").fill("Cancellation "+stamp);
-  await patient.getByRole("button",{name:"Confirm appointment"}).click();
-  const cancelled=patient.locator(".visit-card").filter({hasText:"Cancellation "+stamp});
-  await cancelled.getByRole("button",{name:"Cancel appointment",exact:true}).click();
-  await cancelled.getByRole("button",{name:"Yes, cancel"}).click();
-  await expect(cancelled).toContainText("Cancelled");
-
-  const adminContext=await browser.newContext();const admin=await adminContext.newPage();
-  await login(admin,"admin@carelink.com",adminPassword,"Administrator");
-  await expect(admin.locator(".visit-card").filter({hasText:reason})).toContainText("Completed");
-  await admin.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Doctors & patients",exact:true}).click();
-  const patientRow=admin.locator(".list-row").filter({hasText:email});
-  await patientRow.getByRole("button",{name:"Deactivate",exact:true}).click();
-  await admin.getByRole("button",{name:"Confirm deactivation"}).click();
-  await expect(patientRow).toContainText("Inactive");
-  await patient.reload();
-  await expect(patient.getByRole("heading",{name:"Sign in to CareLink"})).toBeVisible();
-  await admin.getByRole("button",{name:"Sign out",exact:true}).click();
-  await expect(admin.getByRole("heading",{name:"Care, without the running around."})).toBeVisible();
-  expect(crashes).toEqual([]);
-  await context.close();await adminContext.close();
-});
-for (const email of ["dermatologist@carelink.com","physician@carelink.com"]) {
-  test("doctor login: "+email,async({page})=>{
-    await login(page,email,doctorPassword,"Doctor");
-    await page.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Availability",exact:true}).click();
-    await expect(page.getByRole("heading",{name:"Your availability"})).toBeVisible();
-    await page.reload();
-    await expect(page.getByText("Signed in as "+email)).toBeVisible();
-    await page.setViewportSize({width:390,height:844});
-    await expect(page.locator(".header-counters")).toBeVisible();
-    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
-    await page.route("**/api/dashboard",route=>route.abort());
-    await expect(page.getByText("Reconnecting — your last update is still shown")).toBeVisible();
-    await expect(page.locator(".completed-count strong")).not.toHaveText("…");
-    await page.unroute("**/api/dashboard");
-    await expect(page.getByText("Updates automatically · every few seconds")).toBeVisible();
-    await page.screenshot({path:"test-results/doctor-mobile-live.png",fullPage:true});
-  });
-}
-test("mobile navigation fits and account forms remain usable",async({page})=>{
-  await page.setViewportSize({width:390,height:844});
-  await page.goto("/");
-  await page.getByRole("navigation").getByRole("button",{name:"Sign in",exact:true}).click();
-  await expect(page.getByRole("button",{name:"Continue with GitHub",exact:true})).toBeVisible();
-  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBeTruthy();
-});
-
-test("admin adds a doctor and in-person care has a fee-only invoice",async({browser})=>{
-  const adminContext=await browser.newContext(), doctorContext=await browser.newContext(), patientContext=await browser.newContext();
-  const admin=await adminContext.newPage(), doctor=await doctorContext.newPage(), patient=await patientContext.newPage();
-  const stamp=Date.now(), doctorEmail="new-doctor-"+stamp+"@carelink.test", patientEmail="referral-"+stamp+"@carelink.test";
-  const password=randomBytes(18).toString("base64");
-  await login(admin,"admin@carelink.com",adminPassword,"Administrator");
-  await admin.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Doctors & patients"}).click();
-  await admin.getByText("Add a doctor",{exact:true}).click();
-  await admin.getByLabel("Doctor full name").fill("Workflow Test Doctor");
-  await admin.getByLabel("Doctor email").fill(doctorEmail);
-  await admin.getByLabel("Initial password").fill(password);
-  await admin.getByLabel("Specialization",{exact:true}).fill("General medicine");
-  await admin.getByLabel("Consultation fee (₹)").fill("600");
-  await admin.getByLabel("Years of experience").fill("5");
-  await admin.getByRole("button",{name:"Create doctor account"}).click();
-  await expect(admin.getByText("Doctor account created. Share their credentials privately.")).toBeVisible();
-  await login(doctor,doctorEmail,password,"Doctor");
-  await doctor.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Availability"}).click();
-  const start=new Date(Date.now()+86400000*10).toISOString().slice(0,16);
-  const end=new Date(Date.now()+86400000*10+1800000).toISOString().slice(0,16);
-  await doctor.getByLabel("Starts",{exact:true}).fill(start);
-  await doctor.getByLabel("Ends",{exact:true}).fill(end);
-  await doctor.getByRole("button",{name:"Add availability"}).click();
-  await expect(doctor.getByText("Availability added.")).toBeVisible();
-  const registration=await patient.request.post("/api/auth/register",{data:{email:patientEmail,password,fullName:"Referral Test Patient",bloodGroup:"O+",emergencyContact:"0000000000"}});
-  expect(registration.status()).toBe(202);
-  const otp = await registrationCode(patientEmail);
-  const verification = await patient.request.post("/api/auth/verify-otp", { data: { email: patientEmail, otp } });
-  expect(verification.ok()).toBeTruthy();
-  await login(patient,patientEmail,password,"Patient");
-  await patient.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Doctors",exact:true}).click();
-  await patient.locator(".doctor").filter({hasText:"Workflow Test Doctor"}).getByRole("button").click();
-  await expect(patient.getByLabel("Appointment time").locator("option")).toHaveCount(2);
-  await patient.getByLabel("Appointment time").selectOption({index:1});
-  await patient.getByLabel("What would you like help with?").fill("Referral scenario "+stamp);
-  await patient.getByRole("button",{name:"Confirm appointment"}).click();
-  await doctor.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Appointments",exact:true}).click();
-  const visit=doctor.locator(".visit-card").filter({hasText:"Referral scenario "+stamp});
-  await visit.getByRole("button",{name:"Approve appointment"}).click();
-  await visit.getByRole("button",{name:"Start consultation"}).click();
-  await visit.getByLabel("Diagnosis").fill("Synthetic referral test.");
-  await visit.getByLabel("In-person check required",{exact:true}).check();
-  await visit.getByLabel("In-person assessment instructions").fill("Attend the clinic for an examination. Test only.");
-  await visit.getByLabel("Recorded outcome").selectOption("FOLLOW_UP");
-  await visit.getByRole("button",{name:"Complete consultation"}).click();
-  await expect(visit.getByText("In-person check required",{exact:true})).toBeVisible();
-  await expect(doctor.locator(".completed-count strong")).toHaveText("1");
-  const invoice=patient.locator(".visit-card").filter({hasText:"Referral scenario "+stamp});
-  await invoice.getByRole("button",{name:"Accept consultation invoice"}).click();
-  await invoice.getByRole("button",{name:/^Pay .*demo/}).click();
-  await invoice.getByRole("button",{name:/Confirm demo payment/}).click();
-  await expect(invoice).toContainText("Please attend the in-person assessment.");
-  await expect(invoice).not.toContainText("delivery is queued");
-  await expect(patient.locator(".completed-count strong")).toHaveText("1");
-  await doctor.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Invoices & earnings"}).click();
-  await expect(doctor.locator(".metric").filter({hasText:"Doctor earnings (demo)"})).toContainText("600.00");
-  await patient.evaluate(()=>window.scrollTo(0,0));
-  await patient.screenshot({path:"test-results/patient-referral.png",fullPage:true});
-  await admin.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Invoices & earnings"}).click();
-  await admin.evaluate(()=>window.scrollTo(0,0));
-  await admin.screenshot({path:"test-results/admin-revenue.png",fullPage:true});
-  await admin.getByRole("navigation",{name:"Dashboard sections"}).getByRole("button",{name:"Doctors & patients"}).click();
-  for(const email of [patientEmail,doctorEmail]){
-    const row=admin.locator(".list-row").filter({hasText:email});
-    await row.getByRole("button",{name:"Deactivate",exact:true}).click();
-    await admin.getByRole("button",{name:"Confirm deactivation"}).click();
-    if(email===patientEmail) await expect(row).toContainText("Inactive"); else await expect(row).toHaveCount(0);
+async function finishMfa(page) {
+  if (new URL(page.url()).pathname === "/mfa") {
+    await expect(
+      page.getByRole("heading", { name: "Set up your authenticator" }),
+    ).toBeVisible();
+    const secret = await page.locator("main code").innerText();
+    await page.getByLabel("Six-digit authenticator code").fill(totp(secret));
+    await page.getByRole("button", { name: "Verify", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Save your recovery codes" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "I have saved my codes" }).click();
   }
-  await adminContext.close();await doctorContext.close();await patientContext.close();
+}
+async function passwordLogin(page, email, pass) {
+  await page.goto("/signin/password");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(pass);
+  await page
+    .locator("form")
+    .getByRole("button", { name: "Sign in", exact: true })
+    .click();
+  await expect
+    .poll(() => new URL(page.url()).pathname, { timeout: 20000 })
+    .not.toBe("/signin/password");
+  await finishMfa(page);
+}
+async function patientRegistration(page, email, pass) {
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill("Synthetic Patient");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(pass);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByLabel("Blood group").selectOption("O+");
+  await page.getByLabel("Emergency contact").fill("1234567890");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByLabel("I accept the terms of use").check();
+  await page.getByLabel("I accept the privacy notice").check();
+  await page.getByRole("button", { name: "Create my account" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Verify your email" }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Verification code")
+    .fill(await codeFor(email, "Your CareLink registration code"));
+  await page.getByRole("button", { name: "Verify email", exact: true }).click();
+  await page.getByLabel("Password", { exact: true }).fill(pass);
+  await page
+    .locator("form")
+    .getByRole("button", { name: "Sign in", exact: true })
+    .click();
+  await page.waitForURL("**/hospitals");
+  await page
+    .getByRole("button", { name: "Choose hospital", exact: true })
+    .first()
+    .click();
+  await expect(
+    page.getByRole("heading", { name: /Welcome, Synthetic Patient/ }),
+  ).toBeVisible();
+}
+async function doctorRegistration(page, email, pass, hospital) {
+  await page.goto("/doctor/apply");
+  await page.getByLabel("Full name").fill("Synthetic Doctor");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(pass);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page
+    .getByLabel("Hospital", { exact: true })
+    .selectOption({ label: hospital });
+  await page.getByLabel("Specialization").fill("General medicine");
+  await page.getByLabel("Consultation fee (INR)").fill("550");
+  await page.getByLabel("Years of experience").fill("8");
+  await page.getByLabel("Medical registration number").fill("SYNTHETIC-REG");
+  await page.getByLabel("Qualifications").fill("Synthetic degree");
+  await page
+    .getByLabel("Languages (separated by commas)")
+    .fill("English, Tamil");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page
+    .getByLabel("I confirm that my professional details are accurate")
+    .check();
+  await page.getByRole("button", { name: "Submit application" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Verify your email" }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Verification code")
+    .fill(await codeFor(email, "Your CareLink registration code"));
+  await page.getByRole("button", { name: "Verify email", exact: true }).click();
+  await page.getByLabel("Password", { exact: true }).fill(pass);
+  await page
+    .locator("form")
+    .getByRole("button", { name: "Sign in", exact: true })
+    .click();
+  await expect
+    .poll(() => new URL(page.url()).pathname)
+    .not.toBe("/signin/password");
+  await finishMfa(page);
+  await expect(
+    page.getByRole("heading", { name: "Waiting for approval" }),
+  ).toBeVisible();
+  await page.getByLabel("Certificate file").setInputFiles({
+    name: "certificate.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4 synthetic certificate"),
+  });
+  await page.getByRole("button", { name: "Upload", exact: true }).click();
+  await expect(page.getByText("Upload complete.")).toBeVisible();
+}
+async function newPage(browser) {
+  const context = await browser.newContext({
+    reducedMotion: "reduce",
+    viewport: { width: 1360, height: 900 },
+  });
+  return context.newPage();
+}
+test("J1-J8: patient, approved doctor and hospital administration on PostgreSQL", async ({
+  browser,
+}) => {
+  const stamp = Date.now();
+  const patientEmail = `patient-${stamp}@e2e.carelink.invalid`,
+    doctorEmail = `doctor-${stamp}@e2e.carelink.invalid`,
+    adminEmail = `admin-${stamp}@e2e.carelink.invalid`,
+    staffEmail = `staff-${stamp}@e2e.carelink.invalid`;
+  const pp = password(),
+    dp = password(),
+    ap = password(),
+    sp = password();
+  const patient = await newPage(browser),
+    doctor = await newPage(browser),
+    owner = await newPage(browser),
+    admin = await newPage(browser),
+    staff = await newPage(browser);
+  const hospital = "Harbor Health Centre";
+  await test.step("J1 Patient registration, OTP and family profile", async () => {
+    await patientRegistration(patient, patientEmail, pp);
+    await patient.goto("/workspace/family");
+    await patient
+      .getByRole("button", { name: "Add", exact: true })
+      .first()
+      .click();
+    await patient.getByLabel("Family member name").fill("Synthetic Dependent");
+    await patient.getByLabel("Relationship").fill("Child");
+    await patient.getByLabel("Date of birth").fill("2018-01-01");
+    await patient.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(
+      patient.getByText("Synthetic Dependent", { exact: true }),
+    ).toBeVisible();
+  });
+  await test.step("J8 Platform administrator creates hospital administrator", async () => {
+    await owner.goto("/signin");
+    await owner.getByLabel("Email address").fill(ownerEmail);
+    await owner.getByRole("button", { name: "Continue", exact: true }).click();
+    await owner
+      .getByLabel("Six-digit code")
+      .fill(await codeFor(ownerEmail, "Your CareLink sign-in"));
+    await owner.getByRole("button", { name: "Continue", exact: true }).click();
+    await expect.poll(() => new URL(owner.url()).pathname).not.toBe("/signin");
+    await finishMfa(owner);
+    await owner.goto("/workspace/administrators");
+    await owner.getByRole("button", { name: "Create administrator" }).click();
+    await owner.getByLabel("Email", { exact: true }).fill(adminEmail);
+    await owner.getByLabel(/Initial password/).fill(ap);
+    await owner
+      .getByLabel("Hospital", { exact: true })
+      .selectOption({ label: hospital });
+    await owner.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(owner.getByText(adminEmail, { exact: true })).toBeVisible();
+    await passwordLogin(admin, adminEmail, ap);
+    await admin.waitForURL("**/workspace/overview");
+  });
+  await test.step("J2 Doctor registration, certificate and hospital approval", async () => {
+    await doctorRegistration(doctor, doctorEmail, dp, hospital);
+    await admin.goto("/workspace/applications");
+    const application = admin
+      .locator("section.ui-card")
+      .filter({ hasText: "Dr. Synthetic Doctor" })
+      .first();
+    await expect(application).toBeVisible();
+    await application
+      .getByRole("button", { name: "Approve", exact: true })
+      .click();
+    await admin.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(application).toHaveCount(0);
+    await doctor.reload();
+    await doctor.waitForURL("**/workspace/overview");
+    await doctor.goto("/workspace/schedule");
+    for (const [index, hour] of [10, 11, 12].entries()) {
+      const day = new Date(Date.now() + 2 * 86400000)
+          .toISOString()
+          .slice(0, 10),
+        start = `${day}T${hour}:00`,
+        end = `${day}T${hour}:30`;
+      await expect(
+        doctor.getByRole("button", { name: "Add availability", exact: true }),
+      ).toBeEnabled();
+      await doctor.getByLabel("Starts", { exact: true }).last().fill(start);
+      await doctor.getByLabel("Ends", { exact: true }).last().fill(end);
+      await doctor
+        .getByRole("button", { name: "Add availability", exact: true })
+        .click();
+      await expect(
+        doctor.getByText("Availability added.", { exact: true }),
+      ).toBeVisible();
+      await expect(doctor.locator(".slot-item")).toHaveCount(index + 1);
+    }
+  });
+  let visitUrl;
+  await test.step("J3 Search doctors, book a slot with optional attachment", async () => {
+    await patient.goto("/workspace/doctors");
+    await patient
+      .getByLabel("Specialty", { exact: true })
+      .fill("General medicine");
+    await patient
+      .getByLabel("Hospital", { exact: true })
+      .selectOption({ label: hospital });
+    await patient.getByRole("button", { name: "Search doctors" }).click();
+    const card = patient
+      .locator("article.doctor")
+      .filter({ hasText: "Dr. Synthetic Doctor" })
+      .first();
+    await expect(card).toBeVisible();
+    await card.getByRole("button", { name: "Book appointment" }).click();
+    await patient.waitForURL("**/book/**");
+    await patient.getByRole("radio").first().check();
+    await patient
+      .getByLabel("What would you like help with?")
+      .fill("Synthetic visit");
+    await patient.getByLabel("Upload an attachment").setInputFiles({
+      name: "attachment.pdf",
+      mimeType: "application/pdf",
+      buffer: Buffer.from("%PDF-1.4 synthetic attachment"),
+    });
+    await patient.getByRole("button", { name: "Upload", exact: true }).click();
+    await expect(patient.getByText("Upload complete.")).toBeVisible();
+    await patient.getByRole("button", { name: "Review appointment" }).click();
+    await patient.getByRole("button", { name: "Confirm appointment" }).click();
+    await expect(
+      patient.getByRole("heading", { name: "Appointment requested" }),
+    ).toBeVisible();
+    await patient.getByRole("button", { name: "View appointment" }).click();
+    await patient.waitForURL("**/workspace/bookings/**");
+    visitUrl = new URL(patient.url()).pathname;
+  });
+  await test.step("J4 Consultation and structured care plan", async () => {
+    await doctor.goto(visitUrl);
+    await doctor.getByRole("button", { name: "Confirm appointment" }).click();
+    await patient.reload();
+    await patient
+      .getByRole("button", { name: "Check in", exact: true })
+      .click();
+    await doctor.reload();
+    await doctor.getByRole("button", { name: "Start consultation" }).click();
+    await doctor
+      .getByLabel("Diagnosis", { exact: true })
+      .fill("Synthetic diagnosis");
+    await doctor.getByLabel("Clinical notes").fill("Synthetic notes");
+    await doctor.getByRole("button", { name: "Add medicine" }).click();
+    await doctor.getByLabel("Medicine name 1").fill("Synthetic medicine");
+    await doctor.getByLabel("Instructions 1").fill("Synthetic instructions");
+    await doctor.getByLabel("Morning dose 1").fill("1 tablet");
+    await doctor.getByLabel("Meal timing 1").selectOption("AFTER_MEAL");
+    await doctor.getByLabel("Quantity 1").fill("3");
+    await doctor.getByLabel("Unit price 1").fill("10");
+    await doctor.getByRole("button", { name: "Complete consultation" }).click();
+    await expect(
+      doctor.getByRole("heading", { name: "Consultation and prescription" }),
+    ).toBeVisible();
+  });
+  await test.step("J5 Invoice acceptance, simulated payment and PDF", async () => {
+    await patient.goto(visitUrl);
+    await patient.getByRole("button", { name: "Accept invoice" }).click();
+    await patient.getByRole("button", { name: /Pay .*demo/ }).click();
+    await patient.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(
+      patient.getByRole("button", { name: "Download receipt PDF" }),
+    ).toBeVisible();
+    const download = patient.waitForEvent("download");
+    await patient.getByRole("button", { name: "Download receipt PDF" }).click();
+    expect((await download).suggestedFilename()).toContain("receipt");
+  });
+  await test.step("J6 Staff walk-in, reschedule and cancellation", async () => {
+    await admin.goto("/workspace/staff");
+    await admin.getByRole("button", { name: "Create staff account" }).click();
+    await admin.getByLabel("Staff name").fill("Synthetic Staff");
+    await admin.getByLabel("Email", { exact: true }).fill(staffEmail);
+    await admin.getByLabel(/Initial password/).fill(sp);
+    await admin.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(admin.getByText(staffEmail, { exact: true })).toBeVisible();
+    await passwordLogin(staff, staffEmail, sp);
+    await staff.goto("/workspace/walk-in");
+    await staff.getByLabel("Patient email").fill(patientEmail);
+    await staff.getByRole("button", { name: "Find patient" }).click();
+    await staff
+      .getByLabel("Doctor", { exact: true })
+      .selectOption({ label: "Synthetic Doctor ? General medicine" });
+    await staff.getByRole("radio").first().check();
+    await staff.getByLabel("Reason for visit").fill("Synthetic walk-in");
+    await staff
+      .getByRole("button", { name: "Book walk-in appointment" })
+      .click();
+    await expect(staff.getByText("Changes saved.")).toBeVisible();
+    await patient.goto("/workspace/bookings");
+    const pending = patient
+      .locator("section.ui-card")
+      .filter({ hasText: "requested" })
+      .first();
+    await pending.getByRole("button", { name: "View appointment" }).click();
+    await patient
+      .getByRole("button", { name: "Reschedule", exact: true })
+      .click();
+    await patient.getByRole("radio").first().check();
+    await patient.getByRole("button", { name: "Confirm new time" }).click();
+    await patient.getByRole("button", { name: "Cancel appointment" }).click();
+    await patient.getByRole("button", { name: "Confirm cancellation" }).click();
+    await expect(
+      patient.locator(".ui-badge").filter({ hasText: "cancelled" }),
+    ).toBeVisible();
+  });
+  await test.step("J7 records and data request", async () => {
+    await patient.goto("/workspace/records");
+    await patient.getByRole("button", { name: "Add", exact: true }).click();
+    await patient.getByLabel("Date", { exact: true }).fill("2026-01-01");
+    await patient.getByLabel("Category").selectOption("OTHER");
+    await patient.getByLabel("Medical history entry").fill("Synthetic history");
+    await patient.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(
+      patient.getByText("Synthetic history", { exact: true }),
+    ).toBeVisible();
+    await patient.goto("/workspace/profile");
+    await patient.getByRole("button", { name: "Request data export" }).click();
+    await patient.getByRole("button", { name: "Confirm", exact: true }).click();
+    await expect(patient.getByText("EXPORT", { exact: true })).toBeVisible();
+    await admin.goto("/workspace/reports");
+    await expect(
+      admin.getByRole("heading", { name: "Hospital reports" }),
+    ).toBeVisible();
+    await admin.goto("/workspace/audit");
+    await expect(
+      admin.getByRole("heading", { name: "Audit log" }),
+    ).toBeVisible();
+  });
+  for (const page of [patient, doctor, owner, admin, staff])
+    await page.context().close();
 });

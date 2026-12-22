@@ -20,7 +20,9 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(org.springframework.web.server.ResponseStatusException.class)
     public ProblemDetail responseStatus(org.springframework.web.server.ResponseStatusException ex) {
-        return error(ex.getStatusCode().value(),"REQUEST_REJECTED",ex.getReason());
+        var problem=error(ex.getStatusCode().value(),"REQUEST_REJECTED",ex.getReason());
+        if(ex instanceof RetryAfterException retry) problem.setProperty("retryAfterSeconds",retry.retryAfterSeconds());
+        return problem;
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)

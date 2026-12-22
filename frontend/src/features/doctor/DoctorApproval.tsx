@@ -1,3 +1,4 @@
+import { ProfessionalDetails, Memberships } from "./DoctorWorkspace";
 import { useEffect } from "react";
 import type { Api } from "../../lib/api";
 import { useCareQuery } from "../../lib/query";
@@ -8,11 +9,13 @@ import AccountProfile from "../account/AccountProfile";
 export function DoctorApproval({
   profile,
   hospital,
+  hospitals,
   api,
   approved,
 }: {
   profile: Profile;
   hospital: Hospital | null;
+  hospitals: Hospital[];
   api: Api;
   approved: (profile: Profile) => void;
 }) {
@@ -51,6 +54,10 @@ export function DoctorApproval({
           api={api}
           refresh={live.refresh}
         />
+      </div>
+      <div className="resource-list">
+        <ProfessionalDetails api={api} profile={details} />
+        <Memberships api={api} hospitals={hospitals} />
       </div>
     </main>
   );

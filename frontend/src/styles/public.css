@@ -512,3 +512,22 @@
 .landing-header nav .ui-icon-button {
   color: #f5fcf4;
 }
+
+.landing-faq details {
+  background: var(--landing-surface);
+  color: var(--landing-text);
+  border: 1px solid var(--landing-edge);
+  box-shadow: var(--landing-shadow);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  margin: 12px 0;
+}
+.landing-faq summary {
+  font-weight: 700;
+  min-height: 44px;
+  padding-block: 8px;
+}
+.landing-faq details p {
+  margin: 8px 0;
+  color: var(--landing-muted);
+}

@@ -35,17 +35,19 @@ public class ClinicalRecordService {
         var items=plan.medicines().stream().map(m->new Item(m.name(),
                 doses(m),m.mealTiming()==null?null:m.mealTiming().name(),m.instructions())).toList();
         complete(appointmentId,plan.diagnosis().strip(),items,plan.medicines());
+        jdbc.update("UPDATE consultations SET notes=?,icd10_code=?,follow_up_date=? WHERE appointment_id=?",
+            cipher.encrypt(plan.notes(),"consultation-notes"),plan.icd10Code(),plan.followUpDate(),appointmentId);
     }
 
     public record PrescriptionLine(String medicine,String dose,String frequency,Integer durationDays,String instructions) {}
     public record ConsultationView(java.util.UUID id,java.time.Instant startedAt,java.time.Instant endedAt,
-        String diagnosis,String notes,java.time.LocalDate followUpDate,List<PrescriptionLine> prescription) {}
+        String diagnosis,String notes,java.time.LocalDate followUpDate,String icd10Code,List<PrescriptionLine> prescription) {}
 
     public ConsultationView detail(long appointmentId) {
         return jdbc.query("""
-            SELECT public_id,started_at,ended_at,diagnosis,notes,follow_up_date FROM consultations WHERE appointment_id=?
+            SELECT public_id,started_at,ended_at,diagnosis,notes,follow_up_date,icd10_code FROM consultations WHERE appointment_id=?
             """,(rs,i)->new ConsultationView(rs.getObject(1,java.util.UUID.class),instant(rs,2),instant(rs,3),rs.getString(4),
-                cipher.decrypt(rs.getString(5),"consultation-notes"),rs.getObject(6,java.time.LocalDate.class),jdbc.query("""
+                cipher.decrypt(rs.getString(5),"consultation-notes"),rs.getObject(6,java.time.LocalDate.class),rs.getString(7),jdbc.query("""
                     SELECT pi.medicine,pi.dose,pi.frequency,pi.duration_days,pi.instructions FROM prescription_items pi
                     JOIN prescriptions p ON p.id=pi.prescription_id WHERE p.appointment_id=? ORDER BY pi.id LIMIT 100
                     """,(line,j)->new PrescriptionLine(line.getString(1),line.getString(2),line.getString(3),line.getObject(4,Integer.class),line.getString(5)),appointmentId)),appointmentId)

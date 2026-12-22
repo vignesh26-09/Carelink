@@ -51,6 +51,25 @@ public interface AvailabilitySlotRepository extends JpaRepository<AvailabilitySl
      """)
    org.springframework.data.domain.Page<AvailabilitySlot> findOpenForMembership(@Param("doctorId") Long doctorId,@Param("membershipId") java.util.UUID membershipId, @Param("now") LocalDateTime now, org.springframework.data.domain.Pageable pageable);
    @Query("""
+     select s from AvailabilitySlot s join s.doctor d join d.account a
+     where d.id=:doctorId and not s.booked and not s.withdrawn and s.startTime>:now
+       and a.active and a.verified and a.doctorApproved
+       and (s.membershipId is null and :membershipId is null and a.hospitalId is null or exists
+         (select m.id from com.learning.carelink.doctor.domain.MembershipAccess m, com.learning.carelink.hospital.domain.Hospital h
+          where m.id=s.membershipId and m.id=:membershipId and m.status='APPROVED' and h.id=m.hospitalId and h.status='ACTIVE'))
+       and not exists (select h.slotId from CheckoutHold h where h.slotId=s.id and h.expiresAt>current_timestamp)
+     """)
+   org.springframework.data.domain.Page<AvailabilitySlot> findOpenForOriginalMembership(@Param("doctorId") Long doctorId,@Param("membershipId") Long membershipId,@Param("now") LocalDateTime now,org.springframework.data.domain.Pageable pageable);
+   @Query("""
+     select s from AvailabilitySlot s join s.doctor d join d.account a
+     where d.publicId=:doctorId and not s.booked and not s.withdrawn and s.startTime>:now
+       and a.active and a.verified and a.doctorApproved
+       and exists (select m.id from com.learning.carelink.doctor.domain.MembershipAccess m, com.learning.carelink.hospital.domain.Hospital h
+          where m.id=s.membershipId and m.hospitalId=:hospital and m.status='APPROVED' and h.id=m.hospitalId and h.status='ACTIVE')
+       and not exists (select h.slotId from CheckoutHold h where h.slotId=s.id and h.expiresAt>current_timestamp)
+     """)
+   org.springframework.data.domain.Page<AvailabilitySlot> findOpenForHospital(@Param("doctorId") java.util.UUID doctorId,@Param("hospital") String hospital,@Param("now") LocalDateTime now,org.springframework.data.domain.Pageable pageable);
+   @Query("""
             SELECT COUNT(a) > 0
             FROM AvailabilitySlot a
             WHERE a.doctor.id = :doctorId

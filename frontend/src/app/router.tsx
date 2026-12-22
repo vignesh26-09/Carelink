@@ -18,6 +18,10 @@ export type Screen =
   | "recovery-codes"
   | "hospitals"
   | "doctors"
+  | "doctor-detail"
+  | "hospital-detail"
+  | "terms"
+  | "privacy"
   | "booking"
   | "doctor-approval"
   | "workspace"
@@ -34,6 +38,10 @@ export const routePaths: Record<Screen, string> = {
   "recovery-codes": "/recovery-codes",
   hospitals: "/hospitals",
   doctors: "/doctors",
+  "doctor-detail": "/doctors/:doctorId",
+  "hospital-detail": "/hospitals/:hospitalId",
+  terms: "/terms",
+  privacy: "/privacy",
   booking: "/book/:doctorId",
   "doctor-approval": "/doctor/approval",
   workspace: "/workspace/:tab",
@@ -97,6 +105,12 @@ export const router = createBrowserRouter([
           errorElement: <RouteError />,
           handle: { screen },
         })),
+      {
+        path: "workspace/:tab/:itemId",
+        element: <RouteOutlet />,
+        errorElement: <RouteError />,
+        handle: { screen: "workspace" },
+      },
       {
         path: "workspace",
         element: <RouteOutlet />,

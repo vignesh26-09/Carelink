@@ -219,6 +219,15 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "documentIds" : {
+            "items" : {
+              "format" : "uuid",
+              "type" : "string"
+            },
+            "maxItems" : 5,
+            "minItems" : 0,
+            "type" : "array"
+          },
           "mode" : {
             "enum" : [ "IN_PERSON", "VIDEO" ],
             "type" : "string"
@@ -267,6 +276,15 @@
             "minLength" : 0,
             "type" : "string"
           },
+          "followUpDate" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "icd10Code" : {
+            "maxLength" : 16,
+            "minLength" : 0,
+            "type" : "string"
+          },
           "inPersonRequired" : {
             "type" : "boolean"
           },
@@ -277,6 +295,11 @@
             "maxItems" : 30,
             "minItems" : 0,
             "type" : "array"
+          },
+          "notes" : {
+            "maxLength" : 5000,
+            "minLength" : 0,
+            "type" : "string"
           },
           "outcome" : {
             "enum" : [ "NOT_RECORDED", "FOLLOW_UP", "IMPROVED", "RECOVERED" ],
@@ -301,6 +324,21 @@
           }
         },
         "required" : [ "email" ],
+        "type" : "object"
+      },
+      "Consent" : {
+        "properties" : {
+          "acceptedAt" : {
+            "format" : "date-time",
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
         "type" : "object"
       },
       "ConsentRequest" : {
@@ -329,6 +367,9 @@
           },
           "followUpDate" : {
             "format" : "date",
+            "type" : "string"
+          },
+          "icd10Code" : {
             "type" : "string"
           },
           "id" : {
@@ -1500,6 +1541,33 @@
         },
         "type" : "object"
       },
+      "PageResponseConsent" : {
+        "properties" : {
+          "content" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Consent"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "totalElements" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "totalPages" : {
+            "format" : "int32",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageResponseDaily" : {
         "properties" : {
           "content" : {
@@ -2478,6 +2546,12 @@
             "format" : "uuid",
             "type" : "string"
           },
+          "modes" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "name" : {
             "type" : "string"
           },
@@ -2818,6 +2892,18 @@
         },
         "type" : "object"
       },
+      "StaffPatientLookup" : {
+        "properties" : {
+          "email" : {
+            "format" : "email",
+            "maxLength" : 254,
+            "minLength" : 0,
+            "type" : "string"
+          }
+        },
+        "required" : [ "email" ],
+        "type" : "object"
+      },
       "StreamingResponseBody" : { },
       "TimelineItem" : {
         "properties" : {
@@ -2952,6 +3038,18 @@
           }
         },
         "required" : [ "patientId", "reason", "slotId" ],
+        "type" : "object"
+      },
+      "WalkInPatient" : {
+        "properties" : {
+          "fullName" : {
+            "type" : "string"
+          },
+          "id" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        },
         "type" : "object"
       }
     },
@@ -3254,7 +3352,7 @@
     },
     "/api/admin/doctors" : {
       "get" : {
-        "operationId" : "doctors_1",
+        "operationId" : "doctors_2",
         "parameters" : [ {
           "in" : "query",
           "name" : "page",
@@ -4938,6 +5036,47 @@
         "tags" : [ "doctor-approval-controller" ]
       }
     },
+    "/api/v1/admin/doctors" : {
+      "get" : {
+        "operationId" : "doctors_1",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseDoctorMembershipApplication"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Hospital doctor memberships",
+        "tags" : [ "doctor-approval-controller" ]
+      }
+    },
     "/api/v1/admin/doctors/{id}/reinstate" : {
       "post" : {
         "operationId" : "reinstate",
@@ -5459,6 +5598,79 @@
         "tags" : [ "versioned-appointment-controller" ]
       }
     },
+    "/api/v1/appointments/{id}/attachments" : {
+      "get" : {
+        "operationId" : "attachments",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Document"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Appointment attachments",
+        "tags" : [ "versioned-appointment-controller" ]
+      }
+    },
+    "/api/v1/appointments/{id}/attachments/{documentId}" : {
+      "get" : {
+        "operationId" : "attachment",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "path",
+          "name" : "documentId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StreamingResponseBody"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Download an appointment attachment",
+        "tags" : [ "versioned-appointment-controller" ]
+      }
+    },
     "/api/v1/appointments/{id}/cancel" : {
       "post" : {
         "operationId" : "cancel_1",
@@ -5847,6 +6059,55 @@
           "bearerAuth" : [ ]
         } ],
         "summary" : "Reschedule",
+        "tags" : [ "versioned-appointment-controller" ]
+      }
+    },
+    "/api/v1/appointments/{id}/reschedule-slots" : {
+      "get" : {
+        "operationId" : "rescheduleSlots",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseSlot"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Available replacement times",
         "tags" : [ "versioned-appointment-controller" ]
       }
     },
@@ -7373,6 +7634,45 @@
       }
     },
     "/api/v1/patient/consents" : {
+      "get" : {
+        "operationId" : "consents",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseConsent"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Accepted consent versions",
+        "tags" : [ "patient-family-controller" ]
+      },
       "post" : {
         "operationId" : "consent",
         "requestBody" : {
@@ -8788,6 +9088,87 @@
         } ],
         "summary" : "Hold",
         "tags" : [ "checkout-hold-controller" ]
+      }
+    },
+    "/api/v1/staff/patient-lookup" : {
+      "post" : {
+        "operationId" : "staffPatient",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StaffPatientLookup"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WalkInPatient"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Find a verified patient by exact email for walk-in",
+        "tags" : [ "versioned-appointment-controller" ]
+      }
+    },
+    "/api/v1/staff/slots" : {
+      "get" : {
+        "operationId" : "staffSlots",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "doctorId",
+          "required" : true,
+          "schema" : {
+            "format" : "uuid",
+            "type" : "string"
+          }
+        }, {
+          "in" : "query",
+          "name" : "page",
+          "required" : false,
+          "schema" : {
+            "default" : 0,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "size",
+          "required" : false,
+          "schema" : {
+            "default" : 20,
+            "format" : "int32",
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageResponseSlot"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "security" : [ {
+          "bearerAuth" : [ ]
+        } ],
+        "summary" : "Hospital walk-in availability",
+        "tags" : [ "versioned-appointment-controller" ]
       }
     },
     "/api/v1/staff/walk-in" : {

@@ -45,6 +45,36 @@ import { errorMessage, formValues } from "../lib/types";
 import type { Screen } from "./router";
 import NotificationBell from "../features/notifications/NotificationBell";
 import { NotificationToast, IntroSplash } from "../components/ui/Feedback";
+const DoctorSearch = lazy(() =>
+  import("../features/public/Directory").then((m) => ({
+    default: m.DoctorSearch,
+  })),
+);
+const DoctorDetail = lazy(() =>
+  import("../features/public/Directory").then((m) => ({
+    default: m.DoctorDetail,
+  })),
+);
+const HospitalsDirectory = lazy(() =>
+  import("../features/public/Directory").then((m) => ({
+    default: m.HospitalsDirectory,
+  })),
+);
+const HospitalDetail = lazy(() =>
+  import("../features/public/Directory").then((m) => ({
+    default: m.HospitalDetail,
+  })),
+);
+const LegalPage = lazy(() =>
+  import("../features/public/Directory").then((m) => ({
+    default: m.LegalPage,
+  })),
+);
+const BookingById = lazy(() =>
+  import("../features/booking/Booking").then((m) => ({
+    default: m.BookingById,
+  })),
+);
 const MfaVerification = lazy(() =>
   import("../features/auth/AuthForms").then((m) => ({
     default: m.MfaVerification,
@@ -69,19 +99,6 @@ const DoctorApproval = lazy(() =>
   import("../features/doctor/DoctorApproval").then((m) => ({
     default: m.DoctorApproval,
   })),
-);
-const DoctorList = lazy(() =>
-  import("../features/booking/Booking").then((m) => ({
-    default: m.DoctorList,
-  })),
-);
-const HospitalPicker = lazy(() =>
-  import("../features/booking/Booking").then((m) => ({
-    default: m.HospitalPicker,
-  })),
-);
-const Booking = lazy(() =>
-  import("../features/booking/Booking").then((m) => ({ default: m.Booking })),
 );
 const Dashboard = lazy(() => import("./layouts/Dashboard"));
 const LandingPage = lazy(() => import("../features/public/LandingPage"));
@@ -192,6 +209,11 @@ export default function App() {
     [registrationError, setRegistrationError] = useState(""),
     [verificationEmail, setVerificationEmail] = useState(""),
     [busy, setBusy] = useState(false);
+  const onboardingDraft = useRef<{
+    email: string;
+    mode: "register" | "register-doctor";
+    details: Record<string, string | number>;
+  } | null>(null);
   const [hospitalId, setHospitalId] = useState(
     () => sessionStorage.getItem("carelink_hospital") || "",
   );
@@ -261,20 +283,6 @@ export default function App() {
     sessionStorage.setItem("carelink_hospital", id);
     setHospitalId(id);
     setPage(session ? "dashboard" : "login");
-  }
-  async function addHospital(values: {
-    name: string;
-    place: string;
-    focus: string;
-  }) {
-    await api("/api/hospitals", {
-      method: "POST",
-      body: JSON.stringify({
-        ...values,
-        focus: values.focus.trim() || "General care",
-      }),
-    });
-    await hospitalQuery.refresh();
   }
   useEffect(() => {
     let active = true;
@@ -362,6 +370,13 @@ export default function App() {
     location.search,
     navigate,
   ]);
+  useEffect(() => {
+    if (page === "recovery-codes" && mfa) setMfa(null);
+    if (session && page !== "mfa" && page !== "recovery-codes") {
+      if (mfa) setMfa(null);
+      if (recovery) setRecovery(null);
+    }
+  }, [page, session, mfa, recovery]);
   async function signOut() {
     try {
       await api("/api/v1/auth/logout", {
@@ -387,16 +402,33 @@ export default function App() {
     setBusy(true);
     setRegistrationError("");
     const values = formValues(event.currentTarget);
-    if (mode === "register-doctor") {
-      values.consultationFee = Number(values.consultationFee);
-      values.yearsOfExperience = Number(values.yearsOfExperience);
-    }
+    const common = {
+      email: String(values.email),
+      password: String(values.password),
+      fullName: String(values.fullName),
+    };
+    const body =
+      mode === "register"
+        ? {
+            ...common,
+            bloodGroup: values.bloodGroup,
+            emergencyContact: values.emergencyContact,
+          }
+        : {
+            ...common,
+            hospitalId: values.hospitalId,
+            specialization: values.specialization,
+            consultationFee: Number(values.consultationFee),
+            yearsOfExperience: Number(values.yearsOfExperience),
+          };
     try {
-      const data = await api<{ email: string }>(`/api/auth/${mode}`, {
+      const result = await api<{ email: string }>(`/api/v1/auth/${mode}`, {
         method: "POST",
-        body: JSON.stringify(values),
+        body: JSON.stringify(body),
       });
-      openVerification(data.email);
+      const { password, ...details } = values;
+      onboardingDraft.current = { email: result.email, mode, details };
+      openVerification(result.email);
     } catch (error) {
       setRegistrationError(errorMessage(error));
     } finally {
@@ -416,14 +448,79 @@ export default function App() {
       removePrivateQueries();
       const profile = await api<Profile>("/api/auth/me");
       setSession(profile);
+      const draft = onboardingDraft.current;
+      let requiresConsent = false;
+      let onboardingError = false;
+      try {
+        if (draft?.email.toLowerCase() === profile.email.toLowerCase()) {
+          const details = draft.details;
+          if (profile.role === "PATIENT" && draft.mode === "register") {
+            await api("/api/v1/patient/profile", {
+              method: "PUT",
+              body: JSON.stringify({
+                fullName: details.fullName,
+                bloodGroup: details.bloodGroup,
+                dateOfBirth: details.dateOfBirth || null,
+                gender: details.gender || null,
+                allergies: details.allergies || null,
+                conditions: details.conditions || null,
+              }),
+            });
+            for (const type of ["TERMS", "PRIVACY"])
+              await api("/api/v1/patient/consents", {
+                method: "POST",
+                body: JSON.stringify({ type, version: "2026-12-21" }),
+              });
+          } else if (
+            profile.role === "DOCTOR" &&
+            draft.mode === "register-doctor"
+          )
+            await api("/api/v1/doctor/profile", {
+              method: "PUT",
+              body: JSON.stringify({
+                name: details.fullName,
+                specialty: details.specialization,
+                registrationNumber: details.registrationNumber || null,
+                qualifications: details.qualifications || null,
+                languages: String(details.languages ?? "")
+                  .split(",")
+                  .map((value) => value.trim())
+                  .filter(Boolean),
+                bio: details.bio || null,
+                experience: Number(details.yearsOfExperience),
+                fee: Number(details.consultationFee),
+                phone: details.phone || null,
+              }),
+            });
+          onboardingDraft.current = null;
+        }
+        if (profile.role === "PATIENT") {
+          const result = await api<{
+            content: { type: string; version: string }[];
+          }>("/api/v1/patient/consents?size=100");
+          requiresConsent = !["TERMS", "PRIVACY"].every((type) =>
+            result.content.some(
+              (item) => item.type === type && item.version === "2026-12-21",
+            ),
+          );
+        }
+      } catch (error) {
+        onboardingError = true;
+        setNoticeTone("danger");
+        setNotice(errorMessage(error));
+        if (profile.role === "PATIENT") requiresConsent = true;
+      }
       const destination = safeReturnTo(returnTo.current, profile);
       returnTo.current = null;
       navigate(
-        destination ??
-          (profile.role === "PATIENT" ? "/hospitals" : homeFor(profile)),
+        requiresConsent
+          ? "/workspace/profile"
+          : (destination ??
+              (profile.role === "PATIENT" ? "/hospitals" : homeFor(profile))),
         { replace: true },
       );
       void loadDoctors();
+      return !onboardingError;
     },
     [api, navigate, loadDoctors],
   );
@@ -440,20 +537,22 @@ export default function App() {
         setPage("recovery-codes");
         return;
       }
-      await startSession(data.token);
-      setNoticeTone("success");
-      setNotice(t("app.signedIn"));
+      if (await startSession(data.token)) {
+        setNoticeTone("success");
+        setNotice(t("app.signedIn"));
+      }
     },
     [startSession, setPage, t],
   );
   function book(doctor: Doctor) {
+    const destination = `/book/${doctor.publicId ?? doctor.id}${doctor.membershipId ? `?membershipId=${doctor.membershipId}` : ""}`;
     if (!session) {
-      returnTo.current = `/book/${doctor.id}`;
+      returnTo.current = destination;
       navigate(`/signin?returnTo=${encodeURIComponent(returnTo.current)}`);
     } else if (!canBook(session)) {
       setNoticeTone("danger");
       setNotice("Appointment booking is available to patient accounts.");
-    } else navigate(`/book/${doctor.id}`);
+    } else navigate(destination);
   }
   function openProfile() {
     if (pendingDoctor(session))
@@ -494,10 +593,7 @@ export default function App() {
         <MfaVerification
           challenge={mfa}
           api={api}
-          complete={(data) => {
-            setMfa(null);
-            return completeSignIn(data);
-          }}
+          complete={completeSignIn}
           cancel={() => {
             setMfa(null);
             setPage("login");
@@ -525,7 +621,6 @@ export default function App() {
             className="button"
             onClick={async () => {
               await startSession(recovery.token);
-              setRecovery(null);
             }}
           >
             I have saved my codes
@@ -688,12 +783,19 @@ export default function App() {
           />
         )}
         {page === "hospitals" && (
-          <HospitalPicker
-            hospitals={hospitals}
-            selected={hospitalId}
-            choose={chooseHospital}
+          <HospitalsDirectory
+            api={api}
+            choose={session?.role === "PATIENT" ? chooseHospital : undefined}
           />
         )}
+        {page === "hospital-detail" && route?.params.hospitalId && (
+          <HospitalDetail
+            api={api}
+            id={route.params.hospitalId}
+            choose={session?.role === "PATIENT" ? chooseHospital : undefined}
+          />
+        )}
+        {(page === "terms" || page === "privacy") && <LegalPage kind={page} />}
         {page === "password-reset" && (
           <PasswordResetForm
             api={api}
@@ -753,49 +855,46 @@ export default function App() {
           />
         )}
         {page === "doctors" && (
-          <main id="main-content" tabIndex={-1} className="page">
-            <p className="eyebrow">
-              {selectedHospital?.name ?? "CareLink"} care team
-            </p>
-            <h1>Find someone who understands.</h1>
-            <DoctorList
-              doctors={doctors}
-              error={doctorError}
-              retry={loadDoctors}
+          <main className="page" id="main-content" tabIndex={-1}>
+            <DoctorSearch
+              api={api}
+              hospitals={hospitals}
               book={book}
-              canBook={!session || canBook(session)}
-              requiresSignIn={!session}
+              patient={canBook(session)}
+              visitor={!session}
             />
           </main>
         )}
-        {page === "booking" &&
-          (bookingDoctor ? (
-            <Booking
-              doctor={bookingDoctor}
-              api={api}
-              done={() => {
-                setPage("dashboard");
-                setNotice(
-                  "Your appointment is booked. Your doctor will confirm it shortly.",
-                );
-              }}
-            />
-          ) : (
-            <main id="main-content" tabIndex={-1} className="page">
-              <p>
-                {doctorQuery.isLoading
-                  ? "Loading doctor..."
-                  : "Doctor unavailable."}
-              </p>
-              <button className="button" onClick={() => setPage("doctors")}>
-                Browse doctors
-              </button>
-            </main>
-          ))}
+        {page === "doctor-detail" && route?.params.doctorId && (
+          <DoctorDetail
+            api={api}
+            id={route.params.doctorId}
+            membershipId={
+              new URLSearchParams(location.search).get("membershipId") ??
+              undefined
+            }
+            book={book}
+            patient={canBook(session)}
+            visitor={!session}
+          />
+        )}
+        {page === "booking" && route?.params.doctorId && (
+          <BookingById
+            api={api}
+            id={bookingDoctor?.publicId ?? route.params.doctorId}
+            membershipId={
+              new URLSearchParams(location.search).get("membershipId") ??
+              bookingDoctor?.membershipId ??
+              undefined
+            }
+            done={(id) => navigate(`/workspace/bookings/${id}`)}
+          />
+        )}
         {page === "doctor-approval" && session && (
           <DoctorApproval
             profile={session}
             hospital={selectedHospital}
+            hospitals={hospitals}
             api={api}
             approved={(profile) => {
               setSession(profile);
@@ -810,14 +909,11 @@ export default function App() {
             initialTab={tab}
             onNavigate={(next: WorkspaceTab) => navigate(`/workspace/${next}`)}
             session={session}
-            doctors={doctors}
-            doctorError={doctorError}
             loadDoctors={loadDoctors}
             book={book}
             api={api}
             hospital={selectedHospital}
             hospitals={hospitals}
-            addHospital={addHospital}
             selectHospital={chooseHospital}
             signOut={signOut}
           />

@@ -29,7 +29,7 @@ public class VersionedAppointmentController {
     }
     public record Cancellation(@Size(max=255) String reason) {}
     public record Reschedule(@NotNull UUID slotId,@Size(max=255) String reason) {}
-    public record Booking(@NotNull UUID slotId,UUID dependentId,com.learning.carelink.appointment.domain.Appointment.VisitMode mode,@NotBlank @Size(max=255) String reason) {}
+    public record Booking(@NotNull UUID slotId,UUID dependentId,com.learning.carelink.appointment.domain.Appointment.VisitMode mode,@NotBlank @Size(max=255) String reason,@Size(max=5) java.util.List<@NotNull UUID> documentIds) {}
 
     @GetMapping("/doctors/{id}/slots")
     @PreAuthorize("hasRole('PATIENT')")
@@ -57,7 +57,7 @@ public class VersionedAppointmentController {
     @io.swagger.v3.oas.annotations.Operation(summary="Book")
     public VersionedAppointmentService.Mutation book(@AuthenticationPrincipal AccountUserDetails user,
             @Valid @RequestBody Booking request,@RequestHeader(value="Idempotency-Key",required=false) String key) {
-        return appointments.book(user.getAccount(),request.slotId(),request.dependentId(),request.reason(),request.mode()==null?com.learning.carelink.appointment.domain.Appointment.VisitMode.IN_PERSON:request.mode(),key);
+        return appointments.book(user.getAccount(),request.slotId(),request.dependentId(),request.reason(),request.mode()==null?com.learning.carelink.appointment.domain.Appointment.VisitMode.IN_PERSON:request.mode(),request.documentIds(),key);
     }
     @PostMapping("/appointments/{id}/cancel")
     @PreAuthorize("hasAnyRole('PATIENT','DOCTOR')")
@@ -65,6 +65,22 @@ public class VersionedAppointmentController {
     public VersionedAppointmentService.Mutation cancel(@AuthenticationPrincipal AccountUserDetails user,@PathVariable UUID id,
             @Valid @RequestBody(required=false) Cancellation request,@RequestHeader(value="Idempotency-Key",required=false) String key) {
         return appointments.cancel(user.getAccount(),id,request==null?null:request.reason(),key);
+    }
+    @GetMapping("/appointments/{id}/reschedule-slots") @PreAuthorize("hasRole('PATIENT')")
+    @io.swagger.v3.oas.annotations.Operation(summary="Available replacement times")
+    public PageResponse<VersionedAppointmentService.Slot> rescheduleSlots(@AuthenticationPrincipal AccountUserDetails user,@PathVariable UUID id,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+        return appointments.rescheduleSlots(user.getAccount(),id,page,size);
+    }
+    @GetMapping("/staff/slots") @PreAuthorize("hasRole('STAFF')")
+    @io.swagger.v3.oas.annotations.Operation(summary="Hospital walk-in availability")
+    public PageResponse<VersionedAppointmentService.Slot> staffSlots(@AuthenticationPrincipal AccountUserDetails user,@RequestParam UUID doctorId,@RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {
+        return appointments.staffSlots(user.getAccount(),doctorId,page,size);
+    }
+    public record StaffPatientLookup(@NotBlank @jakarta.validation.constraints.Email @Size(max=254) String email) {}
+    @PostMapping("/staff/patient-lookup") @PreAuthorize("hasRole('STAFF')")
+    @io.swagger.v3.oas.annotations.Operation(summary="Find a verified patient by exact email for walk-in")
+    public com.learning.carelink.patient.application.PatientFamilyService.WalkInPatient staffPatient(@AuthenticationPrincipal AccountUserDetails user,@Valid @RequestBody StaffPatientLookup request) {
+        return appointments.staffPatient(user.getAccount(),request.email());
     }
     @PostMapping("/appointments/{id}/reschedule") @PreAuthorize("hasRole('PATIENT')")
     @io.swagger.v3.oas.annotations.Operation(summary="Reschedule")
@@ -112,6 +128,20 @@ public class VersionedAppointmentController {
     @io.swagger.v3.oas.annotations.Operation(summary="Accept")
     public VersionedAppointmentService.Mutation accept(@AuthenticationPrincipal AccountUserDetails user,@PathVariable UUID id) {
         return appointments.accept(user.getAccount(),id);
+    }
+    @GetMapping("/appointments/{id}/attachments") @PreAuthorize("hasAnyRole('PATIENT','DOCTOR') and @access.canReadAppointment(#id)")
+    @io.swagger.v3.oas.annotations.Operation(summary="Appointment attachments")
+    public java.util.List<com.learning.carelink.storage.application.PatientDocumentService.Document> attachments(@AuthenticationPrincipal AccountUserDetails user,@PathVariable UUID id) {
+        return appointments.attachments(user.getAccount(),id);
+    }
+    @GetMapping("/appointments/{id}/attachments/{documentId}") @PreAuthorize("hasAnyRole('PATIENT','DOCTOR') and @access.canReadAppointment(#id)")
+    @io.swagger.v3.oas.annotations.Operation(summary="Download an appointment attachment")
+    public org.springframework.http.ResponseEntity<org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody> attachment(@AuthenticationPrincipal AccountUserDetails user,@PathVariable UUID id,@PathVariable UUID documentId) {
+        var file=appointments.attachment(user.getAccount(),id,documentId);
+        return org.springframework.http.ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore())
+            .contentType(org.springframework.http.MediaType.parseMediaType(file.contentType())).contentLength(file.size())
+            .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,"attachment; filename=carelink-attachment")
+            .body(output->{try(var input=file.stream()){input.transferTo(output);}});
     }
     @GetMapping("/appointments/{id}/consultation") @PreAuthorize("hasAnyRole('PATIENT','DOCTOR') and @access.canReadAppointment(#id)")
     @io.swagger.v3.oas.annotations.Operation(summary="Consultation")

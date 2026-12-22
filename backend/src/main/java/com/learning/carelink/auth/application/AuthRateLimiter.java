@@ -31,10 +31,18 @@ public class AuthRateLimiter {
             case RESET -> config.resetPerHour();
         };
         int seconds=switch(action) { case LOGIN -> 60; case VERIFY -> 600; default -> 3600; };
-        boolean ipAllowed=take(action+":ip:"+request.getRemoteAddr(),max*4,seconds,action==Action.LOGIN);
-        boolean accountAllowed=take(action+":account:"+email.strip().toLowerCase(Locale.ROOT),max,seconds,action==Action.LOGIN);
-        if (!ipAllowed || !accountAllowed)
-            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"Too many attempts. Please wait before trying again.");
+        String ipKey=action+":ip:"+request.getRemoteAddr();
+        String accountKey=action+":account:"+email.strip().toLowerCase(Locale.ROOT);
+        boolean ipAllowed=take(ipKey,max*4,seconds,action==Action.LOGIN);
+        boolean accountAllowed=take(accountKey,max,seconds,action==Action.LOGIN);
+        if (!ipAllowed || !accountAllowed) {
+            long wait=Math.max(ipAllowed?0:remaining(ipKey),accountAllowed?0:remaining(accountKey));
+            throw new com.learning.carelink.common.error.RetryAfterException(wait);
+        }
+    }
+
+    private long remaining(String key) {
+        return jdbc.queryForObject("SELECT greatest(1,ceil(extract(epoch from expires_at-now())))::bigint FROM auth_rate_limits WHERE key_hash=?",Long.class,jwt.emailCodeDigest(0,Purpose.LOGIN,key));
     }
 
     private boolean take(String key,int max,int seconds,boolean escalating) {

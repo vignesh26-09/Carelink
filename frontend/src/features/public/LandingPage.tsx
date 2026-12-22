@@ -1,3 +1,5 @@
+import { Link } from "react-router-dom";
+import type { Schemas } from "../../lib/types";
 import type { Api } from "../../lib/api";
 import type { Hospital } from "../../lib/types";
 import { useEffect, useRef, useState } from "react";
@@ -70,6 +72,12 @@ export default function LandingPage({
     ),
   );
 
+  const featured = useCareQuery(["directory", "featured"], (signal) =>
+    api<{ content: Schemas["PublicDoctorSummary"][] }>(
+      "/api/v1/doctors?size=3&sort=name",
+      { signal },
+    ),
+  );
   return (
     <div className="landing-scene">
       <img
@@ -222,19 +230,100 @@ export default function LandingPage({
           </div>
         </section>
 
+        <section
+          className="landing-hospitals"
+          aria-labelledby="featured-doctors-title"
+        >
+          <div className="landing-network-heading">
+            <div>
+              <h2 id="featured-doctors-title">Meet the care team</h2>
+              <p>Explore doctors available through CareLink.</p>
+            </div>
+          </div>
+          {featured.error ? (
+            <p role="alert">{featured.error}</p>
+          ) : featured.data?.content.length ? (
+            <div className="landing-hospital-grid">
+              {featured.data.content.map((doctor) => (
+                <article
+                  className="landing-hospital"
+                  key={doctor.membershipId ?? doctor.id}
+                >
+                  <div className="landing-hospital-details">
+                    <h3>Dr. {doctor.name}</h3>
+                    <p>{doctor.specialty}</p>
+                    <p>{doctor.hospital ?? "CareLink"}</p>
+                    <Link
+                      className="button landing-explore"
+                      to={`/doctors/${doctor.id}${doctor.membershipId ? `?membershipId=${doctor.membershipId}` : ""}`}
+                    >
+                      View profile
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p>
+              {featured.isLoading
+                ? "Loading doctors..."
+                : "No doctors currently listed."}
+            </p>
+          )}
+          <Link className="button landing-explore" to="/doctors">
+            Explore all doctors
+          </Link>
+        </section>
         <aside
           className="landing-verification"
           aria-labelledby="landing-verification-title"
         >
           <div>
-            <h2 id="landing-verification-title">Clinic verification preview</h2>
-            <p>See how a doctor’s profile can show who reviewed it.</p>
+            <h2 id="landing-verification-title">Care and privacy</h2>
+            <p>
+              Doctor applications are reviewed by their hospital's
+              administrator. Patient records and appointment details are
+              protected by account permissions.
+            </p>
           </div>
-          <p className="landing-verification-badge">
-            <span aria-hidden="true">✓</span> Sample · Reviewed by a clinic
-            administrator
-          </p>
+          <Link className="button landing-explore" to="/privacy">
+            Privacy information
+          </Link>
         </aside>
+        <section
+          className="landing-hospitals landing-faq"
+          aria-labelledby="faq-title"
+        >
+          <h2 id="faq-title">Frequently asked questions</h2>
+          <details>
+            <summary>How do I book an appointment?</summary>
+            <p>
+              Create or sign in to your patient account, find a doctor and
+              choose an available time.
+            </p>
+          </details>
+          <details>
+            <summary>Can I book for a family member?</summary>
+            <p>
+              Add a dependent to your patient account and select them during
+              booking.
+            </p>
+          </details>
+          <details>
+            <summary>Can I reschedule a visit?</summary>
+            <p>
+              Open your appointment to review the cancellation policy and
+              eligible alternative times.
+            </p>
+          </details>
+          <details>
+            <summary>Where are my prescriptions and invoices?</summary>
+            <p>
+              They are available in your account after your consultation is
+              completed.
+            </p>
+          </details>
+        </section>
       </main>
 
       <footer className="landing-footer" id="contact">
@@ -243,7 +332,9 @@ export default function LandingPage({
             <p className="landing-footer-brand">CareLink.com</p>
             <nav aria-label="Footer navigation">
               <a href="#how-carelink-works">How it works</a>
-              <a href="#hospital-network">Hospitals</a>
+              <Link to="/hospitals">Hospitals</Link>
+              <Link to="/terms">Terms</Link>
+              <Link to="/privacy">Privacy</Link>
             </nav>
           </div>
           <section aria-labelledby="landing-contact-title">

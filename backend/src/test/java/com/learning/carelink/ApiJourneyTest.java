@@ -353,7 +353,14 @@ class ApiJourneyTest {
         mvc.perform(get("/api/v1/doctors/"+doctorId+"/slots")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/doctors/"+doctorId+"/slots").header("Authorization","Bearer "+patientToken))
             .andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(slotId));
-        String request=json.writeValueAsString(Map.of("slotId",slotId,"reason","Synthetic booking"));
+        var document=new org.springframework.mock.web.MockMultipartFile("file","synthetic.pdf","application/pdf","%PDF-1.4 synthetic".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        var attachment=result(mvc.perform(multipart("/api/v1/patient/documents").file(document).param("kind","ATTACHMENT")
+            .header("Authorization","Bearer "+patientToken)).andExpect(status().isCreated())).get("id").asText();
+        mvc.perform(post("/api/v1/patient/consents").header("Authorization","Bearer "+patientToken).contentType("application/json")
+            .content("{\"type\":\"TERMS\",\"version\":\"test-v1\"}")).andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/patient/consents").header("Authorization","Bearer "+patientToken)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.content[0].version").value("test-v1"));
+        String request=json.writeValueAsString(Map.of("slotId",slotId,"reason","Synthetic booking","documentIds",java.util.List.of(attachment)));
         var first=result(mvc.perform(post("/api/v1/appointments").header("Authorization","Bearer "+patientToken)
             .header("Idempotency-Key","synthetic-request").contentType("application/json").content(request))
             .andExpect(status().isCreated()));
@@ -366,13 +373,17 @@ class ApiJourneyTest {
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("REQUESTED"));
         String other=register("other-v1@journey.test");
         mvc.perform(get("/api/v1/appointments/"+id).header("Authorization","Bearer "+other)).andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/appointments/"+id+"/attachments").header("Authorization","Bearer "+docToken)).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(attachment));
+        mvc.perform(get("/api/v1/appointments/"+id+"/attachments").header("Authorization","Bearer "+other)).andExpect(status().isForbidden());
         long anotherSlot=createSlot(14);
         String replacementSlot=jdbc.queryForObject("select public_id::text from availability_slots where id=?",String.class,anotherSlot);
+        mvc.perform(get("/api/v1/appointments/"+id+"/reschedule-slots").header("Authorization","Bearer "+patientToken)).andExpect(status().isOk()).andExpect(jsonPath("$.content[0].id").value(replacementSlot));
         String change=json.writeValueAsString(Map.of("slotId",replacementSlot,"reason","Synthetic change"));
         var rescheduled=result(mvc.perform(post("/api/v1/appointments/"+id+"/reschedule")
             .header("Authorization","Bearer "+patientToken).header("Idempotency-Key","synthetic-reschedule")
             .contentType("application/json").content(change)).andExpect(status().isOk()));
         assertThat(rescheduled.get("id").asText()).isNotEqualTo(id);
+        mvc.perform(get("/api/v1/appointments/"+rescheduled.get("id").asText()+"/attachments").header("Authorization","Bearer "+patientToken)).andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(attachment));
         mvc.perform(get("/api/v1/appointments/"+id).header("Authorization","Bearer "+patientToken))
             .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("RESCHEDULED"));
         assertThat(jdbc.queryForObject("select booked from availability_slots where id=?",Boolean.class,slot)).isFalse();

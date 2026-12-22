@@ -132,7 +132,7 @@ export interface paths {
             cookie?: never;
         };
         /** Doctors */
-        get: operations["doctors_1"];
+        get: operations["doctors_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -926,6 +926,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/doctors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hospital doctor memberships */
+        get: operations["doctors_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/doctors/{id}/reinstate": {
         parameters: {
             query?: never;
@@ -1132,6 +1149,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appointments/{id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Appointment attachments */
+        get: operations["attachments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/attachments/{documentId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download an appointment attachment */
+        get: operations["attachment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/appointments/{id}/cancel": {
         parameters: {
             query?: never;
@@ -1310,6 +1361,23 @@ export interface paths {
         put?: never;
         /** Reschedule */
         post: operations["reschedule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appointments/{id}/reschedule-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Available replacement times */
+        get: operations["rescheduleSlots"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2035,7 +2103,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Accepted consent versions */
+        get: operations["consents"];
         put?: never;
         /** Consent */
         post: operations["consent"];
@@ -2516,6 +2585,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/staff/patient-lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Find a verified patient by exact email for walk-in */
+        post: operations["staffPatient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/staff/slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hospital walk-in availability */
+        get: operations["staffSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/staff/walk-in": {
         parameters: {
             query?: never;
@@ -2636,6 +2739,7 @@ export interface components {
         Booking: {
             /** Format: uuid */
             dependentId?: string;
+            documentIds?: string[];
             /** @enum {string} */
             mode?: "IN_PERSON" | "VIDEO";
             reason: string;
@@ -2652,8 +2756,12 @@ export interface components {
         };
         CarePlanDto: {
             diagnosis: string;
+            /** Format: date */
+            followUpDate?: string;
+            icd10Code?: string;
             inPersonRequired?: boolean;
             medicines: components["schemas"]["Medicine"][];
+            notes?: string;
             /** @enum {string} */
             outcome: "NOT_RECORDED" | "FOLLOW_UP" | "IMPROVED" | "RECOVERED";
             referralNote?: string;
@@ -2661,6 +2769,12 @@ export interface components {
         CodeRequest: {
             /** Format: email */
             email: string;
+        };
+        Consent: {
+            /** Format: date-time */
+            acceptedAt?: string;
+            type?: string;
+            version?: string;
         };
         ConsentRequest: {
             type: string;
@@ -2672,6 +2786,7 @@ export interface components {
             endedAt?: string;
             /** Format: date */
             followUpDate?: string;
+            icd10Code?: string;
             /** Format: uuid */
             id?: string;
             notes?: string;
@@ -3075,6 +3190,17 @@ export interface components {
             /** Format: int32 */
             totalPages?: number;
         };
+        PageResponseConsent: {
+            content?: components["schemas"]["Consent"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            totalElements?: number;
+            /** Format: int32 */
+            totalPages?: number;
+        };
         PageResponseDaily: {
             content?: components["schemas"]["Daily"][];
             /** Format: int32 */
@@ -3445,6 +3571,7 @@ export interface components {
             languages?: string[];
             /** Format: uuid */
             membershipId?: string;
+            modes?: string[];
             name?: string;
             /** Format: date */
             nextAvailableDate?: string;
@@ -3573,6 +3700,10 @@ export interface components {
             name?: string;
             phone?: string;
         };
+        StaffPatientLookup: {
+            /** Format: email */
+            email: string;
+        };
         StreamingResponseBody: unknown;
         TimelineItem: {
             /** Format: date */
@@ -3626,6 +3757,11 @@ export interface components {
             reason: string;
             /** Format: uuid */
             slotId: string;
+        };
+        WalkInPatient: {
+            fullName?: string;
+            /** Format: uuid */
+            id?: string;
         };
     };
     responses: never;
@@ -3822,7 +3958,7 @@ export interface operations {
             };
         };
     };
-    doctors_1: {
+    doctors_2: {
         parameters: {
             query?: {
                 page?: number;
@@ -5013,6 +5149,29 @@ export interface operations {
             };
         };
     };
+    doctors_1: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseDoctorMembershipApplication"];
+                };
+            };
+        };
+    };
     reinstate: {
         parameters: {
             query?: never;
@@ -5361,6 +5520,51 @@ export interface operations {
             };
         };
     };
+    attachments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["Document"][];
+                };
+            };
+        };
+    };
+    attachment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StreamingResponseBody"];
+                };
+            };
+        };
+    };
     cancel_1: {
         parameters: {
             query?: never;
@@ -5617,6 +5821,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["Mutation"];
+                };
+            };
+        };
+    };
+    rescheduleSlots: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseSlot"];
                 };
             };
         };
@@ -6687,6 +6916,29 @@ export interface operations {
             };
         };
     };
+    consents: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseConsent"];
+                };
+            };
+        };
+    };
     consent: {
         parameters: {
             query?: never;
@@ -7652,6 +7904,54 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    staffPatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffPatientLookup"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WalkInPatient"];
+                };
+            };
+        };
+    };
+    staffSlots: {
+        parameters: {
+            query: {
+                doctorId: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResponseSlot"];
+                };
             };
         };
     };

@@ -20,6 +20,29 @@ for (const role of ["PATIENT", "DOCTOR", "CLINIC_ADMIN", "PLATFORM_ADMIN"]) {
       if (path.endsWith("/refresh")) body = { token: "synthetic-token" };
       else if (path.endsWith("/me")) body = profile;
       else if (path.endsWith("/my")) body = [];
+      else if (path === "/api/v1/patient/profile")
+        body = {
+          id: "synthetic-patient",
+          fullName: profile.fullName,
+          bloodGroup: "O+",
+          phone: "1234567890",
+        };
+      else if (path === "/api/v1/doctor/profile")
+        body = {
+          id: "synthetic-doctor",
+          name: profile.fullName,
+          specialty: "General medicine",
+          experience: 8,
+          fee: "500.00",
+          languages: ["English"],
+        };
+      else if (path.endsWith("/consents"))
+        body = {
+          content: [
+            { type: "TERMS", version: "2026-12-21" },
+            { type: "PRIVACY", version: "2026-12-21" },
+          ],
+        };
       else if (path.endsWith("/dashboard"))
         body = { pendingAppointments: 0, inProgress: 0, completedVisits: 0 };
       else if (path.endsWith("/unread-count")) body = { unread: 0 };

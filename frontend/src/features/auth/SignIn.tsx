@@ -1,3 +1,4 @@
+import { ApiError } from "../../lib/api";
 import { ThemeToggle } from "../../app/theme";
 import type { Api } from "../../lib/api";
 import {
@@ -91,6 +92,14 @@ export default function SignIn({
   const [busy, setBusy] = useState(false);
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
+  const [lockedUntil, setLockedUntil] = useState(0),
+    [clock, setClock] = useState(Date.now());
+  const remaining = Math.max(0, Math.ceil((lockedUntil - clock) / 1000));
+  useEffect(() => {
+    if (!lockedUntil) return;
+    const timer = setInterval(() => setClock(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [lockedUntil]);
   const [googleStarting, setGoogleStarting] = useState(false);
   const panel = useRef<HTMLDivElement>(null);
   const brand = useRef<HTMLButtonElement>(null);
@@ -206,7 +215,7 @@ export default function SignIn({
 
   async function submitGoogleProfile(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
+    if (busy || remaining > 0) return;
     const values = Object.fromEntries(new FormData(event.currentTarget));
     setError("");
     setBusy(true);
@@ -283,6 +292,14 @@ export default function SignIn({
         clearLink();
       }
     } catch (failure) {
+      if (
+        failure instanceof ApiError &&
+        failure.status === 429 &&
+        failure.retryAfterSeconds
+      ) {
+        setClock(Date.now());
+        setLockedUntil(Date.now() + failure.retryAfterSeconds * 1000);
+      }
       if (passwordMode && errorStatus(failure) === 403)
         verifyEmail(email, errorMessage(failure));
       else setError(errorMessage(failure));
@@ -370,7 +387,7 @@ export default function SignIn({
                 <button
                   className="sign-in-submit"
                   type="submit"
-                  disabled={busy}
+                  disabled={busy || remaining > 0}
                   aria-busy={busy}
                 >
                   {busy ? "Saving…" : "Save and continue"}
@@ -502,7 +519,7 @@ export default function SignIn({
                   className="sign-in-submit"
                   type="submit"
                   ref={submitButton}
-                  disabled={busy}
+                  disabled={busy || remaining > 0}
                   aria-busy={busy}
                 >
                   <span className="sign-in-glyph" aria-hidden="true">
@@ -517,6 +534,12 @@ export default function SignIn({
                   </span>
                 </button>
               </form>
+              {remaining > 0 && (
+                <p role="status">
+                  Try again in {Math.floor(remaining / 60)}:
+                  {String(remaining % 60).padStart(2, "0")}
+                </p>
+              )}
 
               {stage === "email" ? (
                 <>
@@ -559,25 +582,41 @@ export default function SignIn({
                   </div>
                 </>
               ) : passwordMode ? (
-                <div className="sign-in-alternatives">
-                  <button
-                    type="button"
-                    onClick={() => changeStage("email")}
-                    disabled={busy}
+                <>
+                  <div className="sign-in-divider">
+                    <span>or</span>
+                  </div>
+                  <a
+                    className="sign-in-provider"
+                    href="/oauth2/authorization/google"
                   >
-                    Sign in with email code
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => forgotPassword(email)}
-                    disabled={busy}
-                  >
-                    Forgot password?
-                  </button>
-                  <button type="button" onClick={createAccount} disabled={busy}>
-                    Create account
-                  </button>
-                </div>
+                    <GoogleIcon />
+                    Continue with Google
+                  </a>
+                  <div className="sign-in-alternatives">
+                    <button
+                      type="button"
+                      onClick={() => changeStage("email")}
+                      disabled={busy}
+                    >
+                      Sign in with email code
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => forgotPassword(email)}
+                      disabled={busy}
+                    >
+                      Forgot password?
+                    </button>
+                    <button
+                      type="button"
+                      onClick={createAccount}
+                      disabled={busy}
+                    >
+                      Create account
+                    </button>
+                  </div>
+                </>
               ) : (
                 <div className="sign-in-alternatives">
                   <button

@@ -217,7 +217,7 @@ function Visit({
     </article>
   );
 }
-function CarePlan({
+export function CarePlan({
   fee,
   busy,
   submit,
@@ -245,6 +245,9 @@ function CarePlan({
       inPersonRequired: referral,
       referralNote: values.referralNote || "",
       outcome: values.outcome,
+      notes: values.notes || null,
+      icd10Code: values.icd10Code || null,
+      followUpDate: values.followUpDate || null,
     });
   }
   const total =
@@ -258,6 +261,22 @@ function CarePlan({
       <label>
         Diagnosis
         <textarea name="diagnosis" required maxLength={5000} />
+      </label>
+      <label>
+        Clinical notes
+        <textarea name="notes" maxLength={5000} />
+      </label>
+      <label>
+        ICD-10 code (optional)
+        <input name="icd10Code" maxLength={16} />
+      </label>
+      <label>
+        Follow-up date
+        <input
+          name="followUpDate"
+          type="date"
+          min={new Date().toISOString().slice(0, 10)}
+        />
       </label>
       <label className="check-label">
         <input

@@ -1,3 +1,13 @@
+import {
+  Button,
+  Checkbox,
+  Input,
+  Select,
+  Textarea,
+  DatePicker,
+} from "../../components/ui/Controls";
+import { Stepper } from "../../components/ui/Surfaces";
+import { Link } from "react-router-dom";
 import { PasswordInput, OtpInput } from "../../components/ui/Controls";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -131,17 +141,48 @@ export function RegistrationForm({
   verifyEmail: () => void;
   applyAsDoctor?: () => void;
 }) {
+  const [step, setStep] = useState(0);
+  const [password, setPassword] = useState("");
+  const panelRefs = useRef<(HTMLElement | null)[]>([]);
+  const steps = doctorRegistration
+    ? ["Account", "Professional details", "Review"]
+    : ["Account", "Health basics", "Consent"];
+  function validate(index: number) {
+    const fields = panelRefs.current[index]?.querySelectorAll<
+      HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+    >("input,select,textarea");
+    for (const field of fields ?? []) {
+      if (!field.checkValidity()) {
+        field.reportValidity();
+        return false;
+      }
+    }
+    return true;
+  }
+  function next() {
+    if (validate(step)) setStep((value) => Math.min(2, value + 1));
+  }
+  function send(event: FormEvent) {
+    event.preventDefault();
+    if (step < 2) {
+      next();
+      return;
+    }
+    if (validate(step)) void submit(event);
+  }
   return (
     <main id="main-content" tabIndex={-1} className="auth-wrap">
-      <section className="auth-card">
-        <p className="eyebrow">Your first step</p>
+      <section className="auth-card onboarding-card">
+        <Stepper steps={steps} current={step} />
         <h1>
-          {doctorRegistration ? "Apply as a doctor" : "Let’s get to know you."}
+          {doctorRegistration
+            ? "Apply as a doctor"
+            : "Create your patient account"}
         </h1>
         {doctorRegistration && (
           <p>
-            Verify your email, then a clinic administrator will review your
-            application.
+            Verify your email and upload your certificate before your hospital
+            administrator reviews the application.
           </p>
         )}
         {error && (
@@ -149,57 +190,72 @@ export function RegistrationForm({
             {error}
           </p>
         )}
-        <form onSubmit={submit}>
-          <label>
-            Full name
-            <input
+        <form onSubmit={send} noValidate>
+          <section
+            className="onboarding-fields"
+            hidden={step !== 0}
+            ref={(node) => {
+              panelRefs.current[0] = node;
+            }}
+          >
+            <Input
+              label="Full name"
               name="fullName"
               autoComplete="name"
               required
               maxLength={100}
             />
-          </label>
-          <label>
-            Email address
-            <input
+            <Input
+              label="Email address"
               name="email"
               type="email"
               autoComplete="username"
-              maxLength={254}
               required
+              maxLength={254}
             />
-          </label>
-          <PasswordInput
-            label="Password"
-            name="password"
-            autoComplete="new-password"
-            required
-            minLength={12}
-            maxLength={72}
-            hint="Use at least 12 characters."
-          />
-          {!doctorRegistration && <PatientDetailsFields />}
-          {doctorRegistration && (
-            <>
-              <label>
-                Hospital
-                <select name="hospitalId" required>
-                  <option value="">Choose a hospital</option>
+            <PasswordInput
+              label="Password"
+              name="password"
+              autoComplete="new-password"
+              required
+              minLength={12}
+              maxLength={72}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              hint="Use at least 12 characters."
+            />
+            <small role="status">
+              {password.length < 12
+                ? `Password length: ${password.length} of 12 required characters`
+                : "Minimum length reached. Use a unique passphrase."}
+            </small>
+          </section>
+          <section
+            className="onboarding-fields"
+            hidden={step !== 1}
+            ref={(node) => {
+              panelRefs.current[1] = node;
+            }}
+          >
+            {doctorRegistration ? (
+              <>
+                <Select label="Hospital" name="hospitalId" required>
+                  <option value="">Choose hospital</option>
                   {hospitals.map((hospital) => (
                     <option key={hospital.id} value={hospital.id}>
                       {hospital.name}
                     </option>
                   ))}
-                </select>
-              </label>
-              {hospitalError && <p role="alert">{hospitalError}</p>}
-              <label>
-                Specialization
-                <input name="specialization" required maxLength={120} />
-              </label>
-              <label>
-                Consultation fee (₹)
-                <input
+                </Select>
+                {hospitalError && <p role="alert">{hospitalError}</p>}
+                <Input
+                  label="Specialization"
+                  name="specialization"
+                  required
+                  maxLength={120}
+                />
+                <Input
+                  label="Consultation fee (INR)"
                   name="consultationFee"
                   type="number"
                   min=".01"
@@ -207,29 +263,138 @@ export function RegistrationForm({
                   step=".01"
                   required
                 />
-              </label>
-              <label>
-                Years of experience
-                <input
+                <Input
+                  label="Years of experience"
                   name="yearsOfExperience"
                   type="number"
                   min="0"
                   step="1"
                   required
                 />
-              </label>
-            </>
-          )}
-          <button
-            className="button wide"
-            disabled={busy || (doctorRegistration && !hospitals.length)}
+                <Input
+                  label="Medical registration number"
+                  name="registrationNumber"
+                  maxLength={100}
+                />
+                <Textarea
+                  label="Qualifications"
+                  name="qualifications"
+                  maxLength={1000}
+                />
+                <Input
+                  label="Languages (separated by commas)"
+                  name="languages"
+                />
+                <Textarea label="Biography" name="bio" maxLength={3000} />
+                <Input
+                  label="Contact number"
+                  type="tel"
+                  name="phone"
+                  maxLength={32}
+                />
+              </>
+            ) : (
+              <>
+                <PatientDetailsFields />
+                <DatePicker
+                  label="Date of birth (optional)"
+                  name="dateOfBirth"
+                  max={new Date().toISOString().slice(0, 10)}
+                />
+                <Select label="Gender (optional)" name="gender">
+                  <option value="">Choose</option>
+                  {["Female", "Male", "Other", "Prefer not to say"].map(
+                    (item) => (
+                      <option key={item}>{item}</option>
+                    ),
+                  )}
+                </Select>
+                <Textarea
+                  label="Allergies (optional)"
+                  name="allergies"
+                  maxLength={2000}
+                />
+                <Textarea
+                  label="Chronic conditions (optional)"
+                  name="conditions"
+                  maxLength={2000}
+                />
+              </>
+            )}
+          </section>
+          <section
+            className="onboarding-fields"
+            hidden={step !== 2}
+            ref={(node) => {
+              panelRefs.current[2] = node;
+            }}
           >
-            {busy
-              ? "Please wait…"
-              : doctorRegistration
-                ? "Submit application"
-                : "Create my account"}
-          </button>
+            {doctorRegistration ? (
+              <>
+                <h2>Review your application</h2>
+                <p>
+                  After email verification, sign in to upload your medical
+                  certificate and select or review hospital memberships. Your
+                  application remains pending until the hospital approves it.
+                </p>
+                <Checkbox
+                  label="I confirm that my professional details are accurate"
+                  name="confirmed"
+                  required
+                />
+              </>
+            ) : (
+              <>
+                <h2>Consent and review</h2>
+                <p>
+                  Review the{" "}
+                  <Link to="/terms" target="_blank" rel="noopener">
+                    terms of use
+                  </Link>{" "}
+                  and{" "}
+                  <Link to="/privacy" target="_blank" rel="noopener">
+                    privacy information
+                  </Link>
+                  .
+                </p>
+                <Checkbox
+                  label="I accept the terms of use"
+                  name="terms"
+                  required
+                />
+                <Checkbox
+                  label="I accept the privacy notice"
+                  name="privacy"
+                  required
+                />
+              </>
+            )}
+          </section>
+          <div className="ui-actions">
+            {step > 0 && (
+              <Button
+                variant="secondary"
+                onClick={() => setStep((value) => value - 1)}
+              >
+                Back
+              </Button>
+            )}
+            {step < 2 ? (
+              <Button type="button" onClick={next}>
+                Continue
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                loading={busy}
+                disabled={doctorRegistration && !hospitals.length}
+              >
+                {doctorRegistration
+                  ? "Submit application"
+                  : "Create my account"}
+              </Button>
+            )}
+          </div>
         </form>
         <p className="auth-switch">
           <button type="button" disabled={busy} onClick={verifyEmail}>
@@ -244,7 +409,10 @@ export function RegistrationForm({
           </p>
         )}
         <p className="auth-switch">
-          Already registered? <button onClick={switchPage}>Sign in</button>
+          Already registered?{" "}
+          <button type="button" onClick={switchPage}>
+            Sign in
+          </button>
         </p>
       </section>
     </main>

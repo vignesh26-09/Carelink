@@ -703,3 +703,41 @@
     padding-bottom: 132px;
   }
 }
+
+.mobile-workspace-nav {
+  display: none;
+}
+.workspace-navigation {
+  max-height: calc(100svh - 86px);
+  overflow: auto;
+}
+@media (max-width: 880px) {
+  .workspace-navigation {
+    display: none;
+  }
+  .mobile-workspace-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    box-shadow: var(--shadow-md);
+    padding: 8px 8px max(8px, env(safe-area-inset-bottom));
+  }
+  .mobile-workspace-nav .ui-button {
+    padding: 8px 4px;
+    font-size: var(--text-xs);
+    white-space: normal;
+  }
+  .workspace-main {
+    padding-bottom: 100px;
+  }
+  .app-shell:has(.workspace) > footer {
+    padding-bottom: 100px;
+  }
+}

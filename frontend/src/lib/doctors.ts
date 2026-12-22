@@ -1,6 +1,6 @@
 import type { Api } from "./api";
 import { getEndpoint } from "./api";
-import type { Doctor } from "./types";
+import type { Doctor, Schemas } from "./types";
 export async function doctorDirectory(
   api: Api,
   signal?: AbortSignal,
@@ -11,20 +11,28 @@ export async function doctorDirectory(
     new URLSearchParams({ size: "100" }),
     signal,
   );
-  return (page.content ?? []).flatMap((d) =>
-    d.id && d.name && d.specialty
-      ? [
-          {
-            id: d.membershipId ?? d.id,
-            publicId: d.id,
-            membershipId: d.membershipId ?? undefined,
-            fullName: d.name,
-            specialization: d.specialty,
-            consultationFee: Number(d.fee ?? 0),
-            yearsOfExperience: d.experience,
-            hospitalName: d.hospital ?? undefined,
-          },
-        ]
-      : [],
-  );
+  return (page.content ?? []).flatMap((row) => {
+    const mapped = toDoctor(row);
+    return mapped ? [mapped] : [];
+  });
+}
+export function toDoctor(
+  row: Schemas["PublicDoctorSummary"] & { modes?: string[] },
+): Doctor | null {
+  return row.id && row.name && row.specialty
+    ? {
+        id: row.membershipId ?? row.id,
+        publicId: row.id,
+        membershipId: row.membershipId,
+        fullName: row.name,
+        specialization: row.specialty,
+        consultationFee: Number(row.fee ?? 0),
+        yearsOfExperience: row.experience,
+        hospitalName: row.hospital,
+        languages: row.languages,
+        photo: row.photo,
+        modes: row.modes,
+        nextAvailableDate: row.nextAvailableDate,
+      }
+    : null;
 }

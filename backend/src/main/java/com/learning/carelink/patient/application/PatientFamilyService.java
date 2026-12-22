@@ -20,6 +20,25 @@ public class PatientFamilyService {
     public record Dependent(UUID id,String fullName,String relation,LocalDate dateOfBirth,String gender) {}
     public record EmergencyContact(UUID id,String fullName,String relation,String phone) {}
 
+    public record Consent(String type,String version,java.time.Instant acceptedAt) {}
+    public record WalkInPatient(UUID id,String fullName) {}
+
+    public PageResponse<Consent> consents(long accountId,int page,int size) {
+        var request=PageResponse.request(page,size,Sort.unsorted());
+        long total=jdbc.queryForObject("SELECT count(*) FROM consents WHERE account_id=?",Long.class,accountId);
+        var items=jdbc.query("SELECT type,version,accepted_at FROM consents WHERE account_id=? ORDER BY accepted_at DESC,id DESC LIMIT ? OFFSET ?",
+            (rs,i)->new Consent(rs.getString(1),rs.getString(2),rs.getObject(3,java.time.OffsetDateTime.class).toInstant()),accountId,size,request.getOffset());
+        return new PageResponse<>(items,page,size,total,(int)Math.ceil((double)total/size));
+    }
+
+    public WalkInPatient verifiedPatient(String email) {
+        return jdbc.query("""
+            SELECT p.public_id,p.full_name FROM patient_profiles p JOIN accounts a ON a.id=p.account_id
+            WHERE a.email=? AND a.role='PATIENT' AND a.active AND a.is_verified
+            """,(rs,i)->new WalkInPatient(rs.getObject(1,UUID.class),rs.getString(2)),email.strip().toLowerCase(java.util.Locale.ROOT))
+            .stream().findFirst().orElseThrow(()->new ResourceNotFoundException("Verified patient account not found."));
+    }
+
     private long profileId(long accountId) {
         return jdbc.query("SELECT id FROM patient_profiles WHERE account_id=?",(rs,i)->rs.getLong(1),accountId)
             .stream().findFirst().orElseThrow(()->new ResourceNotFoundException("Patient profile not found."));

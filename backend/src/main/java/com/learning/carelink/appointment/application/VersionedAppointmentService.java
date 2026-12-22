@@ -41,6 +41,7 @@ public class VersionedAppointmentService {
     private final com.learning.carelink.consultation.application.ConsultationService consultations;
     private final com.learning.carelink.consultation.application.ClinicalRecordService records;
     private final com.learning.carelink.billing.application.InvoiceLedger ledger;
+    private final com.learning.carelink.storage.application.PatientDocumentService documents;
 
     public int cancellationWindowHours() { return properties.booking().cancellationWindowHours(); }
 
@@ -54,6 +55,26 @@ public class VersionedAppointmentService {
         var result=membershipId==null?slots.findOpen(doctor.getId(),LocalDateTime.now(),request)
             :slots.findOpenForMembership(doctor.getId(),membershipId,LocalDateTime.now(),request);
         return PageResponse.from(result.map(s->new Slot(s.getPublicId(),utc(s.getStartTime()),utc(s.getEndTime()))));
+    }
+
+    @Transactional(readOnly=true)
+    public PageResponse<Slot> rescheduleSlots(Account patient,UUID appointmentId,int page,int size) {
+        var visit=owned(patient,appointmentId);
+        var request=PageResponse.request(page,size,Sort.by("startTime","id"));
+        return PageResponse.from(slots.findOpenForOriginalMembership(visit.getDoctor().getId(),visit.getSlot().getMembershipId(),LocalDateTime.now(),request)
+            .map(s->new Slot(s.getPublicId(),utc(s.getStartTime()),utc(s.getEndTime()))));
+    }
+
+    @Transactional(readOnly=true)
+    public PageResponse<Slot> staffSlots(Account staff,UUID doctorId,int page,int size) {
+        var request=PageResponse.request(page,size,Sort.by("startTime","id"));
+        return PageResponse.from(slots.findOpenForHospital(doctorId,ClinicalScope.staffHospital(staff),LocalDateTime.now(),request)
+            .map(s->new Slot(s.getPublicId(),utc(s.getStartTime()),utc(s.getEndTime()))));
+    }
+
+    public com.learning.carelink.patient.application.PatientFamilyService.WalkInPatient staffPatient(Account staff,String email) {
+        ClinicalScope.staffHospital(staff);
+        return family.verifiedPatient(email);
     }
 
     @Transactional(readOnly=true)
@@ -76,10 +97,12 @@ public class VersionedAppointmentService {
     }
 
     @Transactional
-    public Mutation book(Account actor,UUID slotId,UUID dependentId,String reason,Appointment.VisitMode mode,String key) {
-        return idempotency.execute(actor.getId(),"BOOK",key,slotId+"|"+dependentId+"|"+mode+"|"+reason,Mutation.class,()->{
+    public Mutation book(Account actor,UUID slotId,UUID dependentId,String reason,Appointment.VisitMode mode,java.util.List<UUID> documentIds,String key) {
+        var attachments=documentIds==null?java.util.List.<UUID>of():documentIds.stream().distinct().sorted().toList();
+        return idempotency.execute(actor.getId(),"BOOK",key,slotId+"|"+dependentId+"|"+mode+"|"+reason+"|"+attachments,Mutation.class,()->{
             var slot=slots.findByPublicId(slotId).orElseThrow(()->new ResourceNotFoundException("Slot not found."));
             var result=booking.bookAppointment(actor.getEmail(),new BookingRequestDto(slot.getId(),reason),family.ownedDependentId(actor.getId(),dependentId),mode);
+            documents.attach(actor.getId(),result.getId(),attachments);
             return new Mutation(result.getPublicId(),"REQUESTED");
         });
     }
@@ -108,6 +131,7 @@ public class VersionedAppointmentService {
             var old=owned(patient,appointmentId);
             var slot=slots.findByPublicId(newSlotId).orElseThrow(()->new ResourceNotFoundException("Slot not found."));
             var replacement=booking.reschedule(patient.getEmail(),old.getId(),slot.getId(),reason);
+            documents.copyAttachments(old.getId(),replacement.getId());
             return new Mutation(replacement.getPublicId(),"REQUESTED");
         });
     }
@@ -163,6 +187,15 @@ public class VersionedAppointmentService {
     }
     public PageResponse<com.learning.carelink.billing.application.InvoiceLedger.InvoiceSummary> invoices(Account patient,int page,int size) {
         return ledger.patientInvoices(patient.getId(),page,size);
+    }
+
+    @Transactional(readOnly=true)
+    public java.util.List<com.learning.carelink.storage.application.PatientDocumentService.Document> attachments(Account actor,UUID id) {
+        return documents.appointmentDocuments(owned(actor,id).getId());
+    }
+    @Transactional(readOnly=true)
+    public com.learning.carelink.storage.application.PatientDocumentService.Download attachment(Account actor,UUID id,UUID documentId) {
+        return documents.appointmentDownload(owned(actor,id).getId(),documentId);
     }
 
     private Appointment owned(Account actor,UUID id) {

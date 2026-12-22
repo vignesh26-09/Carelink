@@ -12,6 +12,7 @@ export class ApiError extends Error {
     message: string,
     public code?: string,
     public traceId?: string,
+    public retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiError";
@@ -139,6 +140,7 @@ export class ApiClient {
         detail?: string;
         code?: string;
         traceId?: string;
+        retryAfterSeconds?: number;
       } | null;
       if (response.status === 401 && !publicRequest) {
         this.clear();
@@ -151,6 +153,7 @@ export class ApiClient {
           `Request failed (${response.status}). Please try again.`,
         problem?.code,
         problem?.traceId,
+        problem?.retryAfterSeconds,
       );
     }
     if (method !== "GET" && method !== "HEAD") {
